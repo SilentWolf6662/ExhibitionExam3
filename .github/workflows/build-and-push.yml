@@ -32,7 +32,9 @@ jobs:
 
       - name: Install Dapr CLI
         run: |
-          wget -q https://githubusercontent.com -O - | /bin/bash
+          mkdir -p $HOME/.daprbin
+          wget -q https://githubusercontent.com -O - | /bin/bash -s -- -d $HOME/.daprbin
+          echo "$HOME/.daprbin" >> $GITHUB_PATH
 
       - name: Initialize Dapr (Slim Mode)
         run: |
