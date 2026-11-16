@@ -5,43 +5,47 @@ using CommunityToolkit.Aspire.Hosting.Dapr;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // --- Container registry (used by `aspire do push` in .github/workflows/build-and-push.yml) ---
-var registryEndpoint = builder.AddParameterFromConfiguration("registryEndpoint", "REGISTRY_ENDPOINT");
-var registryRepository = builder.AddParameterFromConfiguration("registryRepository", "REGISTRY_REPOSITORY");
+
+// Registry endpoint, ghcr.io, adressen af "serveren" som gemmer container images
+var registryEndpoint = builder.AddParameterFromConfiguration("registryEndpoint", "REGISTRY_ENDPOINT"); 
+// Registry repository, silentwolf6662/exhibitionExam3, er image navn/path til vores registry endpoint
+var registryRepository = builder.AddParameterFromConfiguration("registryRepository", "REGISTRY_REPOSITORY"); 
+// Kombinere endpoint og repository til en container registry, som kan bruges af microservices og gateway til at hente container images fra
 var registry = builder.AddContainerRegistry("container-registry", registryEndpoint, registryRepository);
 
 // --- Database: one Redis instance shared by all microservices ---
 var db = builder.AddRedis("exhibitiondb")
-    .WithDataVolume()
-    .WithPersistence()
-    .WithLifetime(ContainerLifetime.Persistent)
-    .WithRedisInsight();
+    .WithDataVolume() // Data persistere/overlever i en volume, så den ikke går tabt, når containeren genstartes
+    .WithPersistence() // Data persistere/overlever også, hvis containeren slettes og genoprettes
+    .WithLifetime(ContainerLifetime.Persistent) // Containeren genstartes ikke, når den stoppes og kan startes igen med `docker start exhibitiondb`
+    .WithRedisInsight(); // Tilføjer RedisInsight (web UI) til at se databasen
 
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
-    .WithReference(db)
-    .WaitFor(db)
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" })
-    .WithContainerRegistry(registry);
+    .WithReference(db) // Projekt kan refererer til databasen
+    .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Tilføjer Dapr sidecar til coreApi, så den kan kommunikere med andre microservices via Dapr
+    .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
 var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
-    .WithReference(db)
-    .WaitFor(db)
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" })
-    .WithContainerRegistry(registry);
+    .WithReference(db) // Projekt kan refererer til databasen
+    .WaitFor(db) // Venter på at databasen er klar, før quizApi startes
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Tilføjer Dapr sidecar til quizApi, så den kan kommunikere med andre microservices via Dapr
+    .WithContainerRegistry(registry); // Tilføjer container registry til quizApi, så registry kan hente quizApi container image
 
 // --- API gateway (YARP) in front of the microservices ---
 var gateway = builder.AddProject<Projects.Exhibition_Yarp>("gateway")
-    .WithReference(coreApi)
-    .WithReference(quizApi)
-    .WaitFor(coreApi)
-    .WaitFor(quizApi)
-    .WithExternalHttpEndpoints()
-    .WithContainerRegistry(registry);
+    .WithReference(coreApi) // Projekt kan refererer til coreApi
+    .WithReference(quizApi) // Projekt kan refererer til quizApi
+    .WaitFor(coreApi) // Venter på at coreApi er klar, før gateway startes
+    .WaitFor(quizApi) // Venter på at quizApi er klar, før gateway startes
+    .WithExternalHttpEndpoints() // Markere HTTP endpoints som tilgængeligt eksternt, så den kan tilgås udefra
+    .WithContainerRegistry(registry); // Tilføjer container registry til gateway, så registry kan hente gateway container image
 
 // --- Frontend (Blazor WebAssembly) talks only to the gateway ---
 builder.AddProject<Projects.Exhibition_Web>("web")
-    .WithReference(gateway)
-    .WaitFor(gateway)
-    .WithExternalHttpEndpoints();
+    .WithReference(gateway) // Projekt kan refererer til gateway
+    .WaitFor(gateway) // Venter på at gateway er klar, før web startes
+    .WithExternalHttpEndpoints(); // Markere HTTP endpoints som tilgængeligt eksternt, så den kan tilgås udefra
 
 builder.Build().Run();
