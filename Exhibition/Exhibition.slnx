@@ -1,0 +1,40 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Exhibition.Web/Exhibition.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Core.Api/Core.Api.csproj" />
+    <Project Path="src/Core/Core.ApplicationLib/Core.ApplicationLib.csproj" />
+    <Project Path="src/Core/Core.DomainLib/Core.DomainLib.csproj" />
+    <Project Path="src/Core/Core.FacadeLib/Core.FacadeLib.csproj" />
+    <Project Path="src/Core/Core.InfrastructureLib/Core.InfrastructureLib.csproj" />
+  </Folder>
+  <Folder Name="/src/Proxy/">
+    <Project Path="src/Proxy/Exhibition.Yarp/Exhibition.Yarp.csproj" />
+  </Folder>
+  <Folder Name="/src/QuizService/">
+    <Project Path="src/QuizService/QuizService.Api/QuizService.Api.csproj" />
+    <Project Path="src/QuizService/QuizService.ApplicationLib/QuizService.ApplicationLib.csproj" />
+    <Project Path="src/QuizService/QuizService.DomainLib/QuizService.DomainLib.csproj" />
+    <Project Path="src/QuizService/QuizService.FacadeLib/QuizService.FacadeLib.csproj" />
+    <Project Path="src/QuizService/QuizService.InfrastructureLib/QuizService.InfrastructureLib.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Exhibition.BuildingBlocksLib/Exhibition.BuildingBlocksLib.csproj" />
+    <Project Path="src/Shared/Exhibition.ContractsLib/Exhibition.ContractsLib.csproj" />
+    <Project Path="src/Shared/Exhibition.SharedKernelLib/Exhibition.SharedKernelLib.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Exhibition.Web.Tests/Exhibition.Web.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Core/">
+    <Project Path="tests/Core/Core.ApplicationLib.Tests/Core.ApplicationLib.Tests.csproj" />
+    <Project Path="tests/Core/Core.DomainLib.Tests/Core.DomainLib.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/QuizService/">
+    <Project Path="tests/QuizService/QuizService.ApplicationLib.Tests/QuizService.ApplicationLib.Tests.csproj" />
+    <Project Path="tests/QuizService/QuizService.DomainLib.Tests/QuizService.DomainLib.Tests.csproj" />
+  </Folder>
+  <Project Path="Exhibition.AppHost/Exhibition.AppHost.csproj" />
+  <Project Path="Exhibition.ServiceDefaults/Exhibition.ServiceDefaults.csproj" />
+</Solution>
