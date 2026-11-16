@@ -24,13 +24,13 @@ var db = builder.AddRedis("exhibitiondb")
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Tilføjer Dapr sidecar til coreApi, så den kan kommunikere med andre microservices via Dapr
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
 var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før quizApi startes
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Tilføjer Dapr sidecar til quizApi, så den kan kommunikere med andre microservices via Dapr
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til quizApi, så registry kan hente quizApi container image
 
 // --- API gateway (YARP) in front of the microservices ---
