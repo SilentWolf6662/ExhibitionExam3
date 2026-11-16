@@ -10,13 +10,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="13.6.5" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Dapr" Version="13.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\src\Core\Core.Api\Core.Api.csproj" />
     <ProjectReference Include="..\src\QuizService\QuizService.Api\QuizService.Api.csproj" />
+    <ProjectReference Include="..\src\Proxy\Exhibition.Yarp\Exhibition.Yarp.csproj" />
+    <ProjectReference Include="..\src\Exhibition.Web\Exhibition.Web.csproj" />
   </ItemGroup>
 
 </Project>
