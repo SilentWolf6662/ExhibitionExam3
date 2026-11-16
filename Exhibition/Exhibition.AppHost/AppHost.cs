@@ -15,10 +15,10 @@ var registry = builder.AddContainerRegistry("container-registry", registryEndpoi
 
 // --- Database: one Redis instance shared by all microservices ---
 var db = builder.AddRedis("exhibitiondb")
-    .WithDataVolume() // Data persistere/overlever i en volume, så den ikke går tabt, når containeren genstartes
-    .WithPersistence() // Data persistere/overlever også, hvis containeren slettes og genoprettes
-    .WithLifetime(ContainerLifetime.Persistent) // Containeren genstartes ikke, når den stoppes og kan startes igen med `docker start exhibitiondb`
-    .WithRedisInsight(); // Tilføjer RedisInsight (web UI) til at se databasen
+    .WithDataVolume() // Data persistere i en datamappe oprettet til at holde data fra Redis-container (lav datamappen)
+    .WithPersistence() // Data persistere selv hvis sessionen stopper og genstartes (skriv til datamappen)
+    .WithLifetime(ContainerLifetime.Persistent) // Containeren slettes ikke (ved docker-compose down) og kan startes igen med `docker start exhibitiondb`
+    .WithRedisInsight(); // Tilføjer RedisInsight (visuel web UI) til at se databasen
 
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
