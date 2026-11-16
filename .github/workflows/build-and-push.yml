@@ -4,12 +4,6 @@ on:
   push:
     branches: [main]
 
-env:
-  DOTNET_VERSION: "10.0.x"
-  SOLUTION_PATH: "Exhibition/Exhibition.slnx"
-  GITHUB_ACTOR: "silentwolf6662"
-  GITHUB_REPOSITORY: "ExhibitionExam3"
-
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
@@ -37,11 +31,11 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ env.GITHUB_ACTOR }}
+          username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push images
         env:
           REGISTRY_ENDPOINT: ghcr.io
-          REGISTRY_REPOSITORY: ${{ env.GITHUB_REPOSITORY }}
+          REGISTRY_REPOSITORY: ${{ github.repository }}
         run: aspire do push
