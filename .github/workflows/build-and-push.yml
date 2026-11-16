@@ -17,10 +17,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set lowercase names
+        run: |
+          echo "REPO_LC=${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
+          echo "OWNER_LC=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_ENV
+          echo "ACTOR_LC=${GITHUB_ACTOR,,}" >> $GITHUB_ENV
+
       - name: Set up .NET for the C# AppHost and API
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
 
       - name: Install Aspire CLI
         run: |
@@ -44,11 +51,11 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
+          username: ${{ env.ACTOR_LC }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push images
         env:
           REGISTRY_ENDPOINT: ghcr.io
-          REGISTRY_REPOSITORY: ${{ github.repository }}
+          REGISTRY_REPOSITORY: ${{ env.REPO_LC }}
         run: aspire do push
