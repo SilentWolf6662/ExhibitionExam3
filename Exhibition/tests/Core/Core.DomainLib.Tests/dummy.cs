@@ -1,3 +1,14 @@
+using Core.DomainLib.Entities;
+
 namespace Core.DomainLib.Tests;
 
-// Placeholder - erstattes med faktisk kode
+public class FactboxTest
+{
+    [Fact]
+    public void Create_FactBox()
+    {
+        var factBox = new FactBox();
+
+        Assert.NotNull(factBox);
+    }
+}
