@@ -1,14 +1,48 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Exhibition.SharedKernelLib.Exceptions;
 
 namespace QuizService.DomainLib.Entities
 {
     public class Question
     {
-        public Guid Id { get; set; }
+        public Guid Id { get; private set; }
+        public string Context { get; private set; } = string.Empty;
+        public Guid CorrectAnswerId { get; private set; }
 
-        public List<Guid> AnswerOption { get; set; } = new(); 
+        private readonly List<AnswerOption> _answerOptions = new();
+        // Udefra kan listen læses, men ikke ændres. Sorteres, da databasen ikke husker rækkefølgen
+        public IReadOnlyList<AnswerOption> AnswerOptions => _answerOptions.OrderBy(o => o.SortOrder).ToList().AsReadOnly();
 
+        public bool IsCorrect(Guid answerOptionId) => answerOptionId == CorrectAnswerId;
+
+        public bool HasAnswerOption(Guid answerOptionId) => _answerOptions.Any(o => o.Id == answerOptionId);
+
+        private Question() { } // Til EF Core
+
+        // Spørgsmål oprettes for sig selv, så de kan genbruges i flere quizzer
+        public Question(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
+        {
+            Id = Guid.NewGuid();
+            Update(context, answerTexts, correctAnswerIndex);
+        }
+
+        // Rettelser slår igennem i alle quizzer, der bruger spørgsmålet
+        public void Update(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
+        {
+            if (string.IsNullOrWhiteSpace(context))
+                throw new DomainException("Et spørgsmål skal have en tekst");
+
+            var options = answerTexts.Select((t, i) => new AnswerOption(t, i)).ToList();
+
+            if (options.Count < 2)
+                throw new DomainException("Et spørgsmål skal have mindst 2 svarmuligheder");
+
+            if (correctAnswerIndex < 0 || correctAnswerIndex >= options.Count)
+                throw new DomainException("Det rigtige svar skal være en af svarmulighederne");
+
+            Context = context.Trim();
+            _answerOptions.Clear();
+            _answerOptions.AddRange(options);
+            CorrectAnswerId = options[correctAnswerIndex].Id;
+        }
     }
 }

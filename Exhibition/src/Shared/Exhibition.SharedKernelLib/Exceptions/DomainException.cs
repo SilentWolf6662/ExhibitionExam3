@@ -1,4 +1,4 @@
-namespace Shared.Exhibition.SharedKernelLib.Exceptions;
+namespace Exhibition.SharedKernelLib.Exceptions;
 
 public class DomainException : Exception
 {
