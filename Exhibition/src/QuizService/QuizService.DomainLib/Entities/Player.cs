@@ -11,6 +11,5 @@ namespace QuizService.DomainLib.Entities
         public Guid QuizId { get; set; }
 
 
-
     }
 }
