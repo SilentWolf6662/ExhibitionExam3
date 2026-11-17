@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path="../.github/workflows/build-and-push.yml" />
+    <File Path="build-and-push.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Exhibition.Web/Exhibition.Web.csproj" />
