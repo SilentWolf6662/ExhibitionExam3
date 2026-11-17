@@ -1,0 +1,113 @@
+# Henter images fra ghcr.io, eller bygger dem lokalt med: docker compose up -d --build
+services:
+  # Frontend (Blazor WASM via nginx)
+  web:
+    image: ghcr.io/silentwolf6662/exhibitionexam3/web:latest
+    build: { context: ./Exhibition, dockerfile: src/Exhibition.Web/Dockerfile } # Bruges kun med --build
+    restart: unless-stopped
+    ports:
+     - 8081:80 # Host port 8081 -> nginx port 80
+    depends_on:
+     - gateway
+    labels:
+      com.centurylinklabs.watchtower.enable: "true" # Watchtower må opdatere containeren
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+  # Gateway er den eneste API der er åben udefra
+  gateway:
+    image: ghcr.io/silentwolf6662/exhibitionexam3/gateway:latest
+    build: { context: ./Exhibition, dockerfile: src/Proxy/Exhibition.Yarp/Dockerfile } # Bruges kun med --build
+    restart: unless-stopped
+    ports:
+     - 8080:8080 # Host port 8080 -> gateway port 8080
+    depends_on:
+     - coreapi
+     - quizapi
+    environment:
+      # Adresser til microservices, samme som Aspire giver via WithReference
+      services__coreapi__http__0: http://coreapi:8080
+      services__quizapi__http__0: http://quizapi:8080
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
+  # Ingen ports, kun tilgængelig inde i docker netværket
+  coreapi:
+    image: ghcr.io/silentwolf6662/exhibitionexam3/coreapi:latest
+    build: { context: ./Exhibition, dockerfile: src/Core/Core.Api/Dockerfile } # Bruges kun med --build
+    container_name: exhibition-coreapi # Fast navn, så sidecar kan referere til den
+    restart: unless-stopped
+    depends_on:
+     - redis
+    environment:
+      ConnectionStrings__exhibitiondb: redis:6379 # Samme navn som AddRedis("exhibitiondb") i AppHost
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
+  # Dapr sidecar deler netværk med coreapi
+  coreapi-dapr:
+    image: daprio/daprd:1.19.0
+    restart: unless-stopped
+    command: ./daprd --app-id coreapi --app-port 8080
+    network_mode: service:coreapi
+    depends_on:
+     - coreapi
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.depends-on: exhibition-coreapi # Genstartes når coreapi opdateres
+
+  # Ingen ports, kun tilgængelig inde i docker netværket
+  quizapi:
+    image: ghcr.io/silentwolf6662/exhibitionexam3/quizapi:latest
+    build: { context: ./Exhibition, dockerfile: src/QuizService/QuizService.Api/Dockerfile } # Bruges kun med --build
+    container_name: exhibition-quizapi # Fast navn, så sidecar kan referere til den
+    restart: unless-stopped
+    depends_on:
+     - redis
+    environment:
+      ConnectionStrings__exhibitiondb: redis:6379
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
+  # Dapr sidecar deler netværk med quizapi
+  quizapi-dapr:
+    image: daprio/daprd:1.19.0
+    restart: unless-stopped
+    command: ./daprd --app-id quizapi --app-port 8080
+    network_mode: service:quizapi
+    depends_on:
+     - quizapi
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.depends-on: exhibition-quizapi # Genstartes når quizapi opdateres
+
+  # Database delt af alle microservices
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes # Gemmer data på disk
+    volumes:
+      - redis-data:/data # Data overlever når containeren genstartes eller slettes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Tjekker ghcr.io for nye images og opdaterer containere med enable label
+  watchtower:
+    image: nickfedor/watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock # Giver adgang til at styre docker
+    environment:
+      WATCHTOWER_POLL_INTERVAL: 60 # Tjekker hvert minut
+      WATCHTOWER_CLEANUP: "true" # Sletter gamle images efter opdatering
+    command: --label-enable # Kun containere med enable label
+
+volumes:
+  redis-data:
