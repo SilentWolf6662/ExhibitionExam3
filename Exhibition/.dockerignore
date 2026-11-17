@@ -1,0 +1,7 @@
+# Holder build filer og tests ude af docker images
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/.env
+tests/
