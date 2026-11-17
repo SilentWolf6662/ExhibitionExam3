@@ -2,6 +2,7 @@
 
 namespace QuizService.DomainLib.Entities
 {
+    // Et spørgsmål med svarmuligheder. Eget aggregate, så det kan genbruges i flere quizzer
     public class Question
     {
         public Guid Id { get; private set; }
@@ -12,8 +13,10 @@ namespace QuizService.DomainLib.Entities
         // Udefra kan listen læses, men ikke ændres. Sorteres, da databasen ikke husker rækkefølgen
         public IReadOnlyList<AnswerOption> AnswerOptions => _answerOptions.OrderBy(o => o.SortOrder).ToList().AsReadOnly();
 
+        // Bruges af Player til at bedømme et svar
         public bool IsCorrect(Guid answerOptionId) => answerOptionId == CorrectAnswerId;
 
+        // Bruges af Player til at afvise svar der ikke hører til spørgsmålet
         public bool HasAnswerOption(Guid answerOptionId) => _answerOptions.Any(o => o.Id == answerOptionId);
 
         private Question() { } // Til EF Core
@@ -39,6 +42,7 @@ namespace QuizService.DomainLib.Entities
             if (correctAnswerIndex < 0 || correctAnswerIndex >= options.Count)
                 throw new DomainException("Det rigtige svar skal være en af svarmulighederne");
 
+            // Felterne sættes først når alt er tjekket, så et fejlet Update ikke efterlader et halvt spørgsmål
             Context = context.Trim();
             _answerOptions.Clear();
             _answerOptions.AddRange(options);

@@ -2,6 +2,7 @@
 
 namespace Core.DomainLib.Entities;
 
+// En faktaboks med tekst, ejet af en udstilling
 public class FactBox
 {
     public Guid Id { get; private set; }
@@ -21,6 +22,7 @@ public class FactBox
         Update(title, content);
     }
 
+    // Bruges både ved oprettelse og når admin retter teksten
     internal void Update(string title, string content)
     {
         if (string.IsNullOrWhiteSpace(title))

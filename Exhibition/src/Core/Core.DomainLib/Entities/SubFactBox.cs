@@ -2,6 +2,7 @@
 
 namespace Core.DomainLib.Entities;
 
+// Ekstra tekst og/eller billede under en faktaboks
 public class SubFactBox
 {
     public Guid Id { get; private set; }
@@ -17,6 +18,7 @@ public class SubFactBox
         Update(context, mediaUrl);
     }
 
+    // Begge felter er valgfrie, men en tom boks giver ikke mening
     internal void Update(string? context, string? mediaUrl)
     {
         if (string.IsNullOrWhiteSpace(context) && string.IsNullOrWhiteSpace(mediaUrl))

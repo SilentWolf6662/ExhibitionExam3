@@ -2,6 +2,7 @@
 
 namespace QuizService.DomainLib.Entities
 {
+    // En quiz med spørgsmål, koblet til en eller flere udstillinger
     public class Quiz
     {
         public Guid Id { get; private set; }
@@ -50,6 +51,7 @@ namespace QuizService.DomainLib.Entities
             _quizQuestions.Add(new QuizQuestion(questionId, sortOrder));
         }
 
+        // Fjerner kun spørgsmålet fra quizzen, selve spørgsmålet findes stadig
         public void RemoveQuestion(Guid questionId)
         {
             if (_quizQuestions.RemoveAll(q => q.QuestionId == questionId) == 0)
@@ -58,6 +60,7 @@ namespace QuizService.DomainLib.Entities
 
         public bool ContainsQuestion(Guid questionId) => _quizQuestions.Any(q => q.QuestionId == questionId);
 
+        // Udstillingen tjekkes i ApplicationLib via Core, da domænet ikke må lave netværkskald
         public void AddExhibition(Guid exhibitionId)
         {
             if (exhibitionId == Guid.Empty)
@@ -72,6 +75,7 @@ namespace QuizService.DomainLib.Entities
         public void RemoveExhibition(Guid exhibitionId) =>
             _quizExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId);
 
+        // Samme regel som ved oprettelse
         public void Rename(string title)
         {
             if (string.IsNullOrWhiteSpace(title))

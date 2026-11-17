@@ -2,6 +2,7 @@
 
 namespace Core.DomainLib.Entities;
 
+// Admin der logger ind og retter indhold online via en PC
 public class Administrator
 {
     public Guid Id { get; private set; }
@@ -24,6 +25,7 @@ public class Administrator
         ChangePassword(passwordHash);
     }
 
+    // Bruges både ved oprettelse og når admin skifter adgangskode
     public void ChangePassword(string passwordHash)
     {
         if (string.IsNullOrWhiteSpace(passwordHash))

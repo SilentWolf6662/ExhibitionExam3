@@ -23,6 +23,7 @@ public class Exhibition
         Update(title, description);
     }
 
+    // Bruges både ved oprettelse og når admin retter udstillingen
     public void Update(string title, string? description)
     {
         if (string.IsNullOrWhiteSpace(title))
@@ -32,6 +33,7 @@ public class Exhibition
         Description = description?.Trim() ?? string.Empty;
     }
 
+    // Faktabokse oprettes gennem udstillingen, så den ejer dem
     public FactBox AddFactBox(string title, string content)
     {
         var factBox = new FactBox(title, content);
@@ -42,12 +44,14 @@ public class Exhibition
     public void UpdateFactBox(Guid factBoxId, string title, string content) =>
         GetFactBox(factBoxId).Update(title, content);
 
+    // Kaster hvis faktaboksen ikke findes, så fejl ikke bliver skjult
     public void RemoveFactBox(Guid factBoxId)
     {
         if (_factBoxes.RemoveAll(f => f.Id == factBoxId) == 0)
             throw new DomainException("Faktaboksen findes ikke i udstillingen");
     }
 
+    // Sub-faktabokse ændres også gennem udstillingen, via den rigtige faktaboks
     public SubFactBox AddSubFactBox(Guid factBoxId, string? context, string? mediaUrl) =>
         GetFactBox(factBoxId).AddSubFactBox(context, mediaUrl);
 

@@ -2,6 +2,7 @@
 
 namespace QuizService.DomainLib.Entities
 {
+    // En svarmulighed, ejet af et spørgsmål
     public class AnswerOption
     {
         public Guid Id { get; private set; }

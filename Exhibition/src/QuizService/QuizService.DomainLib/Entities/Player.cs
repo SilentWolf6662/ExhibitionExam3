@@ -1,21 +1,25 @@
 ﻿using Exhibition.SharedKernelLib.Exceptions;
+using Exhibition.SharedKernelLib.ValueObjects;
 
 namespace QuizService.DomainLib.Entities;
 
+// En gæsts gennemspilning af en quiz. Ejer sine egne svar, så gæster ikke skriver til det samme
 public class Player
 {
     private readonly List<PlayerAnswer> _answers = new();
 
     public Guid Id { get; private set; }
     public Guid QuizId { get; private set; }
-    public string? Nickname { get; private set; } // Valgfri, ingen personlige oplysninger
     public int TotalQuestions { get; private set; }
     public DateTime StartedAt { get; private set; }
     public DateTime? FinishedAt { get; private set; }
 
+    // Vises i stedet for et navn, fx "Spiller 4821". Beregnes ud fra Id, så det ikke skal gemmes
+    public PlayerNumber Number => PlayerNumber.From(Id);
+
     public IReadOnlyList<PlayerAnswer> Answers => _answers.AsReadOnly();
 
-    public bool IsFinished => FinishedAt != null;
+    public bool IsFinished => FinishedAt != null; // Færdig når alle spørgsmål er besvaret
     public int CorrectAnswers => _answers.Count(a => a.IsCorrect);
 
     // "Hvor mange rigtige ud af X i procent"
@@ -24,18 +28,14 @@ public class Player
 
     private Player() { } // Til EF Core
 
-    public Player(Quiz quiz, string? nickname = null)
+    public Player(Quiz quiz)
     {
         if (!quiz.CanBePlayed)
             throw new DomainException("Quizzen har ingen spørgsmål");
 
-        if (nickname?.Trim().Length > 20)
-            throw new DomainException("Kaldenavnet må højst være 20 tegn");
-
         Id = Guid.NewGuid();
         QuizId = quiz.Id;
-        TotalQuestions = quiz.QuestionIds.Count;
-        Nickname = string.IsNullOrWhiteSpace(nickname) ? null : nickname.Trim();
+        TotalQuestions = quiz.QuestionIds.Count; // Gemmes nu, så "ud af X" ikke ændrer sig undervejs
         StartedAt = DateTime.UtcNow;
     }
 
@@ -60,6 +60,7 @@ public class Player
         var answer = new PlayerAnswer(question.Id, answerOptionId, question.IsCorrect(answerOptionId));
         _answers.Add(answer);
 
+        // Sidste svar afslutter spillet
         if (_answers.Count == TotalQuestions)
             FinishedAt = DateTime.UtcNow;
 
