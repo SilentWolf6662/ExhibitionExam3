@@ -1,7 +1,33 @@
 ﻿@page "/"
+@using Radzen.Blazor
+@inject NavigationManager NavigationManager
 
 <PageTitle>Home</PageTitle>
+<header>
+	<h1 style="text-align: center; margin: 50px">Økolariet Udstilling</h1>
+</header>
+<body>
+	<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
+		<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+			<RadzenButton Text="*string.quiz*"
+						  class="rz-border-radius-2 rz-shadow-3"
+						  ButtonStyle="ButtonStyle.Primary"
+						  Size="ButtonSize.Large"
+						  Click="@(() => NavigationManager.NavigateTo("/quiz"))" />
+		
+			<RadzenButton Text="*string.factpage*"
+						  class="rz-border-radius-2 rz-shadow-3"
+						  ButtonStyle="ButtonStyle.Primary"
+						  Size="ButtonSize.Large"
+						  Click="@(() => NavigationManager.NavigateTo("/fact-page"))" />
+		</RadzenStack>
+	</RadzenStack>
+</body>
 
-<h1>Økolariet Udstilling</h1>
 
-Prototype af en udstilling til Økolariet
+@code {
+	private void OnClick(string answer)
+	{
+		Console.WriteLine($"Answer clicked: {answer}");
+	}
+}

@@ -17,7 +17,7 @@ a, .btn-link {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
 .content {
@@ -112,4 +112,52 @@ code {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
+}
+
+/* Radzen .css så der ikke er rød tekst eller understreg ved brug af 'RadzenLink'*/
+a.rz-link.rz-button,
+a.rz-link.rz-button:hover,
+a.rz-link.rz-button:visited {
+    color: var(--rz-on-primary);
+    text-decoration: none;
+}
+
+    a.rz-link.rz-button:hover,
+    a.rz-link.rz-button:focus,
+    a.rz-link.rz-button:hover .rz-link-text {
+        text-decoration: none;
+    }
+
+@media (min-width: 641px) {
+    /*Animere collapse over 0.2 sekunder*/
+    .sidebar {
+        transition: width 0.2s ease;
+    }
+
+    /*Navbar fylder 4.5 rem (collapsed)*/
+    .sidebar:has(.nav-scrollable.collapse) {
+        width: 4.5rem;
+    }
+
+    /*Override (!important) Navbar .top-row padding til 0.5 rem*/
+    .sidebar:has(.nav-scrollable.collapse) .top-row {
+        padding-left: .5rem !important;
+        padding-right: .5rem !important;
+    }
+
+    /*Fjerner højre og vendstre padding på .container-fluid/indhodldet INDE I Navbar .top-row*/
+    .sidebar:has(.nav-scrollable.collapse) .top-row .container-fluid {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /*Navbar fylder 250px (NOT collapsed)*/
+    .sidebar:has(.nav-scrollable:not(.collapse)) {
+        width: 250px;
+    }
+
+    /*Gemmer Logo/Brand (Exhibition.Web) mens den er collapsed*/
+    .sidebar:has(.nav-scrollable.collapse) .navbar-brand {
+        display: none;
+    }
 }

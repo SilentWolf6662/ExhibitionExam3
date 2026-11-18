@@ -66,14 +66,16 @@
 }
 
 @media (min-width: 641px) {
-    .navbar-toggler {
+    /*Gemmer Navbar button*/
+/*    .navbar-toggler {
         display: none;
     }
-
-    .collapse {
-        /* Never collapse the sidebar for wide screens */
+    
+    /*Blokere Navbar fra a kunne collapse*/
+/*  .collapse {
+         Never collapse the sidebar for wide screens 
         display: block;
-    }
+    }*/
 
     .nav-scrollable {
         /* Allow sidebar to scroll for tall menus */
