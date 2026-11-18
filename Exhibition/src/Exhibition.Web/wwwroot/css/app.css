@@ -156,7 +156,7 @@ a.rz-link.rz-button:visited {
         width: 250px;
     }
 
-    /*Gemmer Logo/Brand (Exhibition.Web) mens den er collapsed*/
+    /*Gemmer Logo/Website-navn (Exhibition.Web) mens den er collapsed*/
     .sidebar:has(.nav-scrollable.collapse) .navbar-brand {
         display: none;
     }
