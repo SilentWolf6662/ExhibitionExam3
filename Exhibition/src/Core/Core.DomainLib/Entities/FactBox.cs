@@ -15,15 +15,20 @@ public class FactBox
 
     private FactBox() { } // Til EF Core
 
-    // Kun Exhibition må oprette faktabokse
-    internal FactBox(string title, string content)
+    // Så kun factbox kan oprette sig selv
+    private FactBox(string title, string content)
     {
         Id = Guid.NewGuid();
         Update(title, content);
     }
 
+    public void Create(string title, string content)
+    {
+        var factBox = new FactBox(title, content);
+    }
+
     // Bruges både ved oprettelse og når admin retter teksten
-    internal void Update(string title, string content)
+    public void Update(string title, string content)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("En faktaboks skal have en titel");
@@ -35,20 +40,20 @@ public class FactBox
         Content = content.Trim();
     }
 
-    internal SubFactBox AddSubFactBox(string? context, string? mediaUrl)
+    public SubFactBox AddSubFactBox(string? context, string? mediaUrl)
     {
         var subFactBox = new SubFactBox(context, mediaUrl);
         _subFactBoxes.Add(subFactBox);
         return subFactBox;
     }
 
-    internal void RemoveSubFactBox(Guid subFactBoxId)
+    public void RemoveSubFactBox(Guid subFactBoxId)
     {
         if (_subFactBoxes.RemoveAll(s => s.Id == subFactBoxId) == 0)
             throw new DomainException("Sub-faktaboksen findes ikke");
     }
 
-    internal SubFactBox GetSubFactBox(Guid subFactBoxId) =>
+    public SubFactBox GetSubFactBox(Guid subFactBoxId) =>
         _subFactBoxes.FirstOrDefault(s => s.Id == subFactBoxId)
         ?? throw new DomainException("Sub-faktaboksen findes ikke");
 }
