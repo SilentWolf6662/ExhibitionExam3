@@ -17,10 +17,16 @@ public class Exhibition
 
     private Exhibition() { } // Til EF Core
 
-    public Exhibition(string title, string? description = null)
+    private Exhibition(string title, string? description = null)
     {
         Id = Guid.NewGuid();
         Update(title, description);
+    }
+
+    public static Exhibition Create(string title, string description)
+    {
+        var exhibition = new Exhibition(title, description);
+        return exhibition;
     }
 
     // Bruges både ved oprettelse og når admin retter udstillingen
@@ -32,34 +38,6 @@ public class Exhibition
         Title = title.Trim();
         Description = description?.Trim() ?? string.Empty;
     }
-
-    // Faktabokse oprettes gennem udstillingen, så den ejer dem
-    public FactBox AddFactBox(string title, string content)
-    {
-        var factBox = new FactBox(title, content);
-        _factBoxes.Add(factBox);
-        return factBox;
-    }
-
-    public void UpdateFactBox(Guid factBoxId, string title, string content) =>
-        GetFactBox(factBoxId).Update(title, content);
-
-    // Kaster hvis faktaboksen ikke findes, så fejl ikke bliver skjult
-    public void RemoveFactBox(Guid factBoxId)
-    {
-        if (_factBoxes.RemoveAll(f => f.Id == factBoxId) == 0)
-            throw new DomainException("Faktaboksen findes ikke i udstillingen");
-    }
-
-    // Sub-faktabokse ændres også gennem udstillingen, via den rigtige faktaboks
-    public SubFactBox AddSubFactBox(Guid factBoxId, string? context, string? mediaUrl) =>
-        GetFactBox(factBoxId).AddSubFactBox(context, mediaUrl);
-
-    public void UpdateSubFactBox(Guid factBoxId, Guid subFactBoxId, string? context, string? mediaUrl) =>
-        GetFactBox(factBoxId).GetSubFactBox(subFactBoxId).Update(context, mediaUrl);
-
-    public void RemoveSubFactBox(Guid factBoxId, Guid subFactBoxId) =>
-        GetFactBox(factBoxId).RemoveSubFactBox(subFactBoxId);
 
     public FactBox GetFactBox(Guid factBoxId) =>
         _factBoxes.FirstOrDefault(f => f.Id == factBoxId)
