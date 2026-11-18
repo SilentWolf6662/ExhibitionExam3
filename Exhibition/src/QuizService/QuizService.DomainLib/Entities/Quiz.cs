@@ -25,13 +25,19 @@ namespace QuizService.DomainLib.Entities
 
         private Quiz() { } // Til EF Core
 
-        public Quiz(string title)
+        private Quiz(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
                 throw new DomainException("En quiz skal have en titel");
 
             Id = Guid.NewGuid();
             Title = title.Trim();
+        }
+
+        public static Quiz Create(string title)
+        {
+            var quiz = new Quiz(title);
+            return quiz;
         }
 
         public void AddQuestion(Question question)
@@ -54,21 +60,6 @@ namespace QuizService.DomainLib.Entities
         }
 
         public bool ContainsQuestion(Guid questionId) => _questions.Any(q => q.Id == questionId);
-
-        // Udstillingen tjekkes i ApplicationLib via Core, da domænet ikke må lave netværkskald
-        public void AddExhibition(Guid exhibitionId)
-        {
-            if (exhibitionId == Guid.Empty)
-                throw new DomainException("Ugyldigt udstillings-id");
-
-            if (_quizExhibitions.Any(e => e.ExhibitionId == exhibitionId))
-                throw new DomainException("Udstillingen er allerede tilknyttet quizzen");
-
-            _quizExhibitions.Add(new QuizExhibition(exhibitionId));
-        }
-
-        public void RemoveExhibition(Guid exhibitionId) =>
-            _quizExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId);
 
         // Samme regel som ved oprettelse
         public void Rename(string title)
