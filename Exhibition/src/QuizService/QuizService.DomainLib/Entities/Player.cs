@@ -6,8 +6,6 @@ namespace QuizService.DomainLib.Entities;
 // En gæsts gennemspilning af en quiz. Ejer sine egne svar, så gæster ikke skriver til det samme
 public class Player
 {
-    private readonly List<PlayerAnswer> _answers = new();
-
     public Guid Id { get; private set; }
     public Guid QuizId { get; private set; }
     public int TotalQuestions { get; private set; }
@@ -17,6 +15,7 @@ public class Player
     // Vises i stedet for et navn, fx "Spiller 4821". Beregnes ud fra Id, så det ikke skal gemmes
     public PlayerNumber Number => PlayerNumber.From(Id);
 
+    private readonly List<PlayerAnswer> _answers = new();
     public IReadOnlyList<PlayerAnswer> Answers => _answers.AsReadOnly();
 
     public bool IsFinished => FinishedAt != null; // Færdig når alle spørgsmål er besvaret
@@ -35,7 +34,7 @@ public class Player
 
         Id = Guid.NewGuid();
         QuizId = quiz.Id;
-        TotalQuestions = quiz.QuestionIds.Count; // Gemmes nu, så "ud af X" ikke ændrer sig undervejs
+        TotalQuestions = quiz.questions.Count; // Gemmes nu, så "ud af X" ikke ændrer sig undervejs
         StartedAt = DateTime.UtcNow;
     }
 

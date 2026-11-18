@@ -9,14 +9,10 @@ namespace QuizService.DomainLib.Entities
 
         public string Title { get; private set; } = string.Empty;
 
-        private readonly List<QuizQuestion> _quizQuestions = new();
+        private readonly List<Question> _questions = new();
 
         // Koblingerne til spørgsmål, bruges af EF Core til tabellen QuizQuestions
-        public IReadOnlyList<QuizQuestion> QuizQuestions => _quizQuestions.AsReadOnly();
-
-        // Id'er til spørgsmål i den rækkefølge de stilles, da et spørgsmål kan være i flere quizzer
-        public IReadOnlyList<Guid> QuestionIds =>
-            _quizQuestions.OrderBy(q => q.SortOrder).Select(q => q.QuestionId).ToList();
+        public IReadOnlyList<Question> questions => _questions.AsReadOnly();
 
         private readonly List<QuizExhibition> _quizExhibitions = new();
 
@@ -38,27 +34,26 @@ namespace QuizService.DomainLib.Entities
             Title = title.Trim();
         }
 
-        public void AddQuestion(Guid questionId)
+        public void AddQuestion(Question question)
         {
-            if (questionId == Guid.Empty)
+            if (question.Id == Guid.Empty)
                 throw new DomainException("Ugyldigt spørgsmåls-id");
 
-            if (ContainsQuestion(questionId))
+            if (ContainsQuestion(question.Id))
                 throw new DomainException("Spørgsmålet er allerede i quizzen");
 
             // Nyt spørgsmål kommer altid sidst
-            var sortOrder = _quizQuestions.Count == 0 ? 0 : _quizQuestions.Max(q => q.SortOrder) + 1;
-            _quizQuestions.Add(new QuizQuestion(questionId, sortOrder));
+            _questions.Add(question);
         }
 
         // Fjerner kun spørgsmålet fra quizzen, selve spørgsmålet findes stadig
         public void RemoveQuestion(Guid questionId)
         {
-            if (_quizQuestions.RemoveAll(q => q.QuestionId == questionId) == 0)
+            if (_questions.RemoveAll(q => q.Id == questionId) == 0)
                 throw new DomainException("Spørgsmålet findes ikke i denne quiz");
         }
 
-        public bool ContainsQuestion(Guid questionId) => _quizQuestions.Any(q => q.QuestionId == questionId);
+        public bool ContainsQuestion(Guid questionId) => _questions.Any(q => q.Id == questionId);
 
         // Udstillingen tjekkes i ApplicationLib via Core, da domænet ikke må lave netværkskald
         public void AddExhibition(Guid exhibitionId)
@@ -85,6 +80,6 @@ namespace QuizService.DomainLib.Entities
         }
 
         // En quiz uden spørgsmål kan ikke spilles
-        public bool CanBePlayed => _quizQuestions.Count > 0;
+        public bool CanBePlayed => _questions.Count > 0;
     }
 }
