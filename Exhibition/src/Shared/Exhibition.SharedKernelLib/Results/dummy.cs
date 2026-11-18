@@ -1,3 +1,3 @@
-namespace Shared.Exhibition.SharedKernelLib.Results;
+namespace Exhibition.SharedKernelLib.Results;
 
 // Placeholder - erstattes med faktisk kode
