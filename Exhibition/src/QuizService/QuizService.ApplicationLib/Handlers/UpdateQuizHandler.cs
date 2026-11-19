@@ -12,7 +12,7 @@ public class UpdateQuizHandler(IQuizRepository repository) : IUpdateQuizHandler
 {
     public async Task HandleAsync(QuizUpdateCommand command)
     {
-        var quiz = await repository.GetByIdAsync(command.id)
+        var quiz = await repository.GetByIdAsync(command.Id)
                          ?? throw new NotFoundException("Quiz findes ikke");
 
         // Domænet tjekker reglerne (fx at titel er påkrævet)
