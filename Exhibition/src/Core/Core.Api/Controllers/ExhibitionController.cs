@@ -44,7 +44,7 @@ public class ExhibitionController(
     {
         try
         {
-            var id = await create.HandleAsync(new ExhibitionCreateCommand(request.title, request.description));
+            var id = await create.HandleAsync(new ExhibitionCreateCommand(request.Title, request.Description));
 
             // 201 Created med Location-header til GET api/exhibition/{id}
             return CreatedAtRoute("GetExhibitionById", new { exhibitionId = id }, id);

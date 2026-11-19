@@ -7,9 +7,6 @@ using QuizService.FacadeLib.Queries.Interfaces;
 using QuizService.InfrastructureLib.Persistence;
 using QuizService.InfrastructureLib.QueryHandlers;
 using QuizService.InfrastructureLib.Repositories;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.InfrastructureLib.Extensions;
 

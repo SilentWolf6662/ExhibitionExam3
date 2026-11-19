@@ -7,12 +7,12 @@ using QuizService.FacadeLib.Commands.DTOs;
 
 namespace QuizService.ApplicationLib.Handlers
 {
-    public class DeleteQuizHandler : IDeleteQuizHandler
-    {
-        public Task HandleAsync(DeleteQuizCommand command)
-        {
-            var exhibition = Quiz.(command.title);
-            return Task.CompletedTask;
-        }
-    }
+    //public class DeleteQuizHandler : IDeleteQuizHandler
+    //{
+    //    public Task HandleAsync(DeleteQuizCommand command)
+    //    {
+    //        var exhibition = Quiz.(command.title);
+    //        return Task.CompletedTask;
+    //    }
+    //}
 }
