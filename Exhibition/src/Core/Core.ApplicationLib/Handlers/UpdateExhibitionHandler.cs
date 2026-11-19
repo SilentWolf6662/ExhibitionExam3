@@ -9,11 +9,11 @@ public class UpdateExhibitionHandler(IExhibitionRepository repository) : IUpdate
 {
     public async Task HandleAsync(ExhibitionUpdateCommand command)
     {
-        var exhibition = await repository.GetByIdAsync(command.id)
+        var exhibition = await repository.GetByIdAsync(command.Id)
             ?? throw new NotFoundException("Udstillingen findes ikke");
 
         // Domænet tjekker reglerne (fx at titel er påkrævet)
-        exhibition.Update(command.title, command.description);
+        exhibition.Update(command.Title, command.Description);
 
         await repository.UpdateAsync(exhibition);
     }

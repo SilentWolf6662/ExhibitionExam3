@@ -1,4 +1,4 @@
 namespace Core.FacadeLib.Commands.DTOs
 {
-    public record ExhibitionDeleteCommand(Guid id);
+    public record ExhibitionDeleteCommand(Guid Id);
 }

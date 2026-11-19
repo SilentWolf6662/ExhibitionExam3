@@ -1,3 +1,3 @@
 namespace Shared.Exhibition.ContractsLib.Requests;
 
-public record ExhibitionUpdateRequest(string title, string? description);
+public record ExhibitionUpdateRequest(string Title, string? Description);

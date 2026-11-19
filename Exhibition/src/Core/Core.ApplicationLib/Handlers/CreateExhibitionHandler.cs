@@ -9,7 +9,7 @@ public class CreateExhibitionHandler(IExhibitionRepository repository) : ICreate
 {
     public async Task<Guid> HandleAsync(ExhibitionCreateCommand command)
     {
-        var exhibition = Exhibition.Create(command.title, command.description);
+        var exhibition = Exhibition.Create(command.Title, command.Description);
 
         await repository.AddAsync(exhibition);
 

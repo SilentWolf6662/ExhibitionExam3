@@ -1,4 +1,4 @@
 namespace Core.FacadeLib.Commands.DTOs
 {
-    public record ExhibitionUpdateCommand(Guid id, string title, string? description);
+    public record ExhibitionUpdateCommand(Guid Id, string Title, string? Description);
 }

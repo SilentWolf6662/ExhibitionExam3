@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Exhibition.ContractsLib.Requests;
+﻿namespace Exhibition.ContractsLib.Requests;
 
 public record ExhibitionDeleteRequest(Guid Id);
 

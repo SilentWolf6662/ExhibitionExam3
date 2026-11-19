@@ -4,5 +4,5 @@ using System.Text;
 
 namespace Core.FacadeLib.Commands.DTOs
 {
-    public record ExhibitionCreateCommand(string title, string? description);
+    public record ExhibitionCreateCommand(string Title, string? Description);
 }

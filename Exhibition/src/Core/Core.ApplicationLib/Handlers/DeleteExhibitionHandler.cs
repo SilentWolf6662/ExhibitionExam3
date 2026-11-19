@@ -9,7 +9,7 @@ public class DeleteExhibitionHandler(IExhibitionRepository repository) : IDelete
 {
     public async Task HandleAsync(ExhibitionDeleteCommand command)
     {
-        var exhibition = await repository.GetByIdAsync(command.id)
+        var exhibition = await repository.GetByIdAsync(command.Id)
             ?? throw new NotFoundException("Udstillingen findes ikke");
 
         await repository.DeleteAsync(exhibition);

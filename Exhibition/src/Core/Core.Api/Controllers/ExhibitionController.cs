@@ -62,7 +62,7 @@ public class ExhibitionController(
     {
         try
         {
-            await update.HandleAsync(new ExhibitionUpdateCommand(exhibitionId, request.title, request.description));
+            await update.HandleAsync(new ExhibitionUpdateCommand(exhibitionId, request.Title, request.Description));
 
             // 204 No Content, ændringen er gemt
             return NoContent();
