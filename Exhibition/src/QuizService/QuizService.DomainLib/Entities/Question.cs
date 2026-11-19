@@ -28,6 +28,12 @@ namespace QuizService.DomainLib.Entities
             Update(context, answerTexts, correctAnswerIndex);
         }
 
+        public static Question Create(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
+        {
+            var question = new Question(context, answerTexts, correctAnswerIndex);
+            return question;
+        }
+
         // Rettelser slår igennem i alle quizzer, der bruger spørgsmålet
         public void Update(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
         {
