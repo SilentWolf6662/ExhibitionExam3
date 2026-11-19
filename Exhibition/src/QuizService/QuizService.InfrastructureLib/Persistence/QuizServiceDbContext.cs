@@ -12,6 +12,7 @@ namespace QuizService.InfrastructureLib.Persistence;
 public class QuizServiceDbContext(DbContextOptions<QuizServiceDbContext> options) : DbContext(options)
 {
     public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<Question> Questions => Set<Question>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

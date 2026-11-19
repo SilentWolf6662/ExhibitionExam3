@@ -10,12 +10,12 @@ namespace QuizService.ApplicationLib.Repositories;
 /// </summary>
 public interface IQuizRepository
 {
-    Task AddAsync(Quiz exhibition);
+    Task AddAsync(Quiz quiz);
 
     // Returnerer null hvis Quizzen ikke findes
     Task<Quiz?> GetByIdAsync(Guid id);
 
-    Task UpdateAsync(Quiz exhibition);
+    Task UpdateAsync(Quiz quiz);
 
-    Task DeleteAsync(Quiz exhibition);
+    Task DeleteAsync(Quiz quiz);
 }
