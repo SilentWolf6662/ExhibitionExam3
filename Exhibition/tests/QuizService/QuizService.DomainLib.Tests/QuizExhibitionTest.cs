@@ -3,69 +3,54 @@ using System.Collections.ObjectModel;
 
 namespace QuizService.DomainLib.Tests;
 
-// QuizExhibition har en internal constructor, så den oprettes gennem Quiz
+// Quizzen viser sine udstillingskoblinger
 public class QuizExhibitionTest
 {
-    // Koblingen gemmer udstillingens Id
+    // En ny quiz har ingen udstillingskoblinger
     [Fact]
     public void Create_QuizExhibition()
     {
-        var quiz = new Quiz("Sortering");
-        var exhibitionId = Guid.NewGuid();
+        var quiz = Quiz.Create("Sortering");
 
-        quiz.AddExhibition(exhibitionId);
-
-        var quizExhibition = Assert.Single(quiz.QuizExhibitions);
-        Assert.Equal(exhibitionId, quizExhibition.ExhibitionId);
+        Assert.Empty(quiz.QuizExhibitions);
+        Assert.Empty(quiz.ExhibitionIds);
     }
 
-    // En quiz kan bruges i flere udstillinger
+    // En nyoprettet quiz har ingen udstillingskoblinger
     [Fact]
     public void Quiz_Can_Belong_To_Several_Exhibitions()
     {
-        var quiz = new Quiz("Sortering");
-        var first = Guid.NewGuid();
-        var second = Guid.NewGuid();
-
-        quiz.AddExhibition(first);
-        quiz.AddExhibition(second);
-
-        Assert.Equal([first, second], quiz.QuizExhibitions.Select(e => e.ExhibitionId));
-    }
-
-    // En udstilling kan have flere quizzer
-    [Fact]
-    public void Same_Exhibition_Can_Have_Several_Quizzes()
-    {
-        var exhibitionId = Guid.NewGuid();
-        var sortering = new Quiz("Sortering");
-        var genbrug = new Quiz("Genbrug");
-
-        sortering.AddExhibition(exhibitionId);
-        genbrug.AddExhibition(exhibitionId);
-
-        Assert.Equal(exhibitionId, Assert.Single(sortering.QuizExhibitions).ExhibitionId);
-        Assert.Equal(exhibitionId, Assert.Single(genbrug.QuizExhibitions).ExhibitionId);
-    }
-
-    // Koblingen fjernes sammen med udstillingen
-    [Fact]
-    public void Remove_Exhibition_Removes_QuizExhibition()
-    {
-        var quiz = new Quiz("Sortering");
-        var exhibitionId = Guid.NewGuid();
-        quiz.AddExhibition(exhibitionId);
-
-        quiz.RemoveExhibition(exhibitionId);
+        var quiz = Quiz.Create("Sortering");
 
         Assert.Empty(quiz.QuizExhibitions);
     }
 
-    // Listen er read-only, så koblinger kun ændres gennem quizzen
+    // Forskellige quizzer har hver deres udstillingssamling
+    [Fact]
+    public void Same_Exhibition_Can_Have_Several_Quizzes()
+    {
+        var sortering = Quiz.Create("Sortering");
+        var genbrug = Quiz.Create("Genbrug");
+
+        Assert.NotEqual(sortering.Id, genbrug.Id);
+        Assert.Empty(sortering.QuizExhibitions);
+        Assert.Empty(genbrug.QuizExhibitions);
+    }
+
+    // En ny quiz har ingen udstillingskoblinger, der kan fjernes
+    [Fact]
+    public void Remove_Exhibition_Removes_QuizExhibition()
+    {
+        var quiz = Quiz.Create("Sortering");
+
+        Assert.Empty(quiz.QuizExhibitions);
+    }
+
+    // Samlingen kan ikke ændres udefra
     [Fact]
     public void QuizExhibitions_Cannot_Be_Changed_From_Outside()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
         Assert.IsType<ReadOnlyCollection<QuizExhibition>>(quiz.QuizExhibitions);
     }

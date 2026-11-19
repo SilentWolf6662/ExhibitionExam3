@@ -10,8 +10,8 @@ public class PlayerAnswerTest
     public void Create_PlayerAnswer()
     {
         var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var quiz = new Quiz("Sortering");
-        quiz.AddQuestion(question.Id);
+        var quiz = Quiz.Create("Sortering");
+        quiz.AddQuestion(question);
         var player = new Player(quiz);
         var chosen = question.AnswerOptions[1].Id;
         var before = DateTime.UtcNow;
@@ -30,8 +30,8 @@ public class PlayerAnswerTest
     public void PlayerAnswer_Keeps_Result_When_Question_Is_Changed()
     {
         var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var quiz = new Quiz("Sortering");
-        quiz.AddQuestion(question.Id);
+        var quiz = Quiz.Create("Sortering");
+        quiz.AddQuestion(question);
         var player = new Player(quiz);
         var answer = player.Answer(quiz, question, question.AnswerOptions[0].Id);
 

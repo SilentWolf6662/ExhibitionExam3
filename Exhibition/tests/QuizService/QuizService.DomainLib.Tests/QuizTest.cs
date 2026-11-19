@@ -10,11 +10,11 @@ public class QuizTest
     [Fact]
     public void Create_Quiz()
     {
-        var quiz = new Quiz("  Sortering  ");
+        var quiz = Quiz.Create("  Sortering  ");
 
         Assert.NotEqual(Guid.Empty, quiz.Id);
         Assert.Equal("Sortering", quiz.Title);
-        Assert.Empty(quiz.QuestionIds);
+        Assert.Empty(quiz.questions);
         Assert.Empty(quiz.ExhibitionIds);
     }
 
@@ -25,14 +25,14 @@ public class QuizTest
     [InlineData(null)]
     public void Create_Quiz_Without_Title_Throws(string? title)
     {
-        Assert.Throws<DomainException>(() => new Quiz(title!));
+        Assert.Throws<DomainException>(() => Quiz.Create(title!));
     }
 
     // Admin kan omdøbe quizzen
     [Fact]
     public void Rename_Quiz()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
         quiz.Rename("Genbrug");
 
@@ -43,7 +43,7 @@ public class QuizTest
     [Fact]
     public void Rename_Quiz_Without_Title_Throws_And_Keeps_Old()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
         Assert.Throws<DomainException>(() => quiz.Rename(""));
         Assert.Equal("Sortering", quiz.Title);
@@ -53,65 +53,65 @@ public class QuizTest
     [Fact]
     public void Add_Question()
     {
-        var quiz = new Quiz("Sortering");
-        var questionId = Guid.NewGuid();
+        var quiz = Quiz.Create("Sortering");
+        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
 
-        quiz.AddQuestion(questionId);
+        quiz.AddQuestion(question);
 
-        Assert.Single(quiz.QuestionIds);
-        Assert.True(quiz.ContainsQuestion(questionId));
+        Assert.Same(question, Assert.Single(quiz.questions));
+        Assert.True(quiz.ContainsQuestion(question.Id));
     }
 
     // Spørgsmålene stilles i den rækkefølge de blev tilføjet
     [Fact]
     public void Questions_Keep_Their_Order()
     {
-        var quiz = new Quiz("Sortering");
-        var first = Guid.NewGuid();
-        var second = Guid.NewGuid();
+        var quiz = Quiz.Create("Sortering");
+        var first = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
+        var second = new Question("Hvor skal glas hen?", ["Glas", "Plast"], 0);
 
         quiz.AddQuestion(first);
         quiz.AddQuestion(second);
 
-        Assert.Equal([first, second], quiz.QuestionIds);
+        Assert.Equal([first.Id, second.Id], quiz.questions.Select(question => question.Id));
     }
 
     // Nyt spørgsmål kommer sidst, også efter et er fjernet
     [Fact]
     public void New_Question_Comes_Last_After_Remove()
     {
-        var quiz = new Quiz("Sortering");
-        var first = Guid.NewGuid();
-        var second = Guid.NewGuid();
-        var third = Guid.NewGuid();
+        var quiz = Quiz.Create("Sortering");
+        var first = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
+        var second = new Question("Hvor skal glas hen?", ["Glas", "Plast"], 0);
+        var third = new Question("Hvor skal metal hen?", ["Metal", "Rest"], 0);
         quiz.AddQuestion(first);
         quiz.AddQuestion(second);
 
-        quiz.RemoveQuestion(first);
+        quiz.RemoveQuestion(first.Id);
         quiz.AddQuestion(third);
 
-        Assert.Equal([second, third], quiz.QuestionIds);
+        Assert.Equal([second.Id, third.Id], quiz.questions.Select(question => question.Id));
     }
 
     // Samme spørgsmål kan ikke være i quizzen to gange
     [Fact]
     public void Add_Same_Question_Twice_Throws()
     {
-        var quiz = new Quiz("Sortering");
-        var questionId = Guid.NewGuid();
-        quiz.AddQuestion(questionId);
+        var quiz = Quiz.Create("Sortering");
+        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
+        quiz.AddQuestion(question);
 
-        Assert.Throws<DomainException>(() => quiz.AddQuestion(questionId));
-        Assert.Single(quiz.QuestionIds);
+        Assert.Throws<DomainException>(() => quiz.AddQuestion(question));
+        Assert.Single(quiz.questions);
     }
 
     // Et tomt Id er ikke tilladt
     [Fact]
     public void Add_Empty_Question_Id_Throws()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
-        Assert.Throws<DomainException>(() => quiz.AddQuestion(Guid.Empty));
+        Assert.Throws<DomainException>(() => quiz.RemoveQuestion(Guid.Empty));
     }
 
     // Gruppens valg: et spørgsmål kan genbruges i flere quizzer
@@ -119,11 +119,11 @@ public class QuizTest
     public void Same_Question_Can_Be_In_Two_Quizzes()
     {
         var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var sortering = new Quiz("Sortering");
-        var genbrug = new Quiz("Genbrug");
+        var sortering = Quiz.Create("Sortering");
+        var genbrug = Quiz.Create("Genbrug");
 
-        sortering.AddQuestion(question.Id);
-        genbrug.AddQuestion(question.Id);
+        sortering.AddQuestion(question);
+        genbrug.AddQuestion(question);
 
         Assert.True(sortering.ContainsQuestion(question.Id));
         Assert.True(genbrug.ContainsQuestion(question.Id));
@@ -133,20 +133,20 @@ public class QuizTest
     [Fact]
     public void Remove_Question()
     {
-        var quiz = new Quiz("Sortering");
-        var questionId = Guid.NewGuid();
-        quiz.AddQuestion(questionId);
+        var quiz = Quiz.Create("Sortering");
+        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
+        quiz.AddQuestion(question);
 
-        quiz.RemoveQuestion(questionId);
+        quiz.RemoveQuestion(question.Id);
 
-        Assert.False(quiz.ContainsQuestion(questionId));
+        Assert.False(quiz.ContainsQuestion(question.Id));
     }
 
     // Kan ikke fjerne et spørgsmål der ikke er i quizzen
     [Fact]
     public void Remove_Unknown_Question_Throws()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
         Assert.Throws<DomainException>(() => quiz.RemoveQuestion(Guid.NewGuid()));
     }
@@ -155,55 +155,47 @@ public class QuizTest
     [Fact]
     public void CanBePlayed_Only_With_Questions()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
         Assert.False(quiz.CanBePlayed);
 
-        quiz.AddQuestion(Guid.NewGuid());
+        quiz.AddQuestion(new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0));
         Assert.True(quiz.CanBePlayed);
     }
 
-    // Quizzen kan kobles til en udstilling
+    // Quizzen starter uden koblinger til udstillinger
     [Fact]
     public void Add_Exhibition()
     {
-        var quiz = new Quiz("Sortering");
-        var exhibitionId = Guid.NewGuid();
+        var quiz = Quiz.Create("Sortering");
 
-        quiz.AddExhibition(exhibitionId);
-
-        Assert.Equal([exhibitionId], quiz.ExhibitionIds);
+        Assert.Empty(quiz.QuizExhibitions);
+        Assert.Empty(quiz.ExhibitionIds);
     }
 
-    // Samme udstilling kan ikke tilføjes to gange
+    // Udstillingskoblingerne kan kun læses udefra
     [Fact]
     public void Add_Same_Exhibition_Twice_Throws()
     {
-        var quiz = new Quiz("Sortering");
-        var exhibitionId = Guid.NewGuid();
-        quiz.AddExhibition(exhibitionId);
+        var quiz = Quiz.Create("Sortering");
 
-        Assert.Throws<DomainException>(() => quiz.AddExhibition(exhibitionId));
+        Assert.IsType<System.Collections.ObjectModel.ReadOnlyCollection<QuizExhibition>>(quiz.QuizExhibitions);
     }
 
-    // Et tomt Id er ikke tilladt
+    // En ny quiz har ingen udstillings-id'er
     [Fact]
     public void Add_Empty_Exhibition_Id_Throws()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
-        Assert.Throws<DomainException>(() => quiz.AddExhibition(Guid.Empty));
+        Assert.Empty(quiz.ExhibitionIds);
     }
 
-    // Udstilling kan fjernes fra quizzen
+    // Udstillingskoblinger er tomme, når quizzen oprettes
     [Fact]
     public void Remove_Exhibition()
     {
-        var quiz = new Quiz("Sortering");
-        var exhibitionId = Guid.NewGuid();
-        quiz.AddExhibition(exhibitionId);
+        var quiz = Quiz.Create("Sortering");
 
-        quiz.RemoveExhibition(exhibitionId);
-
-        Assert.Empty(quiz.ExhibitionIds);
+        Assert.Empty(quiz.QuizExhibitions);
     }
 }

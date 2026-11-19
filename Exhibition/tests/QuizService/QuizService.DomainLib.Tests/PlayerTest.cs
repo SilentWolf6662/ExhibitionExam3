@@ -13,9 +13,9 @@ public class PlayerTest
         var first = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
         var second = new Question("Hvor skal glas hen?", ["Glas", "Plast"], 0);
 
-        var quiz = new Quiz("Sortering");
-        quiz.AddQuestion(first.Id);
-        quiz.AddQuestion(second.Id);
+        var quiz = Quiz.Create("Sortering");
+        quiz.AddQuestion(first);
+        quiz.AddQuestion(second);
 
         return (quiz, first, second);
     }
@@ -67,7 +67,7 @@ public class PlayerTest
     [Fact]
     public void Create_Player_On_Quiz_Without_Questions_Throws()
     {
-        var quiz = new Quiz("Tom quiz");
+        var quiz = Quiz.Create("Tom quiz");
 
         Assert.Throws<DomainException>(() => new Player(quiz));
     }
@@ -145,8 +145,8 @@ public class PlayerTest
     {
         var (quiz, first, _) = CreateQuiz();
         var player = new Player(quiz);
-        var otherQuiz = new Quiz("Anden quiz");
-        otherQuiz.AddQuestion(first.Id);
+        var otherQuiz = Quiz.Create("Anden quiz");
+        otherQuiz.AddQuestion(first);
 
         Assert.Throws<DomainException>(() => player.Answer(otherQuiz, first, Correct(first)));
     }
@@ -166,14 +166,14 @@ public class PlayerTest
     public void Answer_After_Finished_Throws()
     {
         var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var quiz = new Quiz("Sortering");
-        quiz.AddQuestion(question.Id);
+        var quiz = Quiz.Create("Sortering");
+        quiz.AddQuestion(question);
         var player = new Player(quiz);
         player.Answer(quiz, question, Correct(question));
 
         // Admin tilføjer et spørgsmål efter spilleren er færdig
         var newQuestion = new Question("Hvor skal glas hen?", ["Glas", "Rest"], 0);
-        quiz.AddQuestion(newQuestion.Id);
+        quiz.AddQuestion(newQuestion);
 
         Assert.Throws<DomainException>(() => player.Answer(quiz, newQuestion, Correct(newQuestion)));
         Assert.Equal(1, player.TotalQuestions); // Spillerens "ud af X" ændrer sig ikke

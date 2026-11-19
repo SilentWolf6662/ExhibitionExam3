@@ -3,71 +3,54 @@ using System.Collections.ObjectModel;
 
 namespace QuizService.DomainLib.Tests;
 
-// QuizQuestion har en internal constructor, så den oprettes gennem Quiz
+// Quiz viser sine spørgsmål som en skrivebeskyttet samling
 public class QuizQuestionTest
 {
     // Koblingen gemmer spørgsmålets Id og plads
     [Fact]
-    public void Create_QuizQuestion()
+    public void Add_Question_Stores_Question()
     {
-        var quiz = new Quiz("Sortering");
-        var questionId = Guid.NewGuid();
+        var quiz = Quiz.Create("Sortering");
+        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
 
-        quiz.AddQuestion(questionId);
+        quiz.AddQuestion(question);
 
-        var quizQuestion = Assert.Single(quiz.QuizQuestions);
-        Assert.Equal(questionId, quizQuestion.QuestionId);
-        Assert.Equal(0, quizQuestion.SortOrder);
+        Assert.Same(question, Assert.Single(quiz.questions));
     }
 
-    // Hvert nyt spørgsmål får næste plads
+    // Spørgsmålene beholder den rækkefølge, de blev tilføjet i
     [Fact]
-    public void SortOrder_Counts_Up()
+    public void Questions_Keep_Their_Order()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
+        var first = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
+        var second = new Question("Hvor skal glas hen?", ["Glas", "Plast"], 0);
 
-        quiz.AddQuestion(Guid.NewGuid());
-        quiz.AddQuestion(Guid.NewGuid());
-        quiz.AddQuestion(Guid.NewGuid());
-
-        Assert.Equal([0, 1, 2], quiz.QuizQuestions.Select(q => q.SortOrder));
-    }
-
-    // En fjernet plads bruges ikke igen
-    [Fact]
-    public void SortOrder_Is_Not_Reused_After_Remove()
-    {
-        // Ellers kunne to spørgsmål få samme plads i rækkefølgen
-        var quiz = new Quiz("Sortering");
-        var first = Guid.NewGuid();
         quiz.AddQuestion(first);
-        quiz.AddQuestion(Guid.NewGuid());
+        quiz.AddQuestion(second);
 
-        quiz.RemoveQuestion(first);
-        quiz.AddQuestion(Guid.NewGuid());
-
-        Assert.Equal([1, 2], quiz.QuizQuestions.Select(q => q.SortOrder));
+        Assert.Equal([first, second], quiz.questions);
     }
 
-    // Koblingen fjernes sammen med spørgsmålet
+    // Når et spørgsmål fjernes, fjernes det fra quizzen
     [Fact]
-    public void Remove_Question_Removes_QuizQuestion()
+    public void Remove_Question_Removes_Question()
     {
-        var quiz = new Quiz("Sortering");
-        var questionId = Guid.NewGuid();
-        quiz.AddQuestion(questionId);
+        var quiz = Quiz.Create("Sortering");
+        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
+        quiz.AddQuestion(question);
 
-        quiz.RemoveQuestion(questionId);
+        quiz.RemoveQuestion(question.Id);
 
-        Assert.Empty(quiz.QuizQuestions);
+        Assert.Empty(quiz.questions);
     }
 
-    // Listen er read-only, så koblinger kun ændres gennem quizzen
+    // Samlingen kan ikke ændres udefra
     [Fact]
-    public void QuizQuestions_Cannot_Be_Changed_From_Outside()
+    public void Questions_Cannot_Be_Changed_From_Outside()
     {
-        var quiz = new Quiz("Sortering");
+        var quiz = Quiz.Create("Sortering");
 
-        Assert.IsType<ReadOnlyCollection<QuizQuestion>>(quiz.QuizQuestions);
+        Assert.IsType<ReadOnlyCollection<Question>>(quiz.questions);
     }
 }
