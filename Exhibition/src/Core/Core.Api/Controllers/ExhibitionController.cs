@@ -20,6 +20,7 @@ public class ExhibitionController(ICreateExhibitionHandler create, IExhibitionQu
         if (exhibition is null)
             return NotFound();
 
+        // 200 Udstillingens data i body
         return Ok(exhibition);
     }
 
@@ -28,6 +29,7 @@ public class ExhibitionController(ICreateExhibitionHandler create, IExhibitionQu
     {
         var list = await queries.GetAllAsync();
 
+        // 200 Også OK med tom liste, hvis ingen udstillinger findes
         return Ok(list);
     }
 
@@ -44,7 +46,7 @@ public class ExhibitionController(ICreateExhibitionHandler create, IExhibitionQu
         }
         catch (DomainException ex)
         {
-            // Kun brud på domæneregler (fx manglende titel) er klientens fejl
+            // 400 Kun brud på domæneregler (fx manglende titel) er klientens fejl
             return BadRequest(ex.Message);
         }
     }
