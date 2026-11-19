@@ -11,6 +11,17 @@ builder.AddCoreInfrastructure();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowBlazorOrigin", policy =>
+    {
+        // Replace with your Blazor app's origin (e.g. the URL where your Blazor app is running)
+        policy.WithOrigins("https://localhost:7066")
+              .AllowAnyHeader() // Allows headers like Content-Type  
+              .AllowAnyMethod(); // Allows HTTP methods (GET, POST, etc.)  
+    });
+});
+
 var app = builder.Build();
 
 // Opretter tabellerne i MySQL ved opstart (gør intet når Redis bruges)
@@ -27,5 +38,7 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.UseCors("AllowBlazorOrigin");
 
 app.Run();

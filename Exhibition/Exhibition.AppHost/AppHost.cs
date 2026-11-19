@@ -21,7 +21,7 @@ var db = builder.AddRedis("exhibitiondb")
     .WithRedisInsight(); // Tilføjer RedisInsight (visuel web UI) til at se databasen
 
 // --- Core-database: "MySql" (standard) eller "Redis", skiftes i appsettings.json (Database:Provider) ---
-var coreDbProvider = builder.Configuration["Database:Provider"] ?? "MySql";
+var coreDbProvider = builder.Configuration[key: "Database:Provider"] ?? "MySql";
 
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")

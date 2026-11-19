@@ -16,6 +16,7 @@ public class ExhibitionController(
     IDeleteExhibitionHandler delete,
     IExhibitionQueries queries) : ControllerBase
 {
+    // READ
     [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
     public async Task<ActionResult<ExhibitionDto>> GetExhibitionByIdAsync(Guid exhibitionId)
     {
@@ -37,7 +38,7 @@ public class ExhibitionController(
         return Ok(list);
     }
 
-
+    // CREATE
     [HttpPost]
     public async Task<ActionResult<Guid>> CreateExhibition(ExhibitionCreateRequest request)
     {
@@ -55,6 +56,7 @@ public class ExhibitionController(
         }
     }
 
+    // UPDATE
     [HttpPut("{exhibitionId:Guid}")]
     public async Task<IActionResult> UpdateExhibition(Guid exhibitionId, ExhibitionUpdateRequest request)
     {
@@ -75,6 +77,7 @@ public class ExhibitionController(
         }
     }
 
+    // DELETE
     [HttpDelete("{exhibitionId:Guid}")]
     public async Task<IActionResult> DeleteExhibition(Guid exhibitionId)
     {

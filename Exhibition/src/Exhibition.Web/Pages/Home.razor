@@ -1,33 +1,39 @@
 ﻿@page "/"
 @using Radzen.Blazor
+@using Shared.Exhibition.ContractsLib.Responses;
+@using Exhibition.Web.ServiceInterfaces;
 @inject NavigationManager NavigationManager
 
 <PageTitle>Home</PageTitle>
 <header>
-	<h1 style="text-align: center; margin: 50px">Økolariet Udstilling</h1>
+	<h1 style="text-align: center; margin: 50px">Økolariet Udstillinger</h1>
 </header>
 <body>
-	<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
-		<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-			<RadzenButton Text="*string.quiz*"
-						  class="rz-border-radius-2 rz-shadow-3"
-						  ButtonStyle="ButtonStyle.Primary"
-						  Size="ButtonSize.Large"
-						  Click="@(() => NavigationManager.NavigateTo("/quiz"))" />
-		
-			<RadzenButton Text="*string.factpage*"
-						  class="rz-border-radius-2 rz-shadow-3"
-						  ButtonStyle="ButtonStyle.Primary"
-						  Size="ButtonSize.Large"
-						  Click="@(() => NavigationManager.NavigateTo("/fact-page"))" />
+	<RadzenStack class="rz-shadow-3" Style="padding: 10px; border-radius: 0.5rem">
+		<RadzenLabel Style="font-weight: bold; font-size: x-large">List af Udstillinger</RadzenLabel>
+		@foreach(var ex in Exhibitions)
+		{
+			<p>
+				@ex.Title
+			</p>
+		}
 		</RadzenStack>
-	</RadzenStack>
+
+	<ExhibitionPage />
 </body>
 
 
 @code {
-	private void OnClick(string answer)
+	private List<ExhibitionResponse> Exhibitions = new List<ExhibitionResponse>();
+
+	[Inject]
+	public IExhibitionService ExhibitionService { get; set; }
+
+	// Load alle Exhibitions, når siden initialiseres
+	protected override async Task OnInitializedAsync()
 	{
-		Console.WriteLine($"Answer clicked: {answer}");
+		Exhibitions = (await ExhibitionService.GetAllExhibitions())?.ToList() ?? new List<ExhibitionResponse>(); // Returner tom liste, ved ingen Exhibitions
+		Exhibitions.Add(new ExhibitionResponse(Guid.NewGuid(), "Test Udstilling 1", "Den 1. Test Udstilling"));
+		Exhibitions.Add(new ExhibitionResponse(Guid.NewGuid(), "Test Udstilling 2", "Den 2. Test Udstilling"));
 	}
 }
