@@ -4,5 +4,5 @@ using System.Text;
 
 namespace Core.FacadeLib.Queries.DTOs
 {
-    public record ExhibitionResponse();
+    public record ExhibitionDto(Guid Id, string Title, string? Description);
 }

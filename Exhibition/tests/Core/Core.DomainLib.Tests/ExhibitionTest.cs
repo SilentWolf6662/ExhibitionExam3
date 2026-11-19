@@ -13,7 +13,7 @@ public class ExhibitionTest
     [Fact]
     public void Create_Exhibition()
     {
-        var exhibition = new Exhibition("  Affald og genbrug  ", "  Lær om sortering  ");
+        var exhibition = Exhibition.Create("  Affald og genbrug  ", "  Lær om sortering  ");
 
         Assert.NotEqual(Guid.Empty, exhibition.Id);
         Assert.Equal("Affald og genbrug", exhibition.Title);
@@ -25,7 +25,7 @@ public class ExhibitionTest
     [Fact]
     public void Create_Exhibition_Without_Description_Is_Empty()
     {
-        var exhibition = new Exhibition("Affald og genbrug");
+        var exhibition = Exhibition.Create("Affald og genbrug");
 
         Assert.Equal(string.Empty, exhibition.Description);
     }
@@ -37,14 +37,14 @@ public class ExhibitionTest
     [InlineData(null)]
     public void Create_Exhibition_Without_Title_Throws(string? title)
     {
-        Assert.Throws<DomainException>(() => new Exhibition(title!));
+        Assert.Throws<DomainException>(() => Exhibition.Create(title!));
     }
 
     // Admin kan rette titel og beskrivelse
     [Fact]
     public void Update_Exhibition()
     {
-        var exhibition = new Exhibition("Affald");
+        var exhibition = Exhibition.Create("Affald");
 
         exhibition.Update("Genbrug", "Ny beskrivelse");
 
@@ -56,7 +56,7 @@ public class ExhibitionTest
     [Fact]
     public void Update_Exhibition_Without_Title_Throws_And_Keeps_Old_Title()
     {
-        var exhibition = new Exhibition("Affald");
+        var exhibition = Exhibition.Create("Affald");
 
         Assert.Throws<DomainException>(() => exhibition.Update("", "Ny beskrivelse"));
         Assert.Equal("Affald", exhibition.Title);
@@ -66,8 +66,8 @@ public class ExhibitionTest
     [Fact]
     public void Exhibitions_Get_Different_Ids()
     {
-        var first = new Exhibition("Affald");
-        var second = new Exhibition("Affald");
+        var first = Exhibition.Create("Affald");
+        var second = Exhibition.Create("Affald");
 
         Assert.NotEqual(first.Id, second.Id);
     }
@@ -76,7 +76,7 @@ public class ExhibitionTest
     [Fact]
     public void FactBoxes_Cannot_Be_Changed_From_Outside()
     {
-        var exhibition = new Exhibition("Affald");
+        var exhibition = Exhibition.Create("Affald");
 
         Assert.IsType<ReadOnlyCollection<FactBox>>(exhibition.FactBoxes);
     }

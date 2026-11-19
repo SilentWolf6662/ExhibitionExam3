@@ -7,6 +7,7 @@ namespace Core.FacadeLib.Commands.Interfaces
 {
     public interface ICreateExhibitionHandler
     {
-        Task HandleAsync(ExhibitionCreateCommand command);
+        // Returnerer Id på den nye udstilling
+        Task<Guid> HandleAsync(ExhibitionCreateCommand command);
     }
 }

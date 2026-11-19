@@ -2,26 +2,20 @@ using Exhibition.SharedKernelLib.Exceptions;
 
 namespace Core.DomainLib.Tests;
 
-// Inde i namespacet, så klassen Exhibition findes før namespacet Exhibition
 using Core.DomainLib.Entities;
 
-// Tester reglerne for SubFactBox. Den oprettes gennem Exhibition
+// Tester reglerne for SubFactBox. Den oprettes gennem FactBox
 public class SubFactBoxTest
 {
-    private static (Exhibition Exhibition, FactBox FactBox) CreateFactBox()
-    {
-        var exhibition = new Exhibition("Affald og genbrug");
-        var factBox = exhibition.AddFactBox("Pap", "Tekst");
-        return (exhibition, factBox);
-    }
+    private static FactBox CreateFactBox() => FactBox.Create("Pap", "Tekst");
 
     // Sub-faktaboks med både tekst og billede
     [Fact]
     public void Create_SubFactBox_With_Text_And_Media()
     {
-        var (exhibition, factBox) = CreateFactBox();
+        var factBox = CreateFactBox();
 
-        var subFactBox = exhibition.AddSubFactBox(factBox.Id, "  Pap sorteres for sig  ", "  /media/pap.png  ");
+        var subFactBox = factBox.AddSubFactBox("  Pap sorteres for sig  ", "  /media/pap.png  ");
 
         Assert.NotEqual(Guid.Empty, subFactBox.Id);
         Assert.Equal("Pap sorteres for sig", subFactBox.Context);
@@ -33,9 +27,9 @@ public class SubFactBoxTest
     [Fact]
     public void Create_SubFactBox_With_Only_Media()
     {
-        var (exhibition, factBox) = CreateFactBox();
+        var factBox = CreateFactBox();
 
-        var subFactBox = exhibition.AddSubFactBox(factBox.Id, "   ", "/media/pap.png");
+        var subFactBox = factBox.AddSubFactBox("   ", "/media/pap.png");
 
         Assert.Null(subFactBox.Context);
         Assert.Equal("/media/pap.png", subFactBox.MediaUrl);
@@ -45,9 +39,9 @@ public class SubFactBoxTest
     [Fact]
     public void Create_SubFactBox_With_Only_Text()
     {
-        var (exhibition, factBox) = CreateFactBox();
+        var factBox = CreateFactBox();
 
-        var subFactBox = exhibition.AddSubFactBox(factBox.Id, "Pap sorteres for sig", null);
+        var subFactBox = factBox.AddSubFactBox("Pap sorteres for sig", null);
 
         Assert.Equal("Pap sorteres for sig", subFactBox.Context);
         Assert.Null(subFactBox.MediaUrl);
@@ -60,29 +54,39 @@ public class SubFactBoxTest
     [InlineData("   ", "   ")]
     public void Create_SubFactBox_Without_Text_And_Media_Throws(string? context, string? mediaUrl)
     {
-        var (exhibition, factBox) = CreateFactBox();
+        var factBox = CreateFactBox();
 
-        Assert.Throws<DomainException>(() => exhibition.AddSubFactBox(factBox.Id, context, mediaUrl));
+        Assert.Throws<DomainException>(() => factBox.AddSubFactBox(context, mediaUrl));
         Assert.Empty(factBox.SubFactBoxes);
     }
 
-    // Faktaboksen skal findes
+    // Finder den rigtige sub-faktaboks
     [Fact]
-    public void Create_SubFactBox_On_Unknown_FactBox_Throws()
+    public void Get_SubFactBox()
     {
-        var (exhibition, _) = CreateFactBox();
+        var factBox = CreateFactBox();
+        var subFactBox = factBox.AddSubFactBox("Tekst", null);
 
-        Assert.Throws<DomainException>(() => exhibition.AddSubFactBox(Guid.NewGuid(), "Tekst", null));
+        Assert.Same(subFactBox, factBox.GetSubFactBox(subFactBox.Id));
+    }
+
+    // Kaster hvis sub-faktaboksen ikke findes
+    [Fact]
+    public void Get_Unknown_SubFactBox_Throws()
+    {
+        var factBox = CreateFactBox();
+
+        Assert.Throws<DomainException>(() => factBox.GetSubFactBox(Guid.NewGuid()));
     }
 
     // Admin kan rette tekst og billede
     [Fact]
     public void Update_SubFactBox()
     {
-        var (exhibition, factBox) = CreateFactBox();
-        var subFactBox = exhibition.AddSubFactBox(factBox.Id, "Gammel tekst", null);
+        var factBox = CreateFactBox();
+        var subFactBox = factBox.AddSubFactBox("Gammel tekst", null);
 
-        exhibition.UpdateSubFactBox(factBox.Id, subFactBox.Id, "Ny tekst", "/media/ny.png");
+        subFactBox.Update("Ny tekst", "/media/ny.png");
 
         Assert.Equal("Ny tekst", subFactBox.Context);
         Assert.Equal("/media/ny.png", subFactBox.MediaUrl);
@@ -92,30 +96,21 @@ public class SubFactBoxTest
     [Fact]
     public void Update_SubFactBox_To_Empty_Throws_And_Keeps_Old_Text()
     {
-        var (exhibition, factBox) = CreateFactBox();
-        var subFactBox = exhibition.AddSubFactBox(factBox.Id, "Gammel tekst", null);
+        var factBox = CreateFactBox();
+        var subFactBox = factBox.AddSubFactBox("Gammel tekst", null);
 
-        Assert.Throws<DomainException>(() => exhibition.UpdateSubFactBox(factBox.Id, subFactBox.Id, "", ""));
+        Assert.Throws<DomainException>(() => subFactBox.Update("", ""));
         Assert.Equal("Gammel tekst", subFactBox.Context);
-    }
-
-    // Kan ikke rette en sub-faktaboks der ikke findes
-    [Fact]
-    public void Update_Unknown_SubFactBox_Throws()
-    {
-        var (exhibition, factBox) = CreateFactBox();
-
-        Assert.Throws<DomainException>(() => exhibition.UpdateSubFactBox(factBox.Id, Guid.NewGuid(), "Tekst", null));
     }
 
     // Sub-faktaboks kan fjernes
     [Fact]
     public void Remove_SubFactBox()
     {
-        var (exhibition, factBox) = CreateFactBox();
-        var subFactBox = exhibition.AddSubFactBox(factBox.Id, "Tekst", null);
+        var factBox = CreateFactBox();
+        var subFactBox = factBox.AddSubFactBox("Tekst", null);
 
-        exhibition.RemoveSubFactBox(factBox.Id, subFactBox.Id);
+        factBox.RemoveSubFactBox(subFactBox.Id);
 
         Assert.Empty(factBox.SubFactBoxes);
     }
@@ -124,8 +119,8 @@ public class SubFactBoxTest
     [Fact]
     public void Remove_Unknown_SubFactBox_Throws()
     {
-        var (exhibition, factBox) = CreateFactBox();
+        var factBox = CreateFactBox();
 
-        Assert.Throws<DomainException>(() => exhibition.RemoveSubFactBox(factBox.Id, Guid.NewGuid()));
+        Assert.Throws<DomainException>(() => factBox.RemoveSubFactBox(Guid.NewGuid()));
     }
 }

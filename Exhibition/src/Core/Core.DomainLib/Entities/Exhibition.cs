@@ -23,7 +23,7 @@ public class Exhibition
         Update(title, description);
     }
 
-    public static Exhibition Create(string title, string description)
+    public static Exhibition Create(string title, string? description = null)
     {
         var exhibition = new Exhibition(title, description);
         return exhibition;

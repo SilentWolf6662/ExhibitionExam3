@@ -4,32 +4,47 @@ namespace Core.Api.Controllers;
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 using Core.FacadeLib.Queries.DTOs;
-using Microsoft.AspNetCore.Http.HttpResults;
+using Core.FacadeLib.Queries.Interfaces;
+using Exhibition.SharedKernelLib.Exceptions;
 using Shared.Exhibition.ContractsLib.Requests;
 
 [ApiController]
 [Route("api/exhibition")]
-public class ExhibitionController(ICreateExhibitionHandler create) : ControllerBase
+public class ExhibitionController(ICreateExhibitionHandler create, IExhibitionQueries queries) : ControllerBase
 {
-    [HttpGet("{exhibitionId:Guid}")]
-    public ActionResult<ExhibitionResponse> GetExhibition(Guid exhibitionId)
+    [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
+    public async Task<ActionResult<ExhibitionDto>> GetExhibitionByIdAsync(Guid exhibitionId)
     {
-        ExhibitionResponse response = new ExhibitionResponse();
+        var exhibition = await queries.GetExhibitionByIdAsync(exhibitionId);
 
-        return Ok(response);
+        if (exhibition is null)
+            return NotFound();
+
+        return Ok(exhibition);
     }
 
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<ExhibitionDto>>> GetAllAsync()
+    {
+        var list = await queries.GetAllAsync();
+
+        return Ok(list);
+    }
+
+
     [HttpPost]
-    public async Task<ActionResult<ExhibitionCreateRequest>> CreateExhibition(ExhibitionCreateRequest request)
+    public async Task<ActionResult<Guid>> CreateExhibition(ExhibitionCreateRequest request)
     {
         try
         {
-            await create.HandleAsync(new ExhibitionCreateCommand(request.title, request.description));
+            var id = await create.HandleAsync(new ExhibitionCreateCommand(request.title, request.description));
 
-            return Ok();
+            // 201 Created med Location-header til GET api/exhibition/{id}
+            return CreatedAtRoute("GetExhibitionById", new { exhibitionId = id }, id);
         }
-        catch (Exception ex)
+        catch (DomainException ex)
         {
+            // Kun brud på domæneregler (fx manglende titel) er klientens fejl
             return BadRequest(ex.Message);
         }
     }

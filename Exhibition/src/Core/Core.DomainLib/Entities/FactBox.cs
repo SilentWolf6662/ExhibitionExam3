@@ -22,9 +22,10 @@ public class FactBox
         Update(title, content);
     }
 
-    public void Create(string title, string content)
+    public static FactBox Create(string title, string content)
     {
         var factBox = new FactBox(title, content);
+        return factBox;
     }
 
     // Bruges både ved oprettelse og når admin retter teksten

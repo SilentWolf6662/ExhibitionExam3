@@ -20,12 +20,29 @@ var db = builder.AddRedis("exhibitiondb")
     .WithLifetime(ContainerLifetime.Persistent) // Containeren slettes ikke (ved docker-compose down) og kan startes igen med `docker start exhibitiondb`
     .WithRedisInsight(); // Tilføjer RedisInsight (visuel web UI) til at se databasen
 
+// --- Core-database: "MySql" (standard) eller "Redis", skiftes i appsettings.json (Database:Provider) ---
+var coreDbProvider = builder.Configuration["Database:Provider"] ?? "MySql";
+
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
+    .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
+
+// MySQL startes kun når den bruges (altid, medmindre "Redis" er valgt som Provider i appsettings.json)
+if (!coreDbProvider.Equals("Redis", StringComparison.OrdinalIgnoreCase))
+{
+    var coreDb = builder.AddMySql("mysql")
+        .WithDataVolume() // Data gemmes i et volume, så det overlever genstart
+        .WithLifetime(ContainerLifetime.Persistent) // Containeren slettes ikke når AppHost stopper
+        .AddDatabase("coredb"); // Databasen coreApi bruger (connection string "coredb")
+
+    coreApi
+        .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
+        .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
+}
 
 var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     .WithReference(db) // Projekt kan refererer til databasen

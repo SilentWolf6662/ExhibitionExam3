@@ -1,15 +1,18 @@
+using Core.ApplicationLib.Repositories;
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 
 namespace Core.ApplicationLib.Handlers;
 
 using Core.DomainLib.Entities;
-// Placeholder - erstattes med faktisk kode
-public class CreateExhibitionHandler() : ICreateExhibitionHandler
+public class CreateExhibitionHandler(IExhibitionRepository repository) : ICreateExhibitionHandler
 {
-    public Task HandleAsync(ExhibitionCreateCommand command)
+    public async Task<Guid> HandleAsync(ExhibitionCreateCommand command)
     {
-        var exhibition = Exhibition.Create(command.title, command.description ?? string.Empty);
-        return Task.CompletedTask;
+        var exhibition = Exhibition.Create(command.title, command.description);
+
+        await repository.AddAsync(exhibition);
+
+        return exhibition.Id;
     }
 }

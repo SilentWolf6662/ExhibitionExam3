@@ -19,7 +19,7 @@ public class SubFactBox
     }
 
     // Begge felter er valgfrie, men en tom boks giver ikke mening
-    internal void Update(string? context, string? mediaUrl)
+    public void Update(string? context, string? mediaUrl)
     {
         if (string.IsNullOrWhiteSpace(context) && string.IsNullOrWhiteSpace(mediaUrl))
             throw new DomainException("En sub-faktaboks skal have tekst eller medie");

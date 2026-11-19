@@ -5,33 +5,28 @@ namespace Core.DomainLib.Tests;
 // Inde i namespacet, så klassen Exhibition findes før namespacet Exhibition
 using Core.DomainLib.Entities;
 
-// Tester reglerne for FactBox. Den oprettes gennem Exhibition
+// Tester reglerne for FactBox. Den oprettes selv via FactBox.Create
 public class FactboxTest
 {
-    // Faktaboks tilføjes til udstillingen
+    // Gyldig faktaboks får Id og ingen sub-faktabokse
     [Fact]
     public void Create_FactBox()
     {
-        var exhibition = new Exhibition("Affald og genbrug");
-
-        var factBox = exhibition.AddFactBox("Pap", "Pap kan genanvendes op til 7 gange");
+        var factBox = FactBox.Create("Pap", "Pap kan genanvendes op til 7 gange");
 
         Assert.NotNull(factBox);
-        Assert.Single(exhibition.FactBoxes);
+        Assert.NotEqual(Guid.Empty, factBox.Id);
+        Assert.Empty(factBox.SubFactBoxes);
     }
 
     // Mellemrum fjernes fra titel og tekst
     [Fact]
     public void Create_FactBox_Trims_Text()
     {
-        var exhibition = new Exhibition("Affald og genbrug");
+        var factBox = FactBox.Create("  Pap  ", "  Kan genanvendes  ");
 
-        var factBox = exhibition.AddFactBox("  Pap  ", "  Kan genanvendes  ");
-
-        Assert.NotEqual(Guid.Empty, factBox.Id);
         Assert.Equal("Pap", factBox.Title);
         Assert.Equal("Kan genanvendes", factBox.Content);
-        Assert.Empty(factBox.SubFactBoxes);
     }
 
     // Både titel og tekst er påkrævet
@@ -42,70 +37,46 @@ public class FactboxTest
     [InlineData("Titel", "   ")]
     public void Create_FactBox_Without_Title_Or_Content_Throws(string title, string content)
     {
-        var exhibition = new Exhibition("Affald og genbrug");
+        Assert.Throws<DomainException>(() => FactBox.Create(title, content));
+    }
 
-        Assert.Throws<DomainException>(() => exhibition.AddFactBox(title, content));
-        Assert.Empty(exhibition.FactBoxes);
+    // Hver faktaboks får sit eget Id
+    [Fact]
+    public void FactBoxes_Get_Different_Ids()
+    {
+        var first = FactBox.Create("Pap", "Tekst");
+        var second = FactBox.Create("Pap", "Tekst");
+
+        Assert.NotEqual(first.Id, second.Id);
     }
 
     // Admin kan rette teksten online
     [Fact]
     public void Update_FactBox()
     {
-        var exhibition = new Exhibition("Affald og genbrug");
-        var factBox = exhibition.AddFactBox("Pap", "Gammel tekst");
+        var factBox = FactBox.Create("Pap", "Gammel tekst");
 
-        exhibition.UpdateFactBox(factBox.Id, "Karton", "Ny tekst");
+        factBox.Update("Karton", "Ny tekst");
 
         Assert.Equal("Karton", factBox.Title);
         Assert.Equal("Ny tekst", factBox.Content);
     }
 
-    // Kan ikke rette en faktaboks der ikke findes
+    // En fejlet rettelse beholder den gamle tekst
     [Fact]
-    public void Update_Unknown_FactBox_Throws()
+    public void Update_FactBox_Without_Content_Throws_And_Keeps_Old_Text()
     {
-        var exhibition = new Exhibition("Affald og genbrug");
+        var factBox = FactBox.Create("Pap", "Gammel tekst");
 
-        Assert.Throws<DomainException>(() => exhibition.UpdateFactBox(Guid.NewGuid(), "Titel", "Tekst"));
+        Assert.Throws<DomainException>(() => factBox.Update("Pap", ""));
+        Assert.Equal("Gammel tekst", factBox.Content);
     }
 
-    // Faktaboks kan fjernes
-    [Fact]
-    public void Remove_FactBox()
-    {
-        var exhibition = new Exhibition("Affald og genbrug");
-        var factBox = exhibition.AddFactBox("Pap", "Tekst");
-
-        exhibition.RemoveFactBox(factBox.Id);
-
-        Assert.Empty(exhibition.FactBoxes);
-    }
-
-    // Kan ikke fjerne en faktaboks der ikke findes
-    [Fact]
-    public void Remove_Unknown_FactBox_Throws()
-    {
-        var exhibition = new Exhibition("Affald og genbrug");
-
-        Assert.Throws<DomainException>(() => exhibition.RemoveFactBox(Guid.NewGuid()));
-    }
-
-    // Finder den rigtige faktaboks
-    [Fact]
-    public void Get_FactBox()
-    {
-        var exhibition = new Exhibition("Affald og genbrug");
-        var factBox = exhibition.AddFactBox("Pap", "Tekst");
-
-        Assert.Same(factBox, exhibition.GetFactBox(factBox.Id));
-    }
-
-    // Kaster hvis faktaboksen ikke findes
+    // Kaster hvis faktaboksen ikke findes i udstillingen
     [Fact]
     public void Get_Unknown_FactBox_Throws()
     {
-        var exhibition = new Exhibition("Affald og genbrug");
+        var exhibition = Exhibition.Create("Affald og genbrug");
 
         Assert.Throws<DomainException>(() => exhibition.GetFactBox(Guid.NewGuid()));
     }
