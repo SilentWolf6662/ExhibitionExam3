@@ -31,13 +31,21 @@ namespace QuizService.DomainLib.Entities
                 throw new DomainException("En quiz skal have en titel");
 
             Id = Guid.NewGuid();
-            Title = title.Trim();
+            Update(title);
         }
 
         public static Quiz Create(string title)
         {
             var quiz = new Quiz(title);
             return quiz;
+        }
+
+        public void Update(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+                throw new DomainException("En quiz skal have en titel");
+
+            Title = title.Trim();
         }
 
         public void AddQuestion(Question question)

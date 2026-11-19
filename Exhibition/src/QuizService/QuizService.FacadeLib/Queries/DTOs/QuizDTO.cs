@@ -4,5 +4,5 @@ using System.Text;
 
 namespace QuizService.FacadeLib.Queries.DTOs
 {
-    public record QuizDTO(Guid id, string Title);
+    public record QuizDto(Guid Id, string Title);
 }
