@@ -10,7 +10,11 @@ using Shared.Exhibition.ContractsLib.Requests;
 
 [ApiController]
 [Route("api/exhibition")]
-public class ExhibitionController(ICreateExhibitionHandler create, IExhibitionQueries queries) : ControllerBase
+public class ExhibitionController(
+    ICreateExhibitionHandler create,
+    IUpdateExhibitionHandler update,
+    IDeleteExhibitionHandler delete,
+    IExhibitionQueries queries) : ControllerBase
 {
     [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
     public async Task<ActionResult<ExhibitionDto>> GetExhibitionByIdAsync(Guid exhibitionId)
@@ -46,6 +50,42 @@ public class ExhibitionController(ICreateExhibitionHandler create, IExhibitionQu
         {
             // Kun brud på domæneregler (fx manglende titel) er klientens fejl
             return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPut("{exhibitionId:Guid}")]
+    public async Task<IActionResult> UpdateExhibition(Guid exhibitionId, ExhibitionUpdateRequest request)
+    {
+        try
+        {
+            await update.HandleAsync(new ExhibitionUpdateCommand(exhibitionId, request.title, request.description));
+
+            // 204 No Content, ændringen er gemt
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpDelete("{exhibitionId:Guid}")]
+    public async Task<IActionResult> DeleteExhibition(Guid exhibitionId)
+    {
+        try
+        {
+            await delete.HandleAsync(new ExhibitionDeleteCommand(exhibitionId));
+
+            // 204 No Content, udstillingen er slettet
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
         }
     }
 }

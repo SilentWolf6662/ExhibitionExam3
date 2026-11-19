@@ -17,6 +17,8 @@ public static class ApplicationDI
     public static IServiceCollection AddCoreApplication(this IServiceCollection services)
     {
         services.AddScoped<ICreateExhibitionHandler, CreateExhibitionHandler>();
+        services.AddScoped<IUpdateExhibitionHandler, UpdateExhibitionHandler>();
+        services.AddScoped<IDeleteExhibitionHandler, DeleteExhibitionHandler>();
 
         return services;
     }
