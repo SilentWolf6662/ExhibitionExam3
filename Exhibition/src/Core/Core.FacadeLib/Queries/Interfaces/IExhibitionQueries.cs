@@ -6,6 +6,6 @@ namespace Core.FacadeLib.Queries.Interfaces
     {
         Task<IReadOnlyList<ExhibitionDto>> GetAllAsync();
 
-        Task<ExhibitionDto?> GetExhibitionByIdAsync(Guid id);
+        Task<ExhibitionDto?> GetByIdAsync(Guid id);
     }
 }

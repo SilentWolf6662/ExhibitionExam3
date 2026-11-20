@@ -17,7 +17,7 @@ public class EfExhibitionQueryHandlerImpl(CoreDbContext db) : IExhibitionQueries
             .Select(e => new ExhibitionDto(e.Id, e.Title, e.Description))
             .ToListAsync();
 
-    public async Task<ExhibitionDto?> GetExhibitionByIdAsync(Guid id) =>
+    public async Task<ExhibitionDto?> GetByIdAsync(Guid id) =>
         await db.Exhibitions
             .AsNoTracking()
             .Where(e => e.Id == id)

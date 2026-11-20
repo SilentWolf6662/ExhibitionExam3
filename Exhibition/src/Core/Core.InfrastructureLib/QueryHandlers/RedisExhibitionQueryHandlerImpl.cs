@@ -31,7 +31,7 @@ public class RedisExhibitionQueryHandlerImpl(IConnectionMultiplexer redis) : IEx
             .ToList();
     }
 
-    public async Task<ExhibitionDto?> GetExhibitionByIdAsync(Guid id)
+    public async Task<ExhibitionDto?> GetByIdAsync(Guid id)
     {
         var hash = await _db.HashGetAllAsync(RedisKeys.Exhibition(id));
 

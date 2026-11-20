@@ -1,7 +1,8 @@
 ﻿@page "/"
+@using Exhibition.Web.ServiceInterfaces;
 @using Radzen.Blazor
 @using Shared.Exhibition.ContractsLib.Responses;
-@using Exhibition.Web.ServiceInterfaces;
+@inject IExhibitionService Service
 @inject NavigationManager NavigationManager
 
 <PageTitle>Home</PageTitle>
@@ -13,27 +14,30 @@
 		<RadzenLabel Style="font-weight: bold; font-size: x-large">List af Udstillinger</RadzenLabel>
 		@foreach(var ex in Exhibitions)
 		{
-			<p>
-				@ex.Title
-			</p>
+			<RadzenTableRow Style="font-weight: bold; font-size: large; border-bottom-width: 0.1rem" Click="@(() => ToExhibition(ex.Id))">
+				<RadzenTableCell Style="margin-right: 10px; border-right-width: 0.1rem">
+					@ex.Title
+				</RadzenTableCell>
+				<RadzenTableCell>
+					@ex.Description
+				</RadzenTableCell>
+			</RadzenTableRow>
 		}
-		</RadzenStack>
-
-	<ExhibitionPage />
+	</RadzenStack>
 </body>
 
 
-@code {
-	private List<ExhibitionResponse> Exhibitions = new List<ExhibitionResponse>();
-
-	[Inject]
-	public IExhibitionService ExhibitionService { get; set; }
+	@code {
+	private IReadOnlyList<ExhibitionResponse> Exhibitions = new List<ExhibitionResponse>();
 
 	// Load alle Exhibitions, når siden initialiseres
 	protected override async Task OnInitializedAsync()
 	{
-		Exhibitions = (await ExhibitionService.GetAllExhibitions())?.ToList() ?? new List<ExhibitionResponse>(); // Returner tom liste, ved ingen Exhibitions
-		Exhibitions.Add(new ExhibitionResponse(Guid.NewGuid(), "Test Udstilling 1", "Den 1. Test Udstilling"));
-		Exhibitions.Add(new ExhibitionResponse(Guid.NewGuid(), "Test Udstilling 2", "Den 2. Test Udstilling"));
+		Exhibitions = await Service.GetAllExhibitions();
+	}
+
+	private void ToExhibition(Guid exhibitionId)
+	{
+		NavigationManager.NavigateTo($"/exhibition/{exhibitionId}");
 	}
 }
