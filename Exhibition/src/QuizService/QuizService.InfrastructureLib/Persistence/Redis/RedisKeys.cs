@@ -18,9 +18,13 @@ public static class RedisKeys
 
     public const string QuestionIds = "Questions";
 
+    public const string AnswerOptionIds = "AnswerOptions";
+
     public static string Quiz(Guid id) => $"Quiz:{id}";
 
     public static string Question(Guid id) => $"Question:{id}";
+
+    public static string AnswerOption(Guid id) => $"AnswerOption:{id}";
 
     public static class QuizFields
     {
@@ -36,5 +40,11 @@ public static class RedisKeys
 
         // Svarmulighederne gemmes som JSON: [{ "Id": ..., "Context": ..., "SortOrder": ... }]
         public const string AnswerOptions = "AnswerOptions";
+    }
+
+    public static class AnswerOptionFields
+    {
+        public const string Id = "Id";
+        public const string Context = "Context";
     }
 }
