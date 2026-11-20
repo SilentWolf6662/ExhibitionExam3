@@ -10,6 +10,7 @@ namespace QuizService.Api.Controllers;
 
 [ApiController]
 [Route("api/question")]
+[Tags("Question")]
 public class QuestionController(
     ICreateQuestionHandler create,
     IUpdateQuestionHandler update,
@@ -17,6 +18,10 @@ public class QuestionController(
     IQuestionQueries queries) : ControllerBase
 {
     [HttpGet("{questionId:Guid}", Name = "GetQuestionById")]
+    [EndpointSummary("Get a question by id")]
+    [EndpointDescription("Returns the question text and the id of the correct answer option.")]
+    [ProducesResponseType<QuestionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<QuestionDto>> GetQuestionByIdAsync(Guid questionId)
     {
         var question = await queries.GetQuestionByIdAsync(questionId);
@@ -28,6 +33,9 @@ public class QuestionController(
     }
 
     [HttpGet]
+    [EndpointSummary("Get all questions")]
+    [EndpointDescription("Returns every question. The list is empty if no questions exist.")]
+    [ProducesResponseType<IReadOnlyList<QuestionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<QuestionDto>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
@@ -37,6 +45,10 @@ public class QuestionController(
 
 
     [HttpPost]
+    [EndpointSummary("Create a question")]
+    [EndpointDescription("Creates a new question. Context is required, at least 2 answer texts are needed, and correctAnswerIndex (0-based) must point to one of them. Returns the new id and a Location header to the question.")]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Guid>> CreateQuestion(QuestionCreateRequest request)
     {
         try
@@ -54,6 +66,11 @@ public class QuestionController(
     }
 
     [HttpPut("{questionId:Guid}")]
+    [EndpointSummary("Update a question")]
+    [EndpointDescription("Replaces the text, answer options and correct answer of an existing question. The same rules as create apply. The change shows up in every quiz that uses the question.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateQuestion(Guid questionId, QuestionUpdateRequest request)
     {
         try
@@ -74,6 +91,10 @@ public class QuestionController(
     }
 
     [HttpDelete("{questionId:Guid}")]
+    [EndpointSummary("Delete a question")]
+    [EndpointDescription("Deletes a question by id.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteQuestion(Guid questionId)
     {
         try

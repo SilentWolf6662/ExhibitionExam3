@@ -10,6 +10,7 @@ using Shared.Exhibition.ContractsLib.Requests;
 
 [ApiController]
 [Route("api/exhibition")]
+[Tags("Exhibition")]
 public class ExhibitionController(
     ICreateExhibitionHandler create,
     IUpdateExhibitionHandler update,
@@ -18,6 +19,10 @@ public class ExhibitionController(
 {
     // READ
     [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
+    [EndpointSummary("Get an exhibiton by id")]
+    [EndpointDescription("Returns the title and description of a single exhibition.")]
+    [ProducesResponseType<ExhibitionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ExhibitionDto>> GetExhibitionByIdAsync(Guid exhibitionId)
     {
         var exhibition = await queries.GetExhibitionByIdAsync(exhibitionId);
@@ -30,6 +35,9 @@ public class ExhibitionController(
     }
 
     [HttpGet]
+    [EndpointSummary("Get all exhibitions")]
+    [EndpointDescription("Returns every exhibition. The list is empty if no exhibitions exist.")]
+    [ProducesResponseType<IReadOnlyList<ExhibitionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ExhibitionDto>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
@@ -40,6 +48,10 @@ public class ExhibitionController(
 
     // CREATE
     [HttpPost]
+    [EndpointSummary("Create an exhibition")]
+    [EndpointDescription("Creates a new exhibition. Title is required, description is optional. Returns the new id and a Location header to the exhibition.")]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Guid>> CreateExhibition(ExhibitionCreateRequest request)
     {
         try
@@ -58,6 +70,11 @@ public class ExhibitionController(
 
     // UPDATE
     [HttpPut("{exhibitionId:Guid}")]
+    [EndpointSummary("Update an exhibition")]
+    [EndpointDescription("Changes the title and description of an existing exhibition. Title is required.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateExhibition(Guid exhibitionId, ExhibitionUpdateRequest request)
     {
         try
@@ -79,6 +96,10 @@ public class ExhibitionController(
 
     // DELETE
     [HttpDelete("{exhibitionId:Guid}")]
+    [EndpointSummary("Delete an exhibition")]
+    [EndpointDescription("Deletes an exhibition by id.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteExhibition(Guid exhibitionId)
     {
         try

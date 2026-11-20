@@ -1,5 +1,6 @@
 using Core.ApplicationLib.Extensions;
 using Core.InfrastructureLib.Extensions;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +32,7 @@ await app.ApplyCoreMigrationsAsync();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference(); // Scalar UI på /scalar
 }
 
 app.UseHttpsRedirection();
