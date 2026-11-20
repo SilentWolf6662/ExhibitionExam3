@@ -1,0 +1,101 @@
+﻿using QuizService.ApplicationLib.Repositories;
+using QuizService.DomainLib.Entities;
+using QuizService.InfrastructureLib.Persistence.Redis;
+using StackExchange.Redis;
+using System.Reflection;
+using System.Text.Json;
+
+namespace QuizService.InfrastructureLib.Repositories;
+
+/// <summary>
+/// Midlertidig Redis-implementering af IQuestionRepository.
+/// Vælges med "Database:Provider": "Redis" i AppHost, ellers bruges EF Core-versionen.
+/// </summary>
+public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuestionRepository
+{
+    private readonly IDatabase _db = redis.GetDatabase();
+
+    // Svarmulighed som den gemmes i JSON-feltet AnswerOptions
+    private record StoredAnswerOption(Guid Id, string Context, int SortOrder);
+
+    public async Task AddAsync(Question question)
+    {
+        // Transaktion, så hash og id-set altid gemmes sammen
+        var transaction = _db.CreateTransaction();
+
+        _ = transaction.HashSetAsync(RedisKeys.Question(question.Id), ToHash(question));
+        _ = transaction.SetAddAsync(RedisKeys.QuestionIds, question.Id.ToString());
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("Spørgsmålet kunne ikke gemmes i Redis");
+    }
+
+    public async Task<Question?> GetByIdAsync(Guid id)
+    {
+        var hash = await _db.HashGetAllAsync(RedisKeys.Question(id));
+        if (hash.Length == 0)
+            return null;
+
+        var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
+
+        return Restore(
+            id,
+            fields[RedisKeys.QuestionFields.Context],
+            Guid.Parse(fields[RedisKeys.QuestionFields.CorrectAnswerId]),
+            JsonSerializer.Deserialize<List<StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? []);
+    }
+
+    // Hele hashen overskrives, så nye svarmuligheder og nyt rigtigt svar kommer med
+    public async Task UpdateAsync(Question question) =>
+        await _db.HashSetAsync(RedisKeys.Question(question.Id), ToHash(question));
+
+    public async Task DeleteAsync(Question question)
+    {
+        // Transaktion, så hash og id i set altid fjernes sammen
+        var transaction = _db.CreateTransaction();
+
+        _ = transaction.KeyDeleteAsync(RedisKeys.Question(question.Id));
+        _ = transaction.SetRemoveAsync(RedisKeys.QuestionIds, question.Id.ToString());
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("Spørgsmålet kunne ikke slettes i Redis");
+    }
+
+    private static HashEntry[] ToHash(Question question) =>
+    [
+        new HashEntry(RedisKeys.QuestionFields.Id, question.Id.ToString()),
+        new HashEntry(RedisKeys.QuestionFields.Context, question.Context),
+        new HashEntry(RedisKeys.QuestionFields.CorrectAnswerId, question.CorrectAnswerId.ToString()),
+        new HashEntry(RedisKeys.QuestionFields.AnswerOptions, JsonSerializer.Serialize(
+            question.AnswerOptions.Select(o => new StoredAnswerOption(o.Id, o.Context, o.SortOrder)))),
+    ];
+
+    // Genskaber et gemt spørgsmål på samme måde som EF Core gør: via private constructors og private setters.
+    // Question.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
+    // så CorrectAnswerId ikke længere ville passe
+    private static Question Restore(Guid id, string context, Guid correctAnswerId, List<StoredAnswerOption> storedOptions)
+    {
+        var question = (Question)Activator.CreateInstance(typeof(Question), nonPublic: true)!;
+        SetProperty(question, nameof(Question.Id), id);
+        SetProperty(question, nameof(Question.Context), context);
+        SetProperty(question, nameof(Question.CorrectAnswerId), correctAnswerId);
+
+        var options = (List<AnswerOption>)typeof(Question)
+            .GetField("_answerOptions", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(question)!;
+
+        foreach (var stored in storedOptions)
+        {
+            var option = (AnswerOption)Activator.CreateInstance(typeof(AnswerOption), nonPublic: true)!;
+            SetProperty(option, nameof(AnswerOption.Id), stored.Id);
+            SetProperty(option, nameof(AnswerOption.Context), stored.Context);
+            SetProperty(option, nameof(AnswerOption.SortOrder), stored.SortOrder);
+            options.Add(option);
+        }
+
+        return question;
+    }
+
+    private static void SetProperty(object target, string name, object value) =>
+        target.GetType().GetProperty(name)!.SetValue(target, value);
+}

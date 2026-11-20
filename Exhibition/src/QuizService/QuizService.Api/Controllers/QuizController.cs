@@ -11,6 +11,7 @@ namespace QuizService.Api.Controllers;
 
 [ApiController]
 [Route("api/quiz")]
+[Tags("Quiz")]
 public class QuizController(
     ICreateQuizHandler create,
     IUpdateQuizHandler update,
@@ -18,6 +19,10 @@ public class QuizController(
     IQuizQueries queries) : ControllerBase
 {
     [HttpGet("{quizId:Guid}", Name = "GetQuizById")]
+    [EndpointSummary("Get a quiz by id")]
+    [EndpointDescription("Returns the id and title of a single quiz.")]
+    [ProducesResponseType<QuizDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<QuizDto>> GetQuizByIdAsync(Guid quizId)
     {
         var quiz = await queries.GetQuizByIdAsync(quizId);
@@ -29,6 +34,9 @@ public class QuizController(
     }
 
     [HttpGet]
+    [EndpointSummary("Get all quizzes")]
+    [EndpointDescription("Returns every quiz. The list is empty if no quizzes exist.")]
+    [ProducesResponseType<IReadOnlyList<QuizDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<QuizDto>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
@@ -38,6 +46,10 @@ public class QuizController(
 
 
     [HttpPost]
+    [EndpointSummary("Create a quiz")]
+    [EndpointDescription("Creates a new quiz. Title is required. Returns the new id and a Location header to the quiz.")]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Guid>> CreateQuiz(QuizCreateRequest request)
     {
         try
@@ -55,6 +67,11 @@ public class QuizController(
     }
 
     [HttpPut("{quizId:Guid}")]
+    [EndpointSummary("Update a quiz")]
+    [EndpointDescription("Changes the title of an existing quiz. Title is required.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateQuiz(Guid quizId, QuizUpdateRequest request)
     {
         try
@@ -75,6 +92,10 @@ public class QuizController(
     }
 
     [HttpDelete("{quizId:Guid}")]
+    [EndpointSummary("Delete a quiz")]
+    [EndpointDescription("Deletes a quiz by id.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteQuiz(Guid quizId)
     {
         try

@@ -56,6 +56,9 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IQuizQueries, RedisQuizQueryHandlerImpl>();
         builder.Services.AddScoped<IQuizRepository, RedisQuizRepositoryImpl>();
+
+        builder.Services.AddScoped<IQuestionQueries, RedisQuestionQueryHandlerImpl>();
+        builder.Services.AddScoped<IQuestionRepository, RedisQuestionRepositoryImpl>();
     }
 
     private static void AddMySqlPersistence(this IHostApplicationBuilder builder)
@@ -68,5 +71,8 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IQuizQueries, EfQuizQueryHandlerImpl>();
         builder.Services.AddScoped<IQuizRepository, EfQuizRepositoryImpl>();
+
+        builder.Services.AddScoped<IQuestionQueries, EfQuestionQueryHandlerImpl>();
+        builder.Services.AddScoped<IQuestionRepository, EfQuestionRepositoryImpl>();
     }
 }

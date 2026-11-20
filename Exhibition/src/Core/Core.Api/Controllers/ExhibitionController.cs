@@ -11,6 +11,7 @@ using Shared.Exhibition.ContractsLib.Responses;
 
 [ApiController]
 [Route("api/exhibition")]
+[Tags("Exhibition")]
 public class ExhibitionController(
     ICreateExhibitionHandler create,
     IUpdateExhibitionHandler update,
@@ -19,10 +20,12 @@ public class ExhibitionController(
 {
     // GET api/exhibition/{id}
     [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
-    [ProducesResponseType<IReadOnlyList<ExhibitionResponse>>(StatusCodes.Status200OK, "application/json", Description = "Returns a exhibition-by-id")]
+    [EndpointSummary("Get an exhibiton by id")]
+    [EndpointDescription("Returns the title and description of a single exhibition.")]
+    [ProducesResponseType<ExhibitionDto>(StatusCodes.Status200OK, Description = "Returns a exhibition-by-id")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "No exhibition-by-id was found")]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "Error while receiving the exhibition-by-id")]
-    public async Task<ActionResult<ExhibitionResponse>> GetExhibitionByIdAsync(Guid exhibitionId)
+    public async Task<ActionResult<ExhibitionResponse>> GetByIdAsync(Guid exhibitionId)
     {
         var exhibition = await queries.GetByIdAsync(exhibitionId);
 
@@ -35,10 +38,12 @@ public class ExhibitionController(
 
     // GET api/exhibition
     [HttpGet]
+    [EndpointSummary("Get all exhibitions")]
+    [EndpointDescription("Returns every exhibition. The list is empty if no exhibitions exist.")]
     [ProducesResponseType<IReadOnlyList<ExhibitionResponse>>(StatusCodes.Status200OK, "application/json", Description = "Returns list of all exhibitions")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "No exhibitions was found")]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "Error while receiving all exhibitions")]
-    public async Task<ActionResult<IReadOnlyList<ExhibitionDto>>> GetAllAsync()
+    public async Task<ActionResult<IReadOnlyList<ExhibitionResponse>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
 
@@ -48,6 +53,10 @@ public class ExhibitionController(
 
     // CREATE
     [HttpPost]
+    [EndpointSummary("Create an exhibition")]
+    [EndpointDescription("Creates a new exhibition. Title is required, description is optional. Returns the new id and a Location header to the exhibition.")]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Guid>> CreateExhibition(ExhibitionCreateRequest request)
     {
         try
@@ -66,6 +75,11 @@ public class ExhibitionController(
 
     // UPDATE
     [HttpPut("{exhibitionId:Guid}")]
+    [EndpointSummary("Update an exhibition")]
+    [EndpointDescription("Changes the title and description of an existing exhibition. Title is required.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateExhibition(Guid exhibitionId, ExhibitionUpdateRequest request)
     {
         try
@@ -87,6 +101,10 @@ public class ExhibitionController(
 
     // DELETE
     [HttpDelete("{exhibitionId:Guid}")]
+    [EndpointSummary("Delete an exhibition")]
+    [EndpointDescription("Deletes an exhibition by id.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteExhibition(Guid exhibitionId)
     {
         try
