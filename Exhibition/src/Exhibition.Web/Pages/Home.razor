@@ -33,7 +33,7 @@
 	// Load alle Exhibitions, når siden initialiseres
 	protected override async Task OnInitializedAsync()
 	{
-		Exhibitions = await Service.GetAllExhibitions();
+		Exhibitions = await Service.GetAllExhibitionsAsync();
 	}
 
 	private void ToExhibition(Guid exhibitionId)

@@ -6,10 +6,10 @@ namespace Exhibition.Web.Services
 {
     public class ExhibitionService(HttpClient httpClient) : IExhibitionService
     {
-        private readonly string baseUrl = "https://localhost:7124/";
+        private readonly string baseUrl = "https://localhost:7077";
 
         // Hent alle Exhibitions
-        async Task<IReadOnlyList<ExhibitionResponse>> IExhibitionService.GetAllExhibitions()
+        async Task<IReadOnlyList<ExhibitionResponse>> IExhibitionService.GetAllExhibitionsAsync()
         {
             // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: https://localhost:7124/api/exhibition)
             var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/exhibition");
