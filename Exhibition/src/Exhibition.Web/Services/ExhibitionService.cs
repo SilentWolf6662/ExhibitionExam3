@@ -6,7 +6,7 @@ namespace Exhibition.Web.Services
     public class ExhibitionService : IExhibitionService
     {
         private readonly HttpClient httpClient;
-        private readonly string baseUrl = "http://localhost:5268/";
+        private readonly string baseUrl = "https://localhost:7077/";
 
         public ExhibitionService(HttpClient httpClient)
         {
