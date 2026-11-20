@@ -7,7 +7,9 @@ namespace QuizService.InfrastructureLib.Persistence.Redis;
 /// <summary>
 /// Fælles nøgle-format for Redis, så repository (skriv) og query handler (læs) bruger samme struktur.
 /// En Quiz gemmes som et hash: "Quiz:{id}" med felterne Id og Title.
-/// Alle Quiz-id'er ligger i et set: "Quizzer".
+/// Alle Quiz-id'er ligger i et set: "Quizzes".
+/// Et spørgsmål gemmes som et hash: "Question:{id}" med felterne Id, Context, CorrectAnswerId og AnswerOptions.
+/// Alle spørgsmåls-id'er ligger i et set: "Questions".
 /// </summary>
 
 public static class RedisKeys
@@ -30,5 +32,9 @@ public static class RedisKeys
     {
         public const string Id = "Id";
         public const string Context = "Context";
+        public const string CorrectAnswerId = "CorrectAnswerId";
+
+        // Svarmulighederne gemmes som JSON: [{ "Id": ..., "Context": ..., "SortOrder": ... }]
+        public const string AnswerOptions = "AnswerOptions";
     }
 }

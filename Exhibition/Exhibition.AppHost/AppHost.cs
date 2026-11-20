@@ -31,10 +31,20 @@ var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
+var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
+    .WithReference(db) // Projekt kan refererer til databasen
+    .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
+    .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
+    .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
+
+
 // MySQL startes kun når den bruges (altid, medmindre "Redis" er valgt som Provider i appsettings.json)
+IResourceBuilder<MySqlDatabaseResource> coreDb;
+
 if (!coreDbProvider.Equals("Redis", StringComparison.OrdinalIgnoreCase))
 {
-    var coreDb = builder.AddMySql("mysql")
+    coreDb = builder.AddMySql("mysql")
         .WithDataVolume() // Data gemmes i et volume, så det overlever genstart
         .WithLifetime(ContainerLifetime.Persistent) // Containeren slettes ikke når AppHost stopper
         .AddDatabase("coredb"); // Databasen coreApi bruger (connection string "coredb")
@@ -42,13 +52,11 @@ if (!coreDbProvider.Equals("Redis", StringComparison.OrdinalIgnoreCase))
     coreApi
         .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
         .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
-}
 
-var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
-    .WithReference(db) // Projekt kan refererer til databasen
-    .WaitFor(db) // Venter på at databasen er klar, før quizApi startes
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
-    .WithContainerRegistry(registry); // Tilføjer container registry til quizApi, så registry kan hente quizApi container image
+    quizApi
+        .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
+        .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
+}
 
 // --- API gateway (YARP) in front of the microservices ---
 var gateway = builder.AddProject<Projects.Exhibition_Yarp>("gateway")

@@ -44,7 +44,7 @@ public class QuestionController(
             var id = await create.HandleAsync(new QuestionCreateCommand(request.Context, request.AnswerTexts, request.CorrectAnswerIndex));
 
             // 201 Created med Location-header til GET api/quiz/{id}
-            return CreatedAtRoute("GetQuestionById", new { quizId = id }, id);
+            return CreatedAtRoute("GetQuestionById", new { questionId = id }, id);
         }
         catch (DomainException ex)
         {

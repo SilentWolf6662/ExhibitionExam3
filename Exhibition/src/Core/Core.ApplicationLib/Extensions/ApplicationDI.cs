@@ -1,6 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using Core.ApplicationLib.Handlers;
 using Core.FacadeLib.Commands.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.ApplicationLib.Extensions;
 
