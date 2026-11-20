@@ -24,6 +24,10 @@ public static class ApplicationDI
         services.AddScoped<IUpdateQuestionHandler, UpdateQuestionHandler>();
         services.AddScoped<IDeleteQuestionHandler, DeleteQuestionHandler>();
 
+        services.AddScoped<ICreateAnswerOptionHandler, CreateAnswerOptionHandler>();
+        services.AddScoped<IUpdateAnswerOptionHandler, UpdateAnswerOptionHandler>();
+        services.AddScoped<IDeleteAnswerOptionHandler, DeleteAnswerOptionHandler>();
+
         return services;
     }
 }

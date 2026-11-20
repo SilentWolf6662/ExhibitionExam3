@@ -13,6 +13,7 @@ public class QuizServiceDbContext(DbContextOptions<QuizServiceDbContext> options
 {
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<Question> Questions => Set<Question>();
+    public DbSet<AnswerOption> AnswerOptions => Set<AnswerOption>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
