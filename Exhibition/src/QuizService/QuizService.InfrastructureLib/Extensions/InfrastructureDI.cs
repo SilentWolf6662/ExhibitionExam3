@@ -62,6 +62,9 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IAnswerOptionQueries, RedisAnswerOptionQueryHandlerImpl>();
         builder.Services.AddScoped<IAnswerOptionRepository, RedisAnswerOptionRepositoryImpl>();
+
+        builder.Services.AddScoped<IPlayerQueries, RedisPlayerQueryHandlerImpl>();
+        builder.Services.AddScoped<IPlayerRepository, RedisPlayerRepositoryImpl>();
     }
 
     private static void AddMySqlPersistence(this IHostApplicationBuilder builder)
@@ -80,5 +83,8 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IAnswerOptionQueries, EfAnswerOptionQueryHandlerImpl>();
         builder.Services.AddScoped<IAnswerOptionRepository, EfAnswerOptionRepositoryImpl>();
+
+        builder.Services.AddScoped<IPlayerQueries, EfPlayerQueryHandlerImpl>();
+        builder.Services.AddScoped<IPlayerRepository, EfPlayerRepositoryImpl>();
     }
 }

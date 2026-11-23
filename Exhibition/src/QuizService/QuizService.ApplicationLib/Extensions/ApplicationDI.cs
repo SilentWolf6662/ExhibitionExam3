@@ -28,6 +28,9 @@ public static class ApplicationDI
         services.AddScoped<IUpdateAnswerOptionHandler, UpdateAnswerOptionHandler>();
         services.AddScoped<IDeleteAnswerOptionHandler, DeleteAnswerOptionHandler>();
 
+        services.AddScoped<ICreatePlayerHandler, CreatePlayerHandler>();
+        services.AddScoped<IDeletePlayerHandler, DeletePlayerHandler>();
+
         return services;
     }
 }

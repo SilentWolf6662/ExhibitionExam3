@@ -1,0 +1,86 @@
+﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.AspNetCore.Mvc;
+using QuizService.FacadeLib.Commands.DTOs;
+using QuizService.FacadeLib.Commands.Interfaces;
+using QuizService.FacadeLib.Queries.DTOs;
+using QuizService.FacadeLib.Queries.Interfaces;
+
+namespace QuizService.Api.Controllers;
+
+[ApiController]
+[Route("api/player")]
+[Tags("Player")]
+public class PlayerController(
+    ICreatePlayerHandler create,
+    IDeletePlayerHandler delete,
+    IPlayerQueries queries) : ControllerBase
+{
+    [HttpGet("{playerId:Guid}", Name = "GetPlayerById")]
+    [EndpointSummary("Get a player by id")]
+    [EndpointDescription("Returns the player id and quizId")]
+    [ProducesResponseType<PlayerDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlayerDto>> GetPlayerByIdAsync(Guid playerId)
+    {
+        var player = await queries.GetPlayerByIdAsync(playerId);
+
+        if (player is null)
+            return NotFound();
+
+        return Ok(player);
+    }
+
+    [HttpGet]
+    [EndpointSummary("Get all players")]
+    [EndpointDescription("Returns every player. The list is empty if no players exist.")]
+    [ProducesResponseType<IReadOnlyList<PlayerDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PlayerDto>>> GetAllAsync()
+    {
+        var list = await queries.GetAllAsync();
+
+        return Ok(list);
+    }
+
+
+    [HttpPost]
+    [EndpointSummary("Create a player")]
+    [EndpointDescription("Creates a new player. QuizId is required")]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<Guid>> CreatePlayer(PlayerCreateRequest request)
+    {
+        try
+        {
+            var id = await create.HandleAsync(new PlayerCreateCommand(request.QuizId));
+
+            // 201 Created med Location-header til GET api/player/{id}
+            return CreatedAtRoute("GetPlayerById", new { playerId = id }, id);
+        }
+        catch (DomainException ex)
+        {
+            // Kun brud på domæneregler (fx manglende QuizId) er klientens fejl
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpDelete("{playerId:Guid}")]
+    [EndpointSummary("Delete a player")]
+    [EndpointDescription("Deletes a player by id.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeletePlayer(Guid playerId)
+    {
+        try
+        {
+            await delete.HandleAsync(new PlayerDeleteCommand(playerId));
+
+            // 204 No Content, player er slettet
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+    }
+}
