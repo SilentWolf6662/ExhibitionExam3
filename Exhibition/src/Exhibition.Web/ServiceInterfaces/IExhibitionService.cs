@@ -1,4 +1,4 @@
-﻿using Shared.Exhibition.ContractsLib.Responses;
+﻿using Exhibition.ContractsLib.Responses;
 
 namespace Exhibition.Web.ServiceInterfaces
 {

@@ -1,6 +1,6 @@
 ﻿using Exhibition.Web.ServiceInterfaces;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
-using Shared.Exhibition.ContractsLib.Responses;
+using Exhibition.ContractsLib.Responses;
 using System.Net.Http.Json;
 namespace Exhibition.Web.Services
 {

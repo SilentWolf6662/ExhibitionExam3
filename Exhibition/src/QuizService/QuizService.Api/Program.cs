@@ -19,7 +19,8 @@ builder.Services.AddCors(options =>
         // Replace with your Blazor app's origin (e.g. the URL where your Blazor app is running)
         policy.WithOrigins("https://localhost:7066")
               .AllowAnyHeader() // Allows headers like Content-Type  
-              .AllowAnyMethod(); // Allows HTTP methods (GET, POST, etc.)  
+              .AllowAnyMethod() // Allows HTTP methods (GET, POST, etc.)
+              .AllowCredentials(); // Access-Control-Allow-Credentials: true
     });
 });
 
@@ -33,6 +34,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

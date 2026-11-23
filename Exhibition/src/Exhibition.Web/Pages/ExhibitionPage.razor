@@ -1,8 +1,9 @@
 ﻿@page "/exhibition/{exhibitionId:guid}"
-@using Radzen.Blazor
 @using Exhibition.Web.ServiceInterfaces
-@using Shared.Exhibition.ContractsLib.Responses;
+@using Radzen.Blazor
+@using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService ExhibitionService
+@inject IQuizService QuizService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Exhibition</PageTitle>
@@ -19,12 +20,14 @@ else
 	<body>
 		<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
 			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-				<RadzenButton Text="*string.quiz*"
-							  class="rz-border-radius-2 rz-shadow-3"
-							  ButtonStyle="ButtonStyle.Primary"
-							  Size="ButtonSize.Large"
-							  Click="@(() => NavigationManager.NavigateTo("/quiz"))" />
-		
+				@foreach(var quiz in ExhibitionQuizzes)
+				{
+					<RadzenButton Text="@quiz.Title"
+								  class="rz-border-radius-2 rz-shadow-3"
+								  ButtonStyle="ButtonStyle.Primary"
+								  Size="ButtonSize.Large"
+								  Click="@(() => NavigationManager.NavigateTo($"/quiz/{quiz.Id}"))" />
+				}
 				<RadzenButton Text="*string.factpage*"
 							  class="rz-border-radius-2 rz-shadow-3"
 							  ButtonStyle="ButtonStyle.Primary"
@@ -40,11 +43,13 @@ else
 	[Parameter]
 	public Guid exhibitionId { get; set; }
 
-	public ExhibitionResponse Exhibition { get; set; } = null;
+	public ExhibitionResponse? Exhibition { get; set; } = null;
+	public IReadOnlyList<QuizResponse> ExhibitionQuizzes { get; set; } = new List<QuizResponse>();
 
 	protected override async Task OnInitializedAsync()
 	{
 		Exhibition = await ExhibitionService.GetExhibitionByIdAsync(exhibitionId);
+		ExhibitionQuizzes = await QuizService.GetQuizzesForExhibitionByExIdAsync(exhibitionId);
 	}
 
 	private void OnClick(string answer)
