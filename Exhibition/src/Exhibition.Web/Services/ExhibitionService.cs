@@ -30,7 +30,7 @@ namespace Exhibition.Web.Services
         }
 
         // Hent Exhibition efter ID
-        async Task<IReadOnlyList<ExhibitionResponse>> IExhibitionService.GetExhibitionByIdAsync(Guid exhibitionId)
+        async Task<ExhibitionResponse> IExhibitionService.GetExhibitionByIdAsync(Guid exhibitionId)
         {
             // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: https://localhost:7124/api/exhibition/{exhibitionId})
             var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/exhibition/{exhibitionId}");
@@ -44,8 +44,8 @@ namespace Exhibition.Web.Services
             // Sikre at svaret er succesfuldt (statuscode 2xx), ellers kastes en exception
             response.EnsureSuccessStatusCode();
 
-            // Læser og deserialiserer 'response' indholdet som JSON, til en liste af 'ExhibitionResponse' objekter
-            var result = await response.Content.ReadFromJsonAsync<IReadOnlyList<ExhibitionResponse>>()
+            // Læser og deserialiserer 'response' indholdet som JSON, til et 'ExhibitionResponse' objekt
+            var result = await response.Content.ReadFromJsonAsync<ExhibitionResponse>()
                 ?? throw new InvalidOperationException("Could not deserialize exhibition-by-id");
             return result;
         }

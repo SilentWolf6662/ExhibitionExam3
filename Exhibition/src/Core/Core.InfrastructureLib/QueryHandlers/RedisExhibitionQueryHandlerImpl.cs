@@ -33,8 +33,10 @@ public class RedisExhibitionQueryHandlerImpl(IConnectionMultiplexer redis) : IEx
 
     public async Task<ExhibitionDto?> GetByIdAsync(Guid id)
     {
+        // Henter hash for exhibition med det givne id
         var hash = await _db.HashGetAllAsync(RedisKeys.Exhibition(id));
 
+        // Hvis hash er tom (hash.Length == 0) returneres null, ellers konverteres hash til DTO
         return hash.Length == 0 ? null : ToDto(hash);
     }
 
