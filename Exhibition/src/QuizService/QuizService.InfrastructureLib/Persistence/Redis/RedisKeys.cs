@@ -17,9 +17,15 @@ public static class RedisKeys
     // Hash: felt = svarmulighed-id, værdi = spørgsmåls-id
     public const string AnswerOptionQuestion = "AnswerOptionQuestion";
 
+    public const string PlayerIds = "Players";
+
     public static string Quiz(Guid id) => $"Quiz:{id}";
 
     public static string Question(Guid id) => $"Question:{id}";
+
+    public static string AnswerOption(Guid id) => $"AnswerOption:{id}";
+
+    public static string Player(Guid id) => $"Player: {id}";
 
     public static class QuizFields
     {
@@ -42,4 +48,15 @@ public static class RedisKeys
 
     // Svarmulighed som den ligger i JSON-feltet AnswerOptions
     public record StoredAnswerOption(Guid Id, string Context, int SortOrder);
+
+    public static class AnswerOptionFields
+    {
+        public const string Id = "Id";
+        public const string Context = "Context";
+    }
+    public static class PlayerFields
+    {
+        public const string Id = "Id";
+        public const string QuizId = "QuizId";
+    }
 }
