@@ -3,4 +3,4 @@ using System.Collections.Generic;
 using System.Text;
 
 namespace Exhibition.ContractsLib.Requests;
-public record AnswerOptionCreateRequest(string Context);
+public record AnswerOptionCreateRequest(Guid QuestionId, string Context);

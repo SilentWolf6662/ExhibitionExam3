@@ -6,7 +6,7 @@ namespace Core.InfrastructureLib.Repositories;
 using Core.DomainLib.Entities;
 
 /// <summary>
-/// EF Core-implementering af IExhibitionRepository (MySQL/MariaDB)
+/// EF Core-implementering af IExhibitionRepository (MySQL)
 /// </summary>
 public class EfExhibitionRepositoryImpl(CoreDbContext db) : IExhibitionRepository
 {

@@ -2,9 +2,8 @@
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Reflection;
+using System.Text.Json;
 
 namespace QuizService.InfrastructureLib.Repositories;
 
@@ -36,9 +35,15 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis) : IQuizReposi
 
         var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
 
+        // Ældre quizzer i Redis har ikke feltet endnu
+        var exhibitionIds = fields.TryGetValue(RedisKeys.QuizFields.ExhibitionIds, out var json)
+            ? JsonSerializer.Deserialize<List<Guid>>(json) ?? []
+            : [];
+
         return Restore(
             id,
-            fields[RedisKeys.QuizFields.Title]);
+            fields[RedisKeys.QuizFields.Title],
+            exhibitionIds);
     }
 
     public async Task UpdateAsync(Quiz quiz) =>
@@ -60,15 +65,25 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis) : IQuizReposi
     [
         new HashEntry(RedisKeys.QuizFields.Id, quiz.Id.ToString()),
         new HashEntry(RedisKeys.QuizFields.Title, quiz.Title),
+        new HashEntry(RedisKeys.QuizFields.ExhibitionIds, JsonSerializer.Serialize(quiz.ExhibitionIds)),
     ];
 
     // Genskaber en gemt Quiz på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static Quiz Restore(Guid id, string title)
+    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds)
     {
         var quiz = (Quiz)Activator.CreateInstance(typeof(Quiz), nonPublic: true)!;
         typeof(Quiz).GetProperty(nameof(Quiz.Id))!.SetValue(quiz, id);
         quiz.Update(title);
+
+        // Koblingerne til udstillinger lægges direkte i den private liste via den internal constructor
+        var links = (List<QuizExhibition>)typeof(Quiz)
+            .GetField("_quizExhibitions", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(quiz)!;
+
+        foreach (var exhibitionId in exhibitionIds)
+            links.Add((QuizExhibition)Activator.CreateInstance(
+                typeof(QuizExhibition), BindingFlags.NonPublic | BindingFlags.Instance, null, [exhibitionId], null)!);
 
         return quiz;
     }

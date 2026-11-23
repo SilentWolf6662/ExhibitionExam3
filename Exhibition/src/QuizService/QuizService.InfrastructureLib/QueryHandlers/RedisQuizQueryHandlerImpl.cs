@@ -2,9 +2,7 @@
 using QuizService.FacadeLib.Queries.Interfaces;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Text.Json;
 
 namespace QuizService.InfrastructureLib.QueryHandlers;
 
@@ -12,12 +10,30 @@ namespace QuizService.InfrastructureLib.QueryHandlers;
 /// Midlertidig Redis-implementering af IQuizQueries.
 /// Erstattes af en EF Core-version (MariaDB/MySQL) ved kun at skifte registreringen i InfrastructureDI.
 /// </summary>
-
 public class RedisQuizQueryHandlerImpl(IConnectionMultiplexer redis) : IQuizQueries
 {
     private readonly IDatabase _db = redis.GetDatabase();
 
-    public async Task<IReadOnlyList<QuizDto>> GetAllAsync()
+    public async Task<IReadOnlyList<QuizDto>> GetAllAsync() =>
+        (await GetAllHashesAsync())
+            .Select(ToDto)
+            .ToList();
+
+    public async Task<QuizDto?> GetQuizByIdAsync(Guid id)
+    {
+        var hash = await _db.HashGetAllAsync(RedisKeys.Quiz(id));
+
+        return hash.Length == 0 ? null : ToDto(hash);
+    }
+
+    // Redis kan ikke søge i felter, så alle quizzer hentes og filtreres her. Fint til den midlertidige løsning
+    public async Task<IReadOnlyList<QuizDto>> GetQuizzesByExhibitionIdAsync(Guid id) =>
+        (await GetAllHashesAsync())
+            .Where(h => GetExhibitionIds(h).Contains(id))
+            .Select(ToDto)
+            .ToList();
+
+    private async Task<HashEntry[][]> GetAllHashesAsync()
     {
         var ids = await _db.SetMembersAsync(RedisKeys.QuizIds);
         if (ids.Length == 0)
@@ -29,17 +45,14 @@ public class RedisQuizQueryHandlerImpl(IConnectionMultiplexer redis) : IQuizQuer
             .ToArray();
         var hashes = await Task.WhenAll(tasks);
 
-        return hashes
-            .Where(h => h.Length > 0)
-            .Select(ToDto)
-            .ToList();
+        return hashes.Where(h => h.Length > 0).ToArray();
     }
 
-    public async Task<QuizDto?> GetQuizByIdAsync(Guid id)
+    private static List<Guid> GetExhibitionIds(HashEntry[] hash)
     {
-        var hash = await _db.HashGetAllAsync(RedisKeys.Quiz(id));
+        var json = hash.FirstOrDefault(e => e.Name == RedisKeys.QuizFields.ExhibitionIds).Value;
 
-        return hash.Length == 0 ? null : ToDto(hash);
+        return json.IsNullOrEmpty ? [] : JsonSerializer.Deserialize<List<Guid>>(json.ToString()) ?? [];
     }
 
     private static QuizDto ToDto(HashEntry[] hash)
@@ -48,6 +61,7 @@ public class RedisQuizQueryHandlerImpl(IConnectionMultiplexer redis) : IQuizQuer
 
         return new QuizDto(
             Guid.Parse(fields[RedisKeys.QuizFields.Id]),
-            fields[RedisKeys.QuizFields.Title]);
+            fields[RedisKeys.QuizFields.Title],
+            GetExhibitionIds(hash));
     }
 }

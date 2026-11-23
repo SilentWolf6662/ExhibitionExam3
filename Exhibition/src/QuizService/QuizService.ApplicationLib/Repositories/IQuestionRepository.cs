@@ -15,6 +15,9 @@ public interface IQuestionRepository
     // Returnerer null hvis question ikke findes
     Task<Question?> GetByIdAsync(Guid id);
 
+    // Finder spørgsmålet som svarmuligheden hører til. Null hvis svarmuligheden ikke findes
+    Task<Question?> GetByAnswerOptionIdAsync(Guid answerOptionId);
+
     Task UpdateAsync(Question question);
 
     Task DeleteAsync(Question question);

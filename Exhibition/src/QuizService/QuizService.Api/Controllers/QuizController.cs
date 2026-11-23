@@ -16,11 +16,13 @@ public class QuizController(
     ICreateQuizHandler create,
     IUpdateQuizHandler update,
     IDeleteQuizHandler delete,
+    IAddQuizExhibitionHandler addExhibition,
+    IRemoveQuizExhibitionHandler removeExhibition,
     IQuizQueries queries) : ControllerBase
 {
     [HttpGet("{quizId:Guid}", Name = "GetQuizById")]
     [EndpointSummary("Get a quiz by id")]
-    [EndpointDescription("Returns the id and title of a single quiz.")]
+    [EndpointDescription("Returns the id, title and linked exhibition ids of a single quiz.")]
     [ProducesResponseType<QuizDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<QuizDto>> GetQuizByIdAsync(Guid quizId)
@@ -41,6 +43,18 @@ public class QuizController(
     {
         var list = await queries.GetAllAsync();
 
+        return Ok(list);
+    }
+
+    [HttpGet("exhibition/{exhibitionId:Guid}")]
+    [EndpointSummary("Get quizzes for an exhibition")]
+    [EndpointDescription("Returns every quiz linked to the exhibition. The list is empty if none are linked.")]
+    [ProducesResponseType<IReadOnlyList<QuizDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<QuizDto>>> GetQuizzesByExhibitionIdAsync(Guid exhibitionId)
+    {
+        var list = await queries.GetQuizzesByExhibitionIdAsync(exhibitionId);
+
+        // 200 Også OK med tom liste, hvis ingen quizzer er koblet til udstillingen
         return Ok(list);
     }
 
@@ -108,6 +122,58 @@ public class QuizController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+    }
+
+    [HttpPost("{quizId:Guid}/exhibition/{exhibitionId:Guid}")]
+    [EndpointSummary("Link a quiz to an exhibition")]
+    [EndpointDescription("Adds the exhibition to the quiz. A quiz can be linked to several exhibitions, but only once to each.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddExhibition(Guid quizId, Guid exhibitionId)
+    {
+        try
+        {
+            await addExhibition.HandleAsync(new QuizExhibitionCommand(quizId, exhibitionId));
+
+            // 204 No Content, koblingen er gemt
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            // 400 fx hvis quizzen allerede er koblet til udstillingen
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpDelete("{quizId:Guid}/exhibition/{exhibitionId:Guid}")]
+    [EndpointSummary("Unlink a quiz from an exhibition")]
+    [EndpointDescription("Removes the link between the quiz and the exhibition. The exhibition itself is not deleted.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveExhibition(Guid quizId, Guid exhibitionId)
+    {
+        try
+        {
+            await removeExhibition.HandleAsync(new QuizExhibitionCommand(quizId, exhibitionId));
+
+            // 204 No Content, koblingen er fjernet
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            // 400 hvis quizzen ikke er koblet til udstillingen
+            return BadRequest(ex.Message);
         }
     }
 }

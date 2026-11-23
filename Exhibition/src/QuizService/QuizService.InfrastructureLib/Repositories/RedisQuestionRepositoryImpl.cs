@@ -15,16 +15,14 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
 {
     private readonly IDatabase _db = redis.GetDatabase();
 
-    // Svarmulighed som den gemmes i JSON-feltet AnswerOptions
-    private record StoredAnswerOption(Guid Id, string Context, int SortOrder);
-
     public async Task AddAsync(Question question)
     {
-        // Transaktion, så hash og id-set altid gemmes sammen
+        // Transaktion, så hash, id-set og svarmulighed-opslag altid gemmes sammen
         var transaction = _db.CreateTransaction();
 
         _ = transaction.HashSetAsync(RedisKeys.Question(question.Id), ToHash(question));
         _ = transaction.SetAddAsync(RedisKeys.QuestionIds, question.Id.ToString());
+        _ = transaction.HashSetAsync(RedisKeys.AnswerOptionQuestion, ToLookup(question));
 
         if (!await transaction.ExecuteAsync())
             throw new InvalidOperationException("Spørgsmålet kunne ikke gemmes i Redis");
@@ -42,23 +40,59 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
             id,
             fields[RedisKeys.QuestionFields.Context],
             Guid.Parse(fields[RedisKeys.QuestionFields.CorrectAnswerId]),
-            JsonSerializer.Deserialize<List<StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? []);
+            JsonSerializer.Deserialize<List<RedisKeys.StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? []);
     }
 
-    // Hele hashen overskrives, så nye svarmuligheder og nyt rigtigt svar kommer med
-    public async Task UpdateAsync(Question question) =>
-        await _db.HashSetAsync(RedisKeys.Question(question.Id), ToHash(question));
+    public async Task<Question?> GetByAnswerOptionIdAsync(Guid answerOptionId)
+    {
+        var questionId = await _db.HashGetAsync(RedisKeys.AnswerOptionQuestion, answerOptionId.ToString());
+
+        return questionId.IsNullOrEmpty ? null : await GetByIdAsync(Guid.Parse(questionId.ToString()));
+    }
+
+    // Hele hashen overskrives, så nye svarmuligheder og nyt rigtigt svar kommer med.
+    // De gamle svarmuligheders opslag fjernes, da Update kan have udskiftet dem
+    public async Task UpdateAsync(Question question)
+    {
+        var oldOptionIds = await GetStoredOptionIdsAsync(question.Id);
+
+        var transaction = _db.CreateTransaction();
+
+        _ = transaction.HashSetAsync(RedisKeys.Question(question.Id), ToHash(question));
+        if (oldOptionIds.Length > 0)
+            _ = transaction.HashDeleteAsync(RedisKeys.AnswerOptionQuestion, oldOptionIds);
+        _ = transaction.HashSetAsync(RedisKeys.AnswerOptionQuestion, ToLookup(question));
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("Spørgsmålet kunne ikke opdateres i Redis");
+    }
 
     public async Task DeleteAsync(Question question)
     {
-        // Transaktion, så hash og id i set altid fjernes sammen
+        var oldOptionIds = await GetStoredOptionIdsAsync(question.Id);
+
+        // Transaktion, så hash, id i set og svarmulighed-opslag altid fjernes sammen
         var transaction = _db.CreateTransaction();
 
         _ = transaction.KeyDeleteAsync(RedisKeys.Question(question.Id));
         _ = transaction.SetRemoveAsync(RedisKeys.QuestionIds, question.Id.ToString());
+        if (oldOptionIds.Length > 0)
+            _ = transaction.HashDeleteAsync(RedisKeys.AnswerOptionQuestion, oldOptionIds);
 
         if (!await transaction.ExecuteAsync())
             throw new InvalidOperationException("Spørgsmålet kunne ikke slettes i Redis");
+    }
+
+    // Id'erne på de svarmuligheder der ligger gemt nu (før ændringen)
+    private async Task<RedisValue[]> GetStoredOptionIdsAsync(Guid questionId)
+    {
+        var json = await _db.HashGetAsync(RedisKeys.Question(questionId), RedisKeys.QuestionFields.AnswerOptions);
+        if (json.IsNullOrEmpty)
+            return [];
+
+        return (JsonSerializer.Deserialize<List<RedisKeys.StoredAnswerOption>>(json.ToString()) ?? [])
+            .Select(o => (RedisValue)o.Id.ToString())
+            .ToArray();
     }
 
     private static HashEntry[] ToHash(Question question) =>
@@ -67,13 +101,18 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
         new HashEntry(RedisKeys.QuestionFields.Context, question.Context),
         new HashEntry(RedisKeys.QuestionFields.CorrectAnswerId, question.CorrectAnswerId.ToString()),
         new HashEntry(RedisKeys.QuestionFields.AnswerOptions, JsonSerializer.Serialize(
-            question.AnswerOptions.Select(o => new StoredAnswerOption(o.Id, o.Context, o.SortOrder)))),
+            question.AnswerOptions.Select(o => new RedisKeys.StoredAnswerOption(o.Id, o.Context, o.SortOrder)))),
     ];
+
+    private static HashEntry[] ToLookup(Question question) =>
+        question.AnswerOptions
+            .Select(o => new HashEntry(o.Id.ToString(), question.Id.ToString()))
+            .ToArray();
 
     // Genskaber et gemt spørgsmål på samme måde som EF Core gør: via private constructors og private setters.
     // Question.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
     // så CorrectAnswerId ikke længere ville passe
-    private static Question Restore(Guid id, string context, Guid correctAnswerId, List<StoredAnswerOption> storedOptions)
+    private static Question Restore(Guid id, string context, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions)
     {
         var question = (Question)Activator.CreateInstance(typeof(Question), nonPublic: true)!;
         SetProperty(question, nameof(Question.Id), id);
@@ -88,6 +127,7 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
         {
             var option = (AnswerOption)Activator.CreateInstance(typeof(AnswerOption), nonPublic: true)!;
             SetProperty(option, nameof(AnswerOption.Id), stored.Id);
+            SetProperty(option, nameof(AnswerOption.QuestionId), id);
             SetProperty(option, nameof(AnswerOption.Context), stored.Context);
             SetProperty(option, nameof(AnswerOption.SortOrder), stored.SortOrder);
             options.Add(option);

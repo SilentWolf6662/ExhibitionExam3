@@ -1,9 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using QuizService.DomainLib.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.InfrastructureLib.Persistence.Configurations;
 
@@ -20,5 +17,16 @@ public class QuestionConfiguration : IEntityTypeConfiguration<Question>
         builder.Property(q => q.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(q => q.Context).IsRequired();
+
+        // Et spørgsmål ejer sine svarmuligheder: slettes spørgsmålet, slettes de også
+        builder.HasMany(q => q.AnswerOptions)
+            .WithOne()
+            .HasForeignKey(a => a.QuestionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // EF skal bruge den private liste _answerOptions, da AnswerOptions kun kan læses
+        builder.Navigation(q => q.AnswerOptions)
+            .HasField("_answerOptions")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

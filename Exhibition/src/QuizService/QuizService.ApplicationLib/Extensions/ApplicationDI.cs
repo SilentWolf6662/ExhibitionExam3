@@ -19,6 +19,8 @@ public static class ApplicationDI
         services.AddScoped<ICreateQuizHandler, CreateQuizHandler>();
         services.AddScoped<IUpdateQuizHandler, UpdateQuizHandler>();
         services.AddScoped<IDeleteQuizHandler, DeleteQuizHandler>();
+        services.AddScoped<IAddQuizExhibitionHandler, AddQuizExhibitionHandler>();
+        services.AddScoped<IRemoveQuizExhibitionHandler, RemoveQuizExhibitionHandler>();
 
         services.AddScoped<ICreateQuestionHandler, CreateQuestionHandler>();
         services.AddScoped<IUpdateQuestionHandler, UpdateQuestionHandler>();
