@@ -7,6 +7,7 @@ using Core.FacadeLib.Queries.DTOs;
 using Core.FacadeLib.Queries.Interfaces;
 using Exhibition.SharedKernelLib.Exceptions;
 using Shared.Exhibition.ContractsLib.Requests;
+using Shared.Exhibition.ContractsLib.Responses;
 
 [ApiController]
 [Route("api/exhibition")]
@@ -17,15 +18,16 @@ public class ExhibitionController(
     IDeleteExhibitionHandler delete,
     IExhibitionQueries queries) : ControllerBase
 {
-    // READ
+    // GET api/exhibition/{id}
     [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
     [EndpointSummary("Get an exhibiton by id")]
     [EndpointDescription("Returns the title and description of a single exhibition.")]
-    [ProducesResponseType<ExhibitionDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ExhibitionDto>> GetExhibitionByIdAsync(Guid exhibitionId)
+    [ProducesResponseType<ExhibitionDto>(StatusCodes.Status200OK, Description = "Returns a exhibition-by-id")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "No exhibition-by-id was found")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "Error while receiving the exhibition-by-id")]
+    public async Task<ActionResult<ExhibitionResponse>> GetByIdAsync(Guid exhibitionId)
     {
-        var exhibition = await queries.GetExhibitionByIdAsync(exhibitionId);
+        var exhibition = await queries.GetByIdAsync(exhibitionId);
 
         if (exhibition is null)
             return NotFound();
@@ -34,11 +36,14 @@ public class ExhibitionController(
         return Ok(exhibition);
     }
 
+    // GET api/exhibition
     [HttpGet]
     [EndpointSummary("Get all exhibitions")]
     [EndpointDescription("Returns every exhibition. The list is empty if no exhibitions exist.")]
-    [ProducesResponseType<IReadOnlyList<ExhibitionDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ExhibitionDto>>> GetAllAsync()
+    [ProducesResponseType<IReadOnlyList<ExhibitionResponse>>(StatusCodes.Status200OK, "application/json", Description = "Returns list of all exhibitions")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "No exhibitions was found")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "Error while receiving all exhibitions")]
+    public async Task<ActionResult<IReadOnlyList<ExhibitionResponse>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
 
