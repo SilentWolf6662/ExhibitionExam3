@@ -20,5 +20,20 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
         builder.Property(q => q.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(q => q.Title).IsRequired();
+
+        // Koblingen til udstillinger ejes af quizzen og ligger i tabellen QuizExhibitions.
+        // ExhibitionId peger på Core-servicen, så der er ingen fremmednøgle på den
+        builder.OwnsMany(q => q.QuizExhibitions, e =>
+        {
+            e.ToTable("QuizExhibitions");
+            e.WithOwner().HasForeignKey("QuizId");
+            e.HasKey("QuizId", nameof(QuizExhibition.ExhibitionId));
+            e.HasIndex(x => x.ExhibitionId); // Hurtigt opslag på udstilling
+        });
+
+        // EF skal bruge den private liste _quizExhibitions, da QuizExhibitions kun kan læses
+        builder.Navigation(q => q.QuizExhibitions)
+            .HasField("_quizExhibitions")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

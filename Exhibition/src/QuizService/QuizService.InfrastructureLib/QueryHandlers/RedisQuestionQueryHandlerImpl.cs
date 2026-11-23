@@ -2,6 +2,8 @@
 using QuizService.FacadeLib.Queries.Interfaces;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
+using System.Text.Json;
+using static QuizService.InfrastructureLib.Persistence.Redis.RedisKeys;
 
 namespace QuizService.InfrastructureLib.QueryHandlers;
 
@@ -15,7 +17,7 @@ public class RedisQuestionQueryHandlerImpl(IConnectionMultiplexer redis) : IQues
 
     public async Task<IReadOnlyList<QuestionDto>> GetAllAsync()
     {
-        var ids = await _db.SetMembersAsync(RedisKeys.QuestionIds);
+        var ids = await _db.SetMembersAsync(QuestionIds);
         if (ids.Length == 0)
             return [];
 
@@ -41,10 +43,17 @@ public class RedisQuestionQueryHandlerImpl(IConnectionMultiplexer redis) : IQues
     private static QuestionDto ToDto(HashEntry[] hash)
     {
         var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
+        var questionId = Guid.Parse(fields[QuestionFields.Id]);
+
+        var options = (JsonSerializer.Deserialize<List<StoredAnswerOption>>(fields[QuestionFields.AnswerOptions]) ?? [])
+            .OrderBy(o => o.SortOrder)
+            .Select(o => new AnswerOptionDto(o.Id, questionId, o.Context))
+            .ToList();
 
         return new QuestionDto(
-            Guid.Parse(fields[RedisKeys.QuestionFields.Id]),
-            fields[RedisKeys.QuestionFields.Context],
-            Guid.Parse(fields[RedisKeys.QuestionFields.CorrectAnswerId]));
+            questionId,
+            fields[QuestionFields.Context],
+            Guid.Parse(fields[QuestionFields.CorrectAnswerId]),
+            options);
     }
 }

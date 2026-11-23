@@ -6,36 +6,29 @@ namespace QuizService.DomainLib.Entities
     public class AnswerOption
     {
         public Guid Id { get; private set; }
+        public Guid QuestionId { get; private set; } // Spørgsmålet svarmuligheden hører til
         public string Context { get; private set; } = string.Empty;
         public int SortOrder { get; private set; } // Rækkefølgen svarene vises i
 
         private AnswerOption() { } // Til EF Core
 
-        // Kun Question må oprette svarmuligheder (internal = kun i samme projekt)
-        internal AnswerOption(string context, int sortOrder)
+        // Kun Question må oprette og ændre svarmuligheder (internal = kun i samme projekt)
+        internal AnswerOption(Guid questionId, string context, int sortOrder)
         {
-            if (string.IsNullOrWhiteSpace(context))
-                throw new DomainException("Et svarmulighed skal have en tekst");
-
             Id = Guid.NewGuid();
-            Context = context.Trim();
+            QuestionId = questionId;
+            SetContext(context);
             SortOrder = sortOrder;
         }
 
-        public static AnswerOption Create(string context)
-        {
-            var answerOption = new AnswerOption(context,0);
-            return answerOption;
-        }
+        internal void Update(string context) => SetContext(context);
 
-        public void Update(string context)
+        private void SetContext(string context)
         {
             if (string.IsNullOrWhiteSpace(context))
-                throw new DomainException("Et svarmulighed skal have en context");
+                throw new DomainException("En svarmulighed skal have en indhold");
 
             Context = context.Trim();
         }
-
-
     }
 }

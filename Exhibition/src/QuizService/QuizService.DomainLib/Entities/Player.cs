@@ -27,14 +27,16 @@ public class Player
 
     private Player() { } // Til EF Core
 
-    public Player(Quiz quiz)
+    public static Player Create(Guid quizId)
     {
-        if (!quiz.CanBePlayed)
-            throw new DomainException("Quizzen har ingen spørgsmål");
+        var player = new Player(quizId);
+        return player;
+    }
 
+    public Player(Guid quizId)
+    {
         Id = Guid.NewGuid();
-        QuizId = quiz.Id;
-        TotalQuestions = quiz.questions.Count; // Gemmes nu, så "ud af X" ikke ændrer sig undervejs
+        QuizId = quizId;
         StartedAt = DateTime.UtcNow;
     }
 

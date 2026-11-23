@@ -40,7 +40,7 @@ namespace QuizService.DomainLib.Entities
             if (string.IsNullOrWhiteSpace(context))
                 throw new DomainException("Et spørgsmål skal have en tekst");
 
-            var options = answerTexts.Select((t, i) => new AnswerOption(t, i)).ToList();
+            var options = answerTexts.Select((t, i) => new AnswerOption(Id, t, i)).ToList();
 
             if (options.Count < 2)
                 throw new DomainException("Et spørgsmål skal have mindst 2 svarmuligheder");
@@ -54,5 +54,35 @@ namespace QuizService.DomainLib.Entities
             _answerOptions.AddRange(options);
             CorrectAnswerId = options[correctAnswerIndex].Id;
         }
+
+        // Tilføjer en svarmulighed sidst i rækkefølgen
+        public AnswerOption AddAnswerOption(string context)
+        {
+            var sortOrder = _answerOptions.Count == 0 ? 0 : _answerOptions.Max(o => o.SortOrder) + 1;
+            var option = new AnswerOption(Id, context, sortOrder);
+
+            _answerOptions.Add(option);
+            return option;
+        }
+
+        public void UpdateAnswerOption(Guid answerOptionId, string context) =>
+            GetAnswerOption(answerOptionId).Update(context);
+
+        public void RemoveAnswerOption(Guid answerOptionId)
+        {
+            var option = GetAnswerOption(answerOptionId);
+
+            if (option.Id == CorrectAnswerId)
+                throw new DomainException("Det rigtige svar kan ikke slettes");
+
+            if (_answerOptions.Count <= 2)
+                throw new DomainException("Et spørgsmål skal have mindst 2 svarmuligheder");
+
+            _answerOptions.Remove(option);
+        }
+
+        private AnswerOption GetAnswerOption(Guid answerOptionId) =>
+            _answerOptions.FirstOrDefault(o => o.Id == answerOptionId)
+            ?? throw new DomainException("Svarmuligheden hører ikke til spørgsmålet");
     }
 }

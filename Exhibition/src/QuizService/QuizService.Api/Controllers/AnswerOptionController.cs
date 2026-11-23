@@ -17,6 +17,10 @@ public class AnswerOptionController(
     IAnswerOptionQueries queries) : ControllerBase
 {
     [HttpGet("{answerOptionId:Guid}", Name = "GetAnswerOptionById")]
+    [EndpointSummary("Get a answeroption by id")]
+    [EndpointDescription("Returns the answeroption context and the id.")]
+    [ProducesResponseType<AnswerOptionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AnswerOptionDto>> GetAnswerOptionByIdAsync(Guid answerOptionId)
     {
         var answerOption = await queries.GetAnswerOptionByIdAsync(answerOptionId);
@@ -28,6 +32,9 @@ public class AnswerOptionController(
     }
 
     [HttpGet]
+    [EndpointSummary("Get all answeroptions")]
+    [EndpointDescription("Returns every answeroption. The list is empty if no answeroptions exist.")]
+    [ProducesResponseType<IReadOnlyList<AnswerOptionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<AnswerOptionDto>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
@@ -35,16 +42,25 @@ public class AnswerOptionController(
         return Ok(list);
     }
 
-
     [HttpPost]
+    [EndpointSummary("Create an answeroption")]
+    [EndpointDescription("Adds a new answeroption to a question. QuestionId and context are required. Returns the new id to the answeroption.")]
+    [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Guid>> CreateAnswerOption(AnswerOptionCreateRequest request)
     {
         try
         {
-            var id = await create.HandleAsync(new AnswerOptionCreateCommand(request.Context));
+            var id = await create.HandleAsync(new AnswerOptionCreateCommand(request.QuestionId, request.Context));
 
             // 201 Created med Location-header til GET api/answeroption/{id}
             return CreatedAtRoute("GetAnswerOptionById", new { answerOptionId = id }, id);
+        }
+        catch (NotFoundException)
+        {
+            // 404 Spørgsmålet findes ikke
+            return NotFound();
         }
         catch (DomainException ex)
         {
@@ -80,8 +96,9 @@ public class AnswerOptionController(
 
     [HttpDelete("{answerOptionId:Guid}")]
     [EndpointSummary("Delete a AnswerOption")]
-    [EndpointDescription("Deletes a AnswerOption by id.")]
+    [EndpointDescription("Deletes a AnswerOption by id. The correct answer cannot be deleted, and a question must keep at least 2 answeroptions.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAnswerOption(Guid answerOptionId)
     {
@@ -95,6 +112,11 @@ public class AnswerOptionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            // 400 fx hvis det er det rigtige svar
+            return BadRequest(ex.Message);
         }
     }
 }

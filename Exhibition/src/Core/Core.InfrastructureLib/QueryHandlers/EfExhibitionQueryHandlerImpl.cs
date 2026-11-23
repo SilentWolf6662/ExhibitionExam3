@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Core.InfrastructureLib.QueryHandlers;
 
 /// <summary>
-/// EF Core-implementering af IExhibitionQueries (MySQL/MariaDB).
+/// EF Core-implementering af IExhibitionQueries (MySQL).
 /// Læser kun, så AsNoTracking og projektion direkte til DTO (henter kun de kolonner der skal bruges).
 /// </summary>
 public class EfExhibitionQueryHandlerImpl(CoreDbContext db) : IExhibitionQueries

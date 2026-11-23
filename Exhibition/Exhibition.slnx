@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path="../.github/workflows/build-and-push.yml" />
+    <File Path=".editorconfig" />
     <File Path="build-and-push.md" />
   </Folder>
   <Folder Name="/src/">
