@@ -1,6 +1,7 @@
 using Core.ApplicationLib.Extensions;
 using Core.InfrastructureLib.Extensions;
 using Scalar.AspNetCore;
+using Shared.Exhibition.BuildingBlocksLib.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddCoreApplication();
 builder.AddCoreInfrastructure();
+
+// JWT-login: tokenet læses fra "Authorization: Bearer" eller cookien "accessToken"
+builder.Services.AddExhibitionAuthentication(builder);
+builder.Services.AddAuthorization();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

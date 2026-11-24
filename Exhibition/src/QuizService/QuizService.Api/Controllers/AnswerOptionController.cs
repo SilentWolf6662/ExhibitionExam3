@@ -1,5 +1,6 @@
 ﻿using Exhibition.ContractsLib.Requests;
 using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
@@ -43,6 +44,8 @@ public class AnswerOptionController(
     }
 
     [HttpPost]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create an answeroption")]
     [EndpointDescription("Adds a new answeroption to a question. QuestionId and context are required. Returns the new id to the answeroption.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -70,6 +73,8 @@ public class AnswerOptionController(
     }
 
     [HttpPut("{answerOptionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a AnswerOption")]
     [EndpointDescription("Replaces the text of an existing AnswerOption. The same rules as create apply. The change shows up in every Questions that uses the AnswerOption.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -95,6 +100,8 @@ public class AnswerOptionController(
     }
 
     [HttpDelete("{answerOptionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a AnswerOption")]
     [EndpointDescription("Deletes a AnswerOption by id. The correct answer cannot be deleted, and a question must keep at least 2 answeroptions.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

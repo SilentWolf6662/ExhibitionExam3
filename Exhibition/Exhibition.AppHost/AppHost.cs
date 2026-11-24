@@ -23,11 +23,23 @@ var db = builder.AddRedis("exhibitiondb")
 // --- Core-database: "MySql" (standard) eller "Redis", skiftes i appsettings.json (Database:Provider) ---
 var coreDbProvider = builder.Configuration[key: "Database:Provider"] ?? "MySql";
 
+// --- JWT: samme indstillinger til begge API'er. Core.Api udsteder tokens, begge API'er validerer dem ---
+// Nøglen ligger i appsettings.Development.json (kun til udvikling). I produktion: user-secrets eller miljøvariabel
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key mangler i AppHost-konfigurationen");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "exhibition-core";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "exhibition-apis";
+var jwtExpiresMinutes = builder.Configuration["Jwt:ExpiresMinutes"] ?? "60";
+
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
     .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
+    .WithEnvironment("Jwt__Key", jwtKey) // Udsteder og validerer JWT'er
+    .WithEnvironment("Jwt__Issuer", jwtIssuer)
+    .WithEnvironment("Jwt__Audience", jwtAudience)
+    .WithEnvironment("Jwt__ExpiresMinutes", jwtExpiresMinutes)
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
@@ -35,6 +47,9 @@ var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
     .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
+    .WithEnvironment("Jwt__Key", jwtKey) // Validerer JWT'er fra Core.Api
+    .WithEnvironment("Jwt__Issuer", jwtIssuer)
+    .WithEnvironment("Jwt__Audience", jwtAudience)
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 

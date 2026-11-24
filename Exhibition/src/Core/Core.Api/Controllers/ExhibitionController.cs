@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Core.Api.Controllers;
@@ -53,6 +54,8 @@ public class ExhibitionController(
 
     // CREATE
     [HttpPost]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create an exhibition")]
     [EndpointDescription("Creates a new exhibition. Title is required, description is optional. Returns the new id and a Location header to the exhibition.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -75,6 +78,8 @@ public class ExhibitionController(
 
     // UPDATE
     [HttpPut("{exhibitionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update an exhibition")]
     [EndpointDescription("Changes the title and description of an existing exhibition. Title is required.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -101,6 +106,8 @@ public class ExhibitionController(
 
     // DELETE
     [HttpDelete("{exhibitionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete an exhibition")]
     [EndpointDescription("Deletes an exhibition by id.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

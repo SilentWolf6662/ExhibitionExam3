@@ -17,4 +17,17 @@ public static class RedisKeys
         public const string Title = "Title";
         public const string Description = "Description";
     }
+
+    // En admin gemmes som et hash: "administrator:{id}" med felterne Id, Username og PasswordHash.
+    // Hashen "administrator-usernames" slår op fra brugernavn til id (bruges ved login og til at sikre unikke navne)
+    public const string AdministratorUsernames = "administrator-usernames";
+
+    public static string Administrator(Guid id) => $"administrator:{id}";
+
+    public static class AdministratorFields
+    {
+        public const string Id = "Id";
+        public const string Username = "Username";
+        public const string PasswordHash = "PasswordHash";
+    }
 }

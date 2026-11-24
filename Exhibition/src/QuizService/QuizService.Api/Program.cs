@@ -1,6 +1,7 @@
 using QuizService.InfrastructureLib.Extensions;
 using QuizService.ApplicationLib.Extensions;
 using Scalar.AspNetCore;
+using Shared.Exhibition.BuildingBlocksLib.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddQuizServiceApplication();
 builder.AddQuizServiceInfrastructure();
+
+// JWT-login: samme tokens som Core.Api udsteder (samme Jwt:Key, Issuer og Audience)
+builder.Services.AddExhibitionAuthentication(builder);
+builder.Services.AddAuthorization();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -33,6 +38,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

@@ -1,5 +1,6 @@
 ﻿using Exhibition.ContractsLib.Requests;
 using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
@@ -45,6 +46,8 @@ public class QuestionController(
 
 
     [HttpPost]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a question")]
     [EndpointDescription("Creates a new question. Context is required, at least 2 answer texts are needed, and correctAnswerIndex (0-based) must point to one of them. Returns the new id and a Location header to the question.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -66,6 +69,8 @@ public class QuestionController(
     }
 
     [HttpPut("{questionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a question")]
     [EndpointDescription("Replaces the text, answer options and correct answer of an existing question. The same rules as create apply. The change shows up in every quiz that uses the question.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -91,6 +96,8 @@ public class QuestionController(
     }
 
     [HttpDelete("{questionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a question")]
     [EndpointDescription("Deletes a question by id.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

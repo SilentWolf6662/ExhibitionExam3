@@ -20,6 +20,9 @@ public static class ApplicationDI
         services.AddScoped<IUpdateExhibitionHandler, UpdateExhibitionHandler>();
         services.AddScoped<IDeleteExhibitionHandler, DeleteExhibitionHandler>();
 
+        services.AddScoped<ICreateAdministratorHandler, CreateAdministratorHandler>();
+        services.AddScoped<ILoginAdministratorHandler, LoginAdministratorHandler>();
+
         return services;
     }
 }

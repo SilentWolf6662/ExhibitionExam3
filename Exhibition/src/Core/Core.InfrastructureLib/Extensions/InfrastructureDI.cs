@@ -1,8 +1,10 @@
 using Core.ApplicationLib.Repositories;
+using Core.ApplicationLib.Security;
 using Core.FacadeLib.Queries.Interfaces;
 using Core.InfrastructureLib.Persistence;
 using Core.InfrastructureLib.QueryHandlers;
 using Core.InfrastructureLib.Repositories;
+using Core.InfrastructureLib.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +32,10 @@ public static class InfrastructureDI
         else
             builder.AddMySqlPersistence();
 
+        // Login: hashing af adgangskoder og JWT. Uafhængigt af databasen
+        builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        builder.Services.AddSingleton<ITokenService, JwtTokenService>();
+
         return builder;
     }
 
@@ -54,6 +60,7 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IExhibitionQueries, RedisExhibitionQueryHandlerImpl>();
         builder.Services.AddScoped<IExhibitionRepository, RedisExhibitionRepositoryImpl>();
+        builder.Services.AddScoped<IAdministratorRepository, RedisAdministratorRepositoryImpl>();
     }
 
     private static void AddMySqlPersistence(this IHostApplicationBuilder builder)
@@ -66,5 +73,6 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IExhibitionQueries, EfExhibitionQueryHandlerImpl>();
         builder.Services.AddScoped<IExhibitionRepository, EfExhibitionRepositoryImpl>();
+        builder.Services.AddScoped<IAdministratorRepository, EfAdministratorRepositoryImpl>();
     }
 }

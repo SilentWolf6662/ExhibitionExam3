@@ -1,5 +1,6 @@
 ﻿using Exhibition.ContractsLib.Requests;
 using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
@@ -60,6 +61,8 @@ public class QuizController(
 
 
     [HttpPost]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a quiz")]
     [EndpointDescription("Creates a new quiz. Title is required. Returns the new id and a Location header to the quiz.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -81,6 +84,8 @@ public class QuizController(
     }
 
     [HttpPut("{quizId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a quiz")]
     [EndpointDescription("Changes the title of an existing quiz. Title is required.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -106,6 +111,8 @@ public class QuizController(
     }
 
     [HttpDelete("{quizId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a quiz")]
     [EndpointDescription("Deletes a quiz by id.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -126,6 +133,8 @@ public class QuizController(
     }
 
     [HttpPost("{quizId:Guid}/exhibition/{exhibitionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Link a quiz to an exhibition")]
     [EndpointDescription("Adds the exhibition to the quiz. A quiz can be linked to several exhibitions, but only once to each.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -152,6 +161,8 @@ public class QuizController(
     }
 
     [HttpDelete("{quizId:Guid}/exhibition/{exhibitionId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Unlink a quiz from an exhibition")]
     [EndpointDescription("Removes the link between the quiz and the exhibition. The exhibition itself is not deleted.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -11,6 +11,7 @@ using Core.DomainLib.Entities;
 public class CoreDbContext(DbContextOptions<CoreDbContext> options) : DbContext(options)
 {
     public DbSet<Exhibition> Exhibitions => Set<Exhibition>();
+    public DbSet<Administrator> Administrators => Set<Administrator>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
