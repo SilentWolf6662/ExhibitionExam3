@@ -1,6 +1,7 @@
 ﻿using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace QuizService.InfrastructureLib.Repositories;
 
@@ -18,7 +19,9 @@ public class EfQuizRepositoryImpl(QuizServiceDbContext db) : IQuizRepository
 
     // Tracked, så EF selv opdager ændringer når UpdateAsync gemmer
     public async Task<Quiz?> GetByIdAsync(Guid id) =>
-        await db.Quizzes.FindAsync(id);
+        await db.Quizzes
+            .Include(q => q.questions)
+            .FirstOrDefaultAsync(q => q.Id == id);
 
     public async Task UpdateAsync(Quiz quiz) =>
         await db.SaveChangesAsync();

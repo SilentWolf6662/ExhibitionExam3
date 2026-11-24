@@ -11,7 +11,7 @@ namespace QuizService.InfrastructureLib.Repositories;
 /// Midlertidig Redis-implementering af IQuizRepository.
 /// Vælges med "Database:Provider": "Redis" i AppHost, ellers bruges EF Core-versionen.
 /// </summary>
-public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis) : IQuizRepository
+public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepository questions) : IQuizRepository
 {
     private readonly IDatabase _db = redis.GetDatabase();
 
@@ -40,10 +40,24 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis) : IQuizReposi
             ? JsonSerializer.Deserialize<List<Guid>>(json) ?? []
             : [];
 
+        // Ældre quizzer i Redis har ikke feltet endnu
+        var questionIds = fields.TryGetValue(RedisKeys.QuizFields.QuestionIds, out var questionJson)
+            ? JsonSerializer.Deserialize<List<Guid>>(questionJson) ?? []
+            : [];
+
+        // Spørgsmål er deres eget aggregate, så de hentes for sig. Slettede spørgsmål springes over
+        var quizQuestions = new List<Question>();
+        foreach (var questionId in questionIds)
+        {
+            var question = await questions.GetByIdAsync(questionId);
+            if (question is not null)
+                quizQuestions.Add(question);
+        }
+
         return Restore(
             id,
             fields[RedisKeys.QuizFields.Title],
-            exhibitionIds);
+            exhibitionIds, quizQuestions);
     }
 
     public async Task UpdateAsync(Quiz quiz) =>
@@ -66,11 +80,12 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis) : IQuizReposi
         new HashEntry(RedisKeys.QuizFields.Id, quiz.Id.ToString()),
         new HashEntry(RedisKeys.QuizFields.Title, quiz.Title),
         new HashEntry(RedisKeys.QuizFields.ExhibitionIds, JsonSerializer.Serialize(quiz.ExhibitionIds)),
+        new HashEntry(RedisKeys.QuizFields.QuestionIds, JsonSerializer.Serialize(quiz.questions.Select(q => q.Id))),
     ];
 
     // Genskaber en gemt Quiz på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds)
+    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds, List<Question> questions)
     {
         var quiz = (Quiz)Activator.CreateInstance(typeof(Quiz), nonPublic: true)!;
         typeof(Quiz).GetProperty(nameof(Quiz.Id))!.SetValue(quiz, id);
@@ -84,6 +99,9 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis) : IQuizReposi
         foreach (var exhibitionId in exhibitionIds)
             links.Add((QuizExhibition)Activator.CreateInstance(
                 typeof(QuizExhibition), BindingFlags.NonPublic | BindingFlags.Instance, null, [exhibitionId], null)!);
+
+        foreach (var question in questions)
+            quiz.AddQuestion(question);
 
         return quiz;
     }

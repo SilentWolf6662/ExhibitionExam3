@@ -16,6 +16,17 @@ public class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(p => p.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(p => p.QuizId).IsRequired();
+
+        builder.OwnsMany(p => p.Answers, a =>
+        {
+            a.ToTable("PlayerAnswers");
+            a.WithOwner().HasForeignKey("PlayerId");
+            a.HasKey("PlayerId", nameof(PlayerAnswer.QuestionId));
+        });
+
+        builder.Navigation(p => p.Answers)
+            .HasField("_answers")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

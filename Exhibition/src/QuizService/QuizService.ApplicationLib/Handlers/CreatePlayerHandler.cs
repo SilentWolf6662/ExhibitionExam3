@@ -5,13 +5,16 @@ using QuizService.FacadeLib.Commands.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Exhibition.SharedKernelLib.Exceptions;
 
 namespace QuizService.ApplicationLib.Handlers;
-public class CreatePlayerHandler(IPlayerRepository repository) : ICreatePlayerHandler
+public class CreatePlayerHandler(IPlayerRepository repository, IQuizRepository quizzes) : ICreatePlayerHandler
 {
     public async Task<Guid> HandleAsync(PlayerCreateCommand command)
     {
-        var player = Player.Create(command.QuizId);
+        var quiz = await quizzes.GetByIdAsync(command.QuizId)
+                   ?? throw new NotFoundException("Quiz findes ikke");
+        var player = Player.Create(quiz);
         await repository.AddAsync(player);
 
         return player.Id;

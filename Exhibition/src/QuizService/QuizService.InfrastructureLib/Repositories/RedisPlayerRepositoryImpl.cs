@@ -2,6 +2,9 @@
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
 
 namespace QuizService.InfrastructureLib.Repositories;
 
@@ -33,9 +36,7 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 
         var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
 
-        return Restore(
-            id,
-            Guid.Parse(fields[RedisKeys.PlayerFields.QuizId]));
+        return Restore(id, fields);
     }
 
     public async Task DeleteAsync(Player player)
@@ -50,18 +51,62 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
             throw new InvalidOperationException("Spilleren kunne ikke slettes i Redis");
     }
 
+    // Hele hashen overskrives, så nye svar og ændret status kommer med
+    public async Task UpdateAsync(Player player) =>
+        await _db.HashSetAsync(RedisKeys.Player(player.Id), ToHash(player));
+
     private static HashEntry[] ToHash(Player player) =>
     [
         new HashEntry(RedisKeys.PlayerFields.Id, player.Id.ToString()),
-        new HashEntry(RedisKeys.PlayerFields.QuizId, player.QuizId.ToString())
+        new HashEntry(RedisKeys.PlayerFields.QuizId, player.QuizId.ToString()),
+        new HashEntry(RedisKeys.PlayerFields.TotalQuestions, player.TotalQuestions),
+        new HashEntry(RedisKeys.PlayerFields.CorrectAnswers, player.CorrectAnswers),
+        new HashEntry(RedisKeys.PlayerFields.StartedAt, player.StartedAt.ToString("O")),
+        new HashEntry(RedisKeys.PlayerFields.FinishedAt, player.FinishedAt?.ToString("O") ?? ""), // Tom = ikke færdig
+        new HashEntry(RedisKeys.PlayerFields.Answers, JsonSerializer.Serialize(
+            player.Answers.Select(a => new RedisKeys.StoredPlayerAnswer(a.QuestionId, a.AnswerOptionId, a.IsCorrect, a.AnsweredAt))))
     ];
 
     // Genskaber et gemt Spiller på samme måde som EF Core gør: via private constructors og private setters.
-    private static Player Restore(Guid id, Guid quizId)
+    // Genskaber en gemt spiller på samme måde som EF Core gør: via private constructors og private setters
+    private static Player Restore(Guid id, Dictionary<string, string> fields)
     {
         var player = (Player)Activator.CreateInstance(typeof(Player), nonPublic: true)!;
         SetProperty(player, nameof(Player.Id), id);
-        SetProperty(player, nameof(Player.QuizId), quizId);
+        SetProperty(player, nameof(Player.QuizId), Guid.Parse(fields[RedisKeys.PlayerFields.QuizId]));
+
+        // Ældre spillere i Redis har ikke felterne endnu
+        if (fields.TryGetValue(RedisKeys.PlayerFields.TotalQuestions, out var total))
+            SetProperty(player, nameof(Player.TotalQuestions), int.Parse(total));
+
+        if (fields.TryGetValue(RedisKeys.PlayerFields.CorrectAnswers, out var correct))
+            SetProperty(player, nameof(Player.CorrectAnswers), int.Parse(correct));
+
+        if (fields.TryGetValue(RedisKeys.PlayerFields.StartedAt, out var started))
+            SetProperty(player, nameof(Player.StartedAt), DateTime.Parse(started, null, DateTimeStyles.RoundtripKind));
+
+        if (fields.TryGetValue(RedisKeys.PlayerFields.FinishedAt, out var finished) && finished != "")
+            SetProperty(player, nameof(Player.FinishedAt), DateTime.Parse(finished, null, DateTimeStyles.RoundtripKind));
+
+        // Svarene lægges direkte i den private liste via den internal constructor
+        var answers = (List<PlayerAnswer>)typeof(Player)
+            .GetField("_answers", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(player)!;
+
+        var stored = fields.TryGetValue(RedisKeys.PlayerFields.Answers, out var json)
+            ? JsonSerializer.Deserialize<List<RedisKeys.StoredPlayerAnswer>>(json) ?? []
+            : [];
+
+        foreach (var s in stored)
+        {
+            var answer = (PlayerAnswer)Activator.CreateInstance(
+                typeof(PlayerAnswer), BindingFlags.NonPublic | BindingFlags.Instance, null,
+                [s.QuestionId, s.AnswerOptionId, s.IsCorrect], null)!;
+
+            // Constructoren sætter AnsweredAt til nu, så det gemte tidspunkt sættes bagefter
+            SetProperty(answer, nameof(PlayerAnswer.AnsweredAt), s.AnsweredAt);
+            answers.Add(answer);
+        }
 
         return player;
     }

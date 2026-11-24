@@ -23,6 +23,9 @@ public class EfPlayerRepositoryImpl(QuizServiceDbContext db) : IPlayerRepository
     public async Task<Player?> GetByIdAsync(Guid id) =>
         await db.Players.FindAsync(id);
 
+    public async Task UpdateAsync(Player player) =>
+        await db.SaveChangesAsync();
+
     public async Task DeleteAsync(Player player)
     {
         db.Players.Remove(player);

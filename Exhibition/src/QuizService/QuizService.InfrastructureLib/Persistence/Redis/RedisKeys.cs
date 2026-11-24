@@ -25,7 +25,7 @@ public static class RedisKeys
 
     public static string AnswerOption(Guid id) => $"AnswerOption:{id}";
 
-    public static string Player(Guid id) => $"Player: {id}";
+    public static string Player(Guid id) => $"Player:{id}";
 
     public static class QuizFields
     {
@@ -34,6 +34,8 @@ public static class RedisKeys
 
         // Udstillings-id'erne gemmes som JSON: ["...", "..."]
         public const string ExhibitionIds = "ExhibitionIds";
+
+        public const string QuestionIds = "QuestionIds";
     }
 
     public static class QuestionFields
@@ -46,17 +48,27 @@ public static class RedisKeys
         public const string AnswerOptions = "AnswerOptions";
     }
 
+    
     // Svarmulighed som den ligger i JSON-feltet AnswerOptions
     public record StoredAnswerOption(Guid Id, string Context, int SortOrder);
+
+    // Spillersvar som det ligger i JSON-feltet Answers
+    public record StoredPlayerAnswer(Guid QuestionId, Guid AnswerOptionId, bool IsCorrect, DateTime AnsweredAt);
 
     public static class AnswerOptionFields
     {
         public const string Id = "Id";
         public const string Context = "Context";
+
     }
     public static class PlayerFields
     {
         public const string Id = "Id";
         public const string QuizId = "QuizId";
+        public const string StartedAt = "StartedAt";
+        public const string FinishedAt = "FinishedAt";
+        public const string TotalQuestions = "TotalQuestions";
+        public const string CorrectAnswers = "CorrectAnswers";
+        public const string Answers = "Answers";
     }
 }

@@ -33,6 +33,8 @@ public static class ApplicationDI
         services.AddScoped<ICreatePlayerHandler, CreatePlayerHandler>();
         services.AddScoped<IDeletePlayerHandler, DeletePlayerHandler>();
 
+        services.AddScoped<ICreatePlayerAnswerHandler, CreatePlayerAnswerHandler>();
+
         return services;
     }
 }

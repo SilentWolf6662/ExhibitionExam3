@@ -19,7 +19,7 @@ public class Player
     public IReadOnlyList<PlayerAnswer> Answers => _answers.AsReadOnly();
 
     public bool IsFinished => FinishedAt != null; // Færdig når alle spørgsmål er besvaret
-    public int CorrectAnswers => _answers.Count(a => a.IsCorrect);
+    public int CorrectAnswers { get; private set; }
 
     // "Hvor mange rigtige ud af X i procent"
     public double ScorePercentage =>
@@ -27,16 +27,20 @@ public class Player
 
     private Player() { } // Til EF Core
 
-    public static Player Create(Guid quizId)
+    public static Player Create(Quiz quiz)
     {
-        var player = new Player(quizId);
+        var player = new Player(quiz);
         return player;
     }
 
-    public Player(Guid quizId)
+    public Player(Quiz quiz)
     {
+        if (!quiz.CanBePlayed)
+            throw new DomainException("Quizzen har ingen spørgsmål");
+
         Id = Guid.NewGuid();
-        QuizId = quizId;
+        QuizId = quiz.Id;
+        TotalQuestions = quiz.questions.Count;
         StartedAt = DateTime.UtcNow;
     }
 
@@ -60,6 +64,9 @@ public class Player
 
         var answer = new PlayerAnswer(question.Id, answerOptionId, question.IsCorrect(answerOptionId));
         _answers.Add(answer);
+
+        if (answer.IsCorrect)
+            CorrectAnswers++;
 
         // Sidste svar afslutter spillet
         if (_answers.Count == TotalQuestions)
