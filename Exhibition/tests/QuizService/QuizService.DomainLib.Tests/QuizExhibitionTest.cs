@@ -1,5 +1,6 @@
 using QuizService.DomainLib.Entities;
 using System.Collections.ObjectModel;
+using static QuizService.DomainLib.Tests.TestData;
 
 namespace QuizService.DomainLib.Tests;
 
@@ -10,38 +11,53 @@ public class QuizExhibitionTest
     [Fact]
     public void Create_QuizExhibition()
     {
-        var quiz = Quiz.Create("Sortering");
+        var quiz = CreateQuiz();
 
         Assert.Empty(quiz.QuizExhibitions);
         Assert.Empty(quiz.ExhibitionIds);
     }
 
-    // En nyoprettet quiz har ingen udstillingskoblinger
+    // En quiz kan høre til flere udstillinger
     [Fact]
     public void Quiz_Can_Belong_To_Several_Exhibitions()
     {
-        var quiz = Quiz.Create("Sortering");
+        var quiz = CreateQuiz();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
 
-        Assert.Empty(quiz.QuizExhibitions);
+        quiz.LinkToExhibition(a);
+        quiz.LinkToExhibition(b);
+
+        Assert.Equal(2, quiz.QuizExhibitions.Count);
+        Assert.Contains(a, quiz.ExhibitionIds);
+        Assert.Contains(b, quiz.ExhibitionIds);
     }
 
-    // Forskellige quizzer har hver deres udstillingssamling
+    // En udstilling kan have flere quizzer
     [Fact]
     public void Same_Exhibition_Can_Have_Several_Quizzes()
     {
-        var sortering = Quiz.Create("Sortering");
-        var genbrug = Quiz.Create("Genbrug");
+        var exhibitionId = Guid.NewGuid();
+        var sortering = CreateQuiz("Sortering");
+        var genbrug = CreateQuiz("Genbrug");
+
+        sortering.LinkToExhibition(exhibitionId);
+        genbrug.LinkToExhibition(exhibitionId);
 
         Assert.NotEqual(sortering.Id, genbrug.Id);
-        Assert.Empty(sortering.QuizExhibitions);
-        Assert.Empty(genbrug.QuizExhibitions);
+        Assert.True(sortering.IsLinkedTo(exhibitionId));
+        Assert.True(genbrug.IsLinkedTo(exhibitionId));
     }
 
-    // En ny quiz har ingen udstillingskoblinger, der kan fjernes
+    // Fjerner koblingen
     [Fact]
     public void Remove_Exhibition_Removes_QuizExhibition()
     {
-        var quiz = Quiz.Create("Sortering");
+        var quiz = CreateQuiz();
+        var exhibitionId = Guid.NewGuid();
+        quiz.LinkToExhibition(exhibitionId);
+
+        quiz.UnlinkFromExhibition(exhibitionId);
 
         Assert.Empty(quiz.QuizExhibitions);
     }
@@ -50,7 +66,7 @@ public class QuizExhibitionTest
     [Fact]
     public void QuizExhibitions_Cannot_Be_Changed_From_Outside()
     {
-        var quiz = Quiz.Create("Sortering");
+        var quiz = CreateQuiz();
 
         Assert.IsType<ReadOnlyCollection<QuizExhibition>>(quiz.QuizExhibitions);
     }

@@ -1,5 +1,6 @@
 using Exhibition.SharedKernelLib.Exceptions;
 using QuizService.DomainLib.Entities;
+using static QuizService.DomainLib.Tests.TestData;
 
 namespace QuizService.DomainLib.Tests;
 
@@ -10,11 +11,12 @@ public class AnswerOptionTest
     [Fact]
     public void Create_AnswerOption()
     {
-        var question = new Question("Hvor skal pap hen?", ["  Pap  ", "Rest"], 0);
+        var question = CreateQuestion("Hvor skal pap hen?", ["  Pap  ", "Rest"], 0);
 
         var option = question.AnswerOptions[0];
 
         Assert.NotEqual(Guid.Empty, option.Id);
+        Assert.Equal(question.Id, option.QuestionId);
         Assert.Equal("Pap", option.Context);
     }
 
@@ -22,7 +24,7 @@ public class AnswerOptionTest
     [Fact]
     public void AnswerOptions_Get_Different_Ids()
     {
-        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest", "Plast"], 0);
+        var question = CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest", "Plast"], 0);
 
         var ids = question.AnswerOptions.Select(o => o.Id).ToList();
 
@@ -35,6 +37,6 @@ public class AnswerOptionTest
     [InlineData("   ")]
     public void Create_AnswerOption_Without_Text_Throws(string text)
     {
-        Assert.Throws<DomainException>(() => new Question("Hvor skal pap hen?", ["Pap", text], 0));
+        Assert.Throws<DomainException>(() => CreateQuestion("Hvor skal pap hen?", ["Pap", text], 0));
     }
 }
