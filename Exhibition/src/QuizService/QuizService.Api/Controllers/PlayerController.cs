@@ -13,6 +13,7 @@ namespace QuizService.Api.Controllers;
 [Tags("Player")]
 public class PlayerController(
     ICreatePlayerHandler create,
+    ICreatePlayerAnswerHandler answer,
     IDeletePlayerHandler delete,
     IPlayerQueries queries) : ControllerBase
 {
@@ -48,6 +49,7 @@ public class PlayerController(
     [EndpointDescription("Creates a new player. QuizId is required")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Guid>> CreatePlayer(PlayerCreateRequest request)
     {
         try
@@ -57,9 +59,42 @@ public class PlayerController(
             // 201 Created med Location-header til GET api/player/{id}
             return CreatedAtRoute("GetPlayerById", new { playerId = id }, id);
         }
+        catch (NotFoundException)
+        {
+            // Quizzen findes ikke
+            return NotFound();
+        }
         catch (DomainException ex)
         {
             // Kun brud på domæneregler (fx manglende QuizId) er klientens fejl
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPost("{playerId:Guid}/answers")]
+    [EndpointSummary("Answer a question")]
+    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct")]
+    [ProducesResponseType<bool>(StatusCodes.Status200OK)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<bool>> AnswerQuestion(Guid playerId, PlayerAnswerCreateRequest request)
+    {
+        try
+        {
+            var isCorrect = await answer.HandleAsync(
+                new PlayerAnswerCreateCommand(playerId, request.QuestionId, request.AnswerOptionId));
+
+            // 200 OK med om svaret var rigtigt, så skærmen kan vise det med det samme
+            return Ok(isCorrect);
+        }
+        catch (NotFoundException)
+        {
+            // Spiller, quiz eller spørgsmål findes ikke
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            // Brud på reglerne, fx allerede besvaret eller quizzen er afsluttet
             return BadRequest(ex.Message);
         }
     }

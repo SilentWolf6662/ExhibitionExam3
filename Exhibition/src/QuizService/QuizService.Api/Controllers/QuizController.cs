@@ -17,8 +17,8 @@ public class QuizController(
     ICreateQuizHandler create,
     IUpdateQuizHandler update,
     IDeleteQuizHandler delete,
-    IAddQuizExhibitionHandler addExhibition,
-    IRemoveQuizExhibitionHandler removeExhibition,
+    ILinkQuizToExhibitionHandler linkToExhibition,
+    IUnlinkQuizFromExhibitionHandler unlinkFromExhibition,
     IQuizQueries queries) : ControllerBase
 {
     [HttpGet]
@@ -141,11 +141,11 @@ public class QuizController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AddExhibition(Guid quizId, Guid exhibitionId)
+    public async Task<IActionResult> LinkQuizToExhibition(Guid quizId, Guid exhibitionId)
     {
         try
         {
-            await addExhibition.HandleAsync(new QuizExhibitionCommand(quizId, exhibitionId));
+            await linkToExhibition.HandleAsync(new LinkQuizToExhibitionCommand(quizId, exhibitionId));
 
             // 204 No Content, koblingen er gemt
             return NoContent();
@@ -169,11 +169,11 @@ public class QuizController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RemoveExhibition(Guid quizId, Guid exhibitionId)
+    public async Task<IActionResult> UnlinkQuizFromExhibition(Guid quizId, Guid exhibitionId)
     {
         try
         {
-            await removeExhibition.HandleAsync(new QuizExhibitionCommand(quizId, exhibitionId));
+            await unlinkFromExhibition.HandleAsync(new UnlinkQuizFromExhibitionCommand(quizId, exhibitionId));
 
             // 204 No Content, koblingen er fjernet
             return NoContent();

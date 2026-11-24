@@ -81,24 +81,24 @@ namespace QuizService.DomainLib.Entities
         public bool CanBePlayed => _questions.Count > 0;
 
         // Kobler quizzen til en udstilling i Core-servicen
-        public void AddExhibition(Guid exhibitionId)
+        public void LinkToExhibition(Guid exhibitionId)
         {
             if (exhibitionId == Guid.Empty)
                 throw new DomainException("Ugyldigt udstillings-id");
 
-            if (ContainsExhibition(exhibitionId))
+            if (IsLinkedTo(exhibitionId))
                 throw new DomainException("Quizzen er allerede koblet til udstillingen");
 
             _quizExhibitions.Add(new QuizExhibition(exhibitionId));
         }
 
         // Fjerner kun koblingen, selve udstillingen findes stadig
-        public void RemoveExhibition(Guid exhibitionId)
+        public void UnlinkFromExhibition(Guid exhibitionId)
         {
             if (_quizExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId) == 0)
                 throw new DomainException("Quizzen er ikke koblet til udstillingen");
         }
 
-        public bool ContainsExhibition(Guid exhibitionId) => _quizExhibitions.Any(e => e.ExhibitionId == exhibitionId);
+        public bool IsLinkedTo(Guid exhibitionId) => _quizExhibitions.Any(e => e.ExhibitionId == exhibitionId);
     }
 }

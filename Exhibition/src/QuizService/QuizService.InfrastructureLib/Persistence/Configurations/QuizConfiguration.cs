@@ -28,6 +28,17 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
             e.HasIndex(x => x.ExhibitionId); // Hurtigt opslag på udstilling
         });
 
+        builder.HasMany(q => q.questions)
+            .WithMany()
+            .UsingEntity("QuizQuestions",
+                r => r.HasOne(typeof(Question)).WithMany().HasForeignKey("QuestionId"),
+                l => l.HasOne(typeof(Quiz)).WithMany().HasForeignKey("QuizId"));
+
+        // EF skal bruge den private liste _questions
+        builder.Navigation(q => q.questions)
+            .HasField("_questions")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         // EF skal bruge den private liste _quizExhibitions, da QuizExhibitions kun kan læses
         builder.Navigation(q => q.QuizExhibitions)
             .HasField("_quizExhibitions")
