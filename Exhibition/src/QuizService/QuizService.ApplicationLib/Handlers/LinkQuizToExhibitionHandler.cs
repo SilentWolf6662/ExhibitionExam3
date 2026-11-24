@@ -5,15 +5,15 @@ using QuizService.FacadeLib.Commands.Interfaces;
 
 namespace QuizService.ApplicationLib.Handlers;
 
-public class RemoveQuizExhibitionHandler(IQuizRepository repository) : IRemoveQuizExhibitionHandler
+public class LinkQuizToExhibitionHandler(IQuizRepository repository) : ILinkQuizToExhibitionHandler
 {
-    public async Task HandleAsync(QuizExhibitionCommand command)
+    public async Task HandleAsync(LinkQuizToExhibitionCommand command)
     {
         var quiz = await repository.GetByIdAsync(command.QuizId)
                    ?? throw new NotFoundException("Quiz findes ikke");
 
-        // Domænet afviser hvis quizzen ikke er koblet til udstillingen
-        quiz.RemoveExhibition(command.ExhibitionId);
+        // Domænet afviser tomt id og dobbelt kobling
+        quiz.LinkToExhibition(command.ExhibitionId);
 
         await repository.UpdateAsync(quiz);
     }
