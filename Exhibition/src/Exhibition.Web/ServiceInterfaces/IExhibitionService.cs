@@ -1,4 +1,4 @@
-﻿using Shared.Exhibition.ContractsLib.Responses;
+﻿using Exhibition.ContractsLib.Responses;
 
 namespace Exhibition.Web.ServiceInterfaces
 {
@@ -8,6 +8,6 @@ namespace Exhibition.Web.ServiceInterfaces
         Task<IReadOnlyList<ExhibitionResponse>> GetAllExhibitionsAsync();
         
         // Hent en Exhibition efter ID
-        Task<IReadOnlyList<ExhibitionResponse>> GetExhibitionByIdAsync(Guid exhibitionId);
+        Task<ExhibitionResponse> GetExhibitionByIdAsync(Guid exhibitionId);
     }
 }

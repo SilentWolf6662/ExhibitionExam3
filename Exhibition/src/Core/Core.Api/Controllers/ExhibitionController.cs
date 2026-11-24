@@ -2,13 +2,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Core.Api.Controllers;
+
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
-using Core.FacadeLib.Queries.DTOs;
 using Core.FacadeLib.Queries.Interfaces;
+using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
-using Shared.Exhibition.ContractsLib.Requests;
-using Shared.Exhibition.ContractsLib.Responses;
 
 [ApiController]
 [Route("api/exhibition")]
@@ -19,24 +19,6 @@ public class ExhibitionController(
     IDeleteExhibitionHandler delete,
     IExhibitionQueries queries) : ControllerBase
 {
-    // GET api/exhibition/{id}
-    [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
-    [EndpointSummary("Get an exhibiton by id")]
-    [EndpointDescription("Returns the title and description of a single exhibition.")]
-    [ProducesResponseType<ExhibitionDto>(StatusCodes.Status200OK, Description = "Returns a exhibition-by-id")]
-    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "No exhibition-by-id was found")]
-    [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "Error while receiving the exhibition-by-id")]
-    public async Task<ActionResult<ExhibitionResponse>> GetByIdAsync(Guid exhibitionId)
-    {
-        var exhibition = await queries.GetByIdAsync(exhibitionId);
-
-        if (exhibition is null)
-            return NotFound();
-
-        // 200 Udstillingens data i body
-        return Ok(exhibition);
-    }
-
     // GET api/exhibition
     [HttpGet]
     [EndpointSummary("Get all exhibitions")]
@@ -50,6 +32,24 @@ public class ExhibitionController(
 
         // 200 Også OK med tom liste, hvis ingen udstillinger findes
         return Ok(list);
+    }
+
+    // GET api/exhibition/{id}
+    [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
+    [EndpointSummary("Get an exhibiton by id")]
+    [EndpointDescription("Returns the title and description of a single exhibition.")]
+    [ProducesResponseType<ExhibitionResponse>(StatusCodes.Status200OK, Description = "Returns a exhibition-by-id")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "No exhibition-by-id was found")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "Error while receiving the exhibition-by-id")]
+    public async Task<ActionResult<ExhibitionResponse>> GetByIdAsync(Guid exhibitionId)
+    {
+        var exhibition = await queries.GetByIdAsync(exhibitionId);
+
+        if (exhibition is null)
+            return NotFound();
+
+        // 200 Udstillingens data i body
+        return Ok(exhibition);
     }
 
     // CREATE

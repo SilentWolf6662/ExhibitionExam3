@@ -1,4 +1,5 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +7,6 @@ using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
 using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
-using Shared.Exhibition.ContractsLib.Requests;
 
 namespace QuizService.Api.Controllers;
 
@@ -21,6 +21,17 @@ public class QuizController(
     IRemoveQuizExhibitionHandler removeExhibition,
     IQuizQueries queries) : ControllerBase
 {
+    [HttpGet]
+    [EndpointSummary("Get all quizzes")]
+    [EndpointDescription("Returns every quiz. The list is empty if no quizzes exist.")]
+    [ProducesResponseType<IReadOnlyList<QuizResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<QuizResponse>>> GetAllAsync()
+    {
+        var list = await queries.GetAllAsync();
+
+        return Ok(list);
+    }
+
     [HttpGet("{quizId:Guid}", Name = "GetQuizById")]
     [EndpointSummary("Get a quiz by id")]
     [EndpointDescription("Returns the id, title and linked exhibition ids of a single quiz.")]
@@ -36,22 +47,12 @@ public class QuizController(
         return Ok(quiz);
     }
 
-    [HttpGet]
-    [EndpointSummary("Get all quizzes")]
-    [EndpointDescription("Returns every quiz. The list is empty if no quizzes exist.")]
-    [ProducesResponseType<IReadOnlyList<QuizDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<QuizDto>>> GetAllAsync()
-    {
-        var list = await queries.GetAllAsync();
-
-        return Ok(list);
-    }
-
     [HttpGet("exhibition/{exhibitionId:Guid}")]
     [EndpointSummary("Get quizzes for an exhibition")]
     [EndpointDescription("Returns every quiz linked to the exhibition. The list is empty if none are linked.")]
-    [ProducesResponseType<IReadOnlyList<QuizDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<QuizDto>>> GetQuizzesByExhibitionIdAsync(Guid exhibitionId)
+    [ProducesResponseType<IReadOnlyList<QuizResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<QuizResponse>>> GetQuizzesByExhibitionIdAsync(Guid exhibitionId)
     {
         var list = await queries.GetQuizzesByExhibitionIdAsync(exhibitionId);
 

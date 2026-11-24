@@ -1,36 +1,56 @@
-﻿@page "/exhibition/{id:guid}"
+﻿@page "/exhibition/{exhibitionId:guid}"
+@using Exhibition.Web.ServiceInterfaces
 @using Radzen.Blazor
+@using Exhibition.ContractsLib.Responses;
+@inject IExhibitionService ExhibitionService
+@inject IQuizService QuizService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Exhibition</PageTitle>
-<header>
-	<h1 style="text-align: center; margin: 50px">*string.exhibition*</h1>
-</header>
-<body>
-	<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
-		<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-			<RadzenButton Text="*string.quiz*"
-						  class="rz-border-radius-2 rz-shadow-3"
-						  ButtonStyle="ButtonStyle.Primary"
-						  Size="ButtonSize.Large"
-						  Click="@(() => NavigationManager.NavigateTo("/quiz"))" />
-		
-			<RadzenButton Text="*string.factpage*"
-						  class="rz-border-radius-2 rz-shadow-3"
-						  ButtonStyle="ButtonStyle.Primary"
-						  Size="ButtonSize.Large"
-						  Click="@(() => NavigationManager.NavigateTo("/fact-page"))" />
+@if (Exhibition == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<header>
+		<h1 style="text-align: center; margin: 50px">@Exhibition.Title</h1>
+		<h3 style="text-align: center; margin: 20px">@Exhibition.Description</h3>
+	</header>
+	<body>
+		<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
+			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+				@foreach(var quiz in ExhibitionQuizzes)
+				{
+					<RadzenButton Text="@quiz.Title"
+								  class="rz-border-radius-2 rz-shadow-3"
+								  ButtonStyle="ButtonStyle.Primary"
+								  Size="ButtonSize.Large"
+								  Click="@(() => NavigationManager.NavigateTo($"/quiz/{quiz.Id}"))" />
+				}
+				<RadzenButton Text="*string.factpage*"
+							  class="rz-border-radius-2 rz-shadow-3"
+							  ButtonStyle="ButtonStyle.Primary"
+							  Size="ButtonSize.Large"
+							  Click="@(() => NavigationManager.NavigateTo("/fact-page"))" />
+			</RadzenStack>
 		</RadzenStack>
-	</RadzenStack>
-</body>
+	</body>
+}
 
 
 @code {
+	[Parameter]
+	public Guid exhibitionId { get; set; }
 
-	// protected override async Task OnInitializedAsync()
-	// {
-		
-	// }
+	public ExhibitionResponse? Exhibition { get; set; } = null;
+	public IReadOnlyList<QuizResponse> ExhibitionQuizzes { get; set; } = new List<QuizResponse>();
+
+	protected override async Task OnInitializedAsync()
+	{
+		Exhibition = await ExhibitionService.GetExhibitionByIdAsync(exhibitionId);
+		ExhibitionQuizzes = await QuizService.GetQuizzesForExhibitionByExIdAsync(exhibitionId);
+	}
 
 	private void OnClick(string answer)
 	{

@@ -13,5 +13,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddRadzenComponents();
 
 builder.Services.AddScoped<IExhibitionService, ExhibitionService>();
+builder.Services.AddScoped<IQuizService, QuizService>();
 
 await builder.Build().RunAsync();

@@ -1,7 +1,7 @@
 ﻿@page "/"
 @using Exhibition.Web.ServiceInterfaces;
 @using Radzen.Blazor
-@using Shared.Exhibition.ContractsLib.Responses;
+@using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService Service
 @inject NavigationManager NavigationManager
 
@@ -10,19 +10,21 @@
 	<h1 style="text-align: center; margin: 50px">Økolariet Udstillinger</h1>
 </header>
 <body>
-	<RadzenStack class="rz-shadow-3" Style="padding: 10px; border-radius: 0.5rem">
+	<RadzenStack Class="rz-shadow-3" Style="padding: 10px; border-radius: 0.5rem")>
 		<RadzenLabel Style="font-weight: bold; font-size: x-large">List af Udstillinger</RadzenLabel>
-		@foreach(var ex in Exhibitions)
-		{
-			<RadzenTableRow Style="font-weight: bold; font-size: large; border-bottom-width: 0.1rem" Click="@(() => ToExhibition(ex.Id))">
-				<RadzenTableCell Style="margin-right: 10px; border-right-width: 0.1rem">
-					@ex.Title
-				</RadzenTableCell>
-				<RadzenTableCell>
-					@ex.Description
-				</RadzenTableCell>
-			</RadzenTableRow>
-		}
+			@foreach(var ex in Exhibitions)
+			{
+				<RadzenLink Path="@($"/exhibition/{ex.Id}")">
+					<RadzenTableRow Style="font-weight: bold; font-size: large; border-bottom-width: 0.1rem">
+						<RadzenTableCell Style="margin-right: 10px; border-right-width: 0.1rem">
+							@ex.Title
+						</RadzenTableCell>
+						<RadzenTableCell>
+							@ex.Description
+						</RadzenTableCell>
+					</RadzenTableRow>
+				</RadzenLink>
+			}
 	</RadzenStack>
 </body>
 
@@ -36,8 +38,8 @@
 		Exhibitions = await Service.GetAllExhibitionsAsync();
 	}
 
-	private void ToExhibition(Guid exhibitionId)
+	private void ToExhibition(Guid exId)
 	{
-		NavigationManager.NavigateTo($"/exhibition/{exhibitionId}");
+		NavigationManager.NavigateTo($"/exhibition/{exId}");
 	}
 }
