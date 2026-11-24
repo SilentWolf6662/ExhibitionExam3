@@ -2,9 +2,9 @@ using QuizService.FacadeLib.Commands.DTOs;
 
 namespace QuizService.FacadeLib.Commands.Interfaces
 {
-    public interface IRemoveQuizExhibitionHandler
+    public interface IUnlinkQuizFromExhibitionHandler
     {
         // Kaster NotFoundException hvis Quiz ikke findes
-        Task HandleAsync(QuizExhibitionCommand command);
+        Task HandleAsync(UnlinkQuizFromExhibitionCommand command);
     }
 }

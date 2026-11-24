@@ -12,7 +12,7 @@ public class PlayerAnswerTest
         var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
         var quiz = Quiz.Create("Sortering");
         quiz.AddQuestion(question);
-        var player = new Player(quiz);
+        var player = new Player(quiz.Id);
         var chosen = question.AnswerOptions[1].Id;
         var before = DateTime.UtcNow;
 
@@ -32,7 +32,7 @@ public class PlayerAnswerTest
         var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
         var quiz = Quiz.Create("Sortering");
         quiz.AddQuestion(question);
-        var player = new Player(quiz);
+        var player = new Player(quiz.Id);
         var answer = player.Answer(quiz, question, question.AnswerOptions[0].Id);
 
         // Admin retter spørgsmålet bagefter, så det gamle svar ikke længere findes
