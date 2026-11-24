@@ -7,8 +7,7 @@ namespace QuizService.ApplicationLib.Handlers;
 
 public class CreatePlayerAnswerHandler(
     IPlayerRepository players,
-    IQuizRepository quizzes,
-    IQuestionRepository questions) : ICreatePlayerAnswerHandler
+    IQuizRepository quizzes) : ICreatePlayerAnswerHandler
 {
     public async Task<bool> HandleAsync(PlayerAnswerCreateCommand command)
     {
@@ -18,11 +17,8 @@ public class CreatePlayerAnswerHandler(
         var quiz = await quizzes.GetByIdAsync(player.QuizId)
                    ?? throw new NotFoundException("Quiz findes ikke");
 
-        var question = await questions.GetByIdAsync(command.QuestionId)
-                       ?? throw new NotFoundException("Spørgsmål findes ikke");
-
-        // Player tjekker selv alle reglerne
-        var answer = player.Answer(quiz, question, command.AnswerOptionId);
+        // Player finder selv spørgsmålet i quizzen og tjekker alle reglerne
+        var answer = player.Answer(quiz, command.QuestionId, command.AnswerOptionId);
 
         await players.UpdateAsync(player);
 

@@ -45,14 +45,14 @@ public class Player
     }
 
     // Quiz og spørgsmål hentes af handleren og gives med, så Player kan tjekke dem
-    public PlayerAnswer Answer(Quiz quiz, Question question, Guid answerOptionId)
+    // Quizzen hentes af handleren, og spørgsmålet findes inde i den
+    public PlayerAnswer Answer(Quiz quiz, Guid questionId, Guid answerOptionId)
     {
         if (quiz.Id != QuizId)
             throw new DomainException("Det er ikke spillerens quiz");
 
-        if (!quiz.ContainsQuestion(question.Id))
-            throw new DomainException("Spørgsmålet hører ikke til quizzen");
-
+        // Kaster hvis spørgsmålet ikke hører til quizzen
+        var question = quiz.GetQuestion(questionId);
         if (IsFinished)
             throw new DomainException("Quizzen er allerede afsluttet");
 

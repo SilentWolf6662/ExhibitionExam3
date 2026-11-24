@@ -31,11 +31,11 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
             e.HasIndex(x => x.ExhibitionId); // Hurtigt opslag på udstilling
         });
 
+        // En quiz ejer sine spørgsmål: slettes quizzen, slettes spørgsmålene også
         builder.HasMany(q => q.questions)
-            .WithMany()
-            .UsingEntity("QuizQuestions",
-                r => r.HasOne(typeof(Question)).WithMany().HasForeignKey("QuestionId"),
-                l => l.HasOne(typeof(Quiz)).WithMany().HasForeignKey("QuizId"));
+            .WithOne()
+            .HasForeignKey(q => q.QuizId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // EF skal bruge den private liste _questions
         builder.Navigation(q => q.questions)

@@ -72,7 +72,9 @@ public class QuizController(
     {
         try
         {
-            var id = await create.HandleAsync(new QuizCreateCommand(request.Title));
+            var id = await create.HandleAsync(new QuizCreateCommand(
+                request.Title,
+                (request.Questions ?? []).Select(q => new NewQuestionDto(q.Context, q.AnswerTexts, q.CorrectAnswerIndex))));
 
             // 201 Created med Location-header til GET api/quiz/{id}
             return CreatedAtRoute("GetQuizById", new { quizId = id }, id);

@@ -38,6 +38,7 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
 
         return Restore(
             id,
+            Guid.Parse(fields[RedisKeys.QuestionFields.QuizId]),
             fields[RedisKeys.QuestionFields.Context],
             Guid.Parse(fields[RedisKeys.QuestionFields.CorrectAnswerId]),
             JsonSerializer.Deserialize<List<RedisKeys.StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? []);
@@ -98,6 +99,7 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
     private static HashEntry[] ToHash(Question question) =>
     [
         new HashEntry(RedisKeys.QuestionFields.Id, question.Id.ToString()),
+        new HashEntry(RedisKeys.QuestionFields.QuizId, question.QuizId.ToString()),
         new HashEntry(RedisKeys.QuestionFields.Context, question.Context),
         new HashEntry(RedisKeys.QuestionFields.CorrectAnswerId, question.CorrectAnswerId.ToString()),
         new HashEntry(RedisKeys.QuestionFields.AnswerOptions, JsonSerializer.Serialize(
@@ -112,12 +114,11 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
     // Genskaber et gemt spørgsmål på samme måde som EF Core gør: via private constructors og private setters.
     // Question.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
     // så CorrectAnswerId ikke længere ville passe
-    private static Question Restore(Guid id, string context, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions)
+    private static Question Restore(Guid id, Guid quizId, string context, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions)
     {
         var question = (Question)Activator.CreateInstance(typeof(Question), nonPublic: true)!;
         SetProperty(question, nameof(Question.Id), id);
-        SetProperty(question, nameof(Question.Context), context);
-        SetProperty(question, nameof(Question.CorrectAnswerId), correctAnswerId);
+        SetProperty(question, nameof(Question.QuizId), quizId);
 
         var options = (List<AnswerOption>)typeof(Question)
             .GetField("_answerOptions", BindingFlags.NonPublic | BindingFlags.Instance)!

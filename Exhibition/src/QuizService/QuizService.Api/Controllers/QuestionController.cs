@@ -45,25 +45,29 @@ public class QuestionController(
     }
 
 
-    [HttpPost]
+    [HttpPost("~/api/quiz/{quizId:Guid}/question")]
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a question")]
     [EndpointDescription("Creates a new question. Context is required, at least 2 answer texts are needed, and correctAnswerIndex (0-based) must point to one of them. Returns the new id and a Location header to the question.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<Guid>> CreateQuestion(QuestionCreateRequest request)
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<Guid>> CreateQuestion(Guid quizId, QuestionCreateRequest request)
     {
         try
         {
-            var id = await create.HandleAsync(new QuestionCreateCommand(request.Context, request.AnswerTexts, request.CorrectAnswerIndex));
+            var id = await create.HandleAsync(
+                new QuestionCreateCommand(quizId, request.Context, request.AnswerTexts, request.CorrectAnswerIndex));
 
-            // 201 Created med Location-header til GET api/quiz/{id}
             return CreatedAtRoute("GetQuestionById", new { questionId = id }, id);
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
         }
         catch (DomainException ex)
         {
-            // Kun brud på domæneregler (fx manglende titel) er klientens fejl
             return BadRequest(ex.Message);
         }
     }
@@ -115,5 +119,6 @@ public class QuestionController(
         {
             return NotFound();
         }
+        catch (DomainException ex) { return BadRequest(ex.Message); }
     }
 }

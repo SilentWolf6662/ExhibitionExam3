@@ -9,13 +9,20 @@ using System.Text;
 
 namespace QuizService.ApplicationLib.Handlers;
 
-public class DeleteQuestionHandler(IQuestionRepository repository) : IDeleteQuestionHandler
+public class DeleteQuestionHandler(IQuestionRepository questions, IQuizRepository quizzes) : IDeleteQuestionHandler
 {
     public async Task HandleAsync(QuestionDeleteCommand command)
     {
-        var question = await repository.GetByIdAsync(command.Id)
-                         ?? throw new NotFoundException("Question findes ikke");
+        // Spørgsmålet hentes kun for at finde dets quiz
+        var question = await questions.GetByIdAsync(command.Id)
+                       ?? throw new NotFoundException("Spørgsmål findes ikke");
 
-        await repository.DeleteAsync(question);
+        var quiz = await quizzes.GetByIdAsync(question.QuizId)
+                   ?? throw new NotFoundException("Quiz findes ikke");
+
+        // Domænet afviser, hvis quizzen så får under 2 spørgsmål
+        quiz.RemoveQuestion(question.Id);
+
+        await quizzes.UpdateAsync(quiz);
     }
 }

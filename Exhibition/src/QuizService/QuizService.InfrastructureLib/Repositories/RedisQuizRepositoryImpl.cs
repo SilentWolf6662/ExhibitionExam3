@@ -25,6 +25,9 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
 
         if (!await transaction.ExecuteAsync())
             throw new InvalidOperationException("Quizzen kunne ikke gemmes i Redis");
+
+        foreach (var question in quiz.questions)
+            await questions.AddAsync(question);
     }
 
     public async Task<Quiz?> GetByIdAsync(Guid id)
@@ -60,19 +63,53 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
             exhibitionIds, quizQuestions);
     }
 
-    public async Task UpdateAsync(Quiz quiz) =>
+    // Quizzen gemmes, og dens spørgsmål synkroniseres: nye oprettes, eksisterende opdateres, fjernede slettes
+    public async Task UpdateAsync(Quiz quiz)
+    {
+        var storedIds = await GetStoredQuestionIdsAsync(quiz.Id);
+
         await _db.HashSetAsync(RedisKeys.Quiz(quiz.Id), ToHash(quiz));
+
+        foreach (var question in quiz.questions)
+        {
+            if (storedIds.Contains(question.Id))
+                await questions.UpdateAsync(question);
+            else
+                await questions.AddAsync(question);
+        }
+
+        var currentIds = quiz.questions.Select(q => q.Id).ToList();
+        foreach (var removedId in storedIds.Except(currentIds))
+        {
+            var removed = await questions.GetByIdAsync(removedId);
+            if (removed is not null)
+                await questions.DeleteAsync(removed);
+        }
+    }
 
     public async Task DeleteAsync(Quiz quiz)
     {
         // Transaktion, så hash og id i set altid fjernes sammen
         var transaction = _db.CreateTransaction();
 
+        // Spørgsmålene hører kun til denne quiz, så de slettes med den
+        foreach (var question in quiz.questions)
+            await questions.DeleteAsync(question);
+
         _ = transaction.KeyDeleteAsync(RedisKeys.Quiz(quiz.Id));
         _ = transaction.SetRemoveAsync(RedisKeys.QuizIds, quiz.Id.ToString());
 
         if (!await transaction.ExecuteAsync())
             throw new InvalidOperationException("Quizzen kunne ikke slettes i Redis");
+    }
+
+    // Id'erne på de spørgsmål der ligger gemt nu (før ændringen)
+    private async Task<List<Guid>> GetStoredQuestionIdsAsync(Guid quizId)
+    {
+        var json = await _db.HashGetAsync(RedisKeys.Quiz(quizId), RedisKeys.QuizFields.QuestionIds);
+        return json.IsNullOrEmpty
+            ? []
+            : JsonSerializer.Deserialize<List<Guid>>(json.ToString()) ?? [];
     }
 
     private static HashEntry[] ToHash(Quiz quiz) =>
@@ -100,8 +137,11 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
             links.Add((QuizExhibition)Activator.CreateInstance(
                 typeof(QuizExhibition), BindingFlags.NonPublic | BindingFlags.Instance, null, [exhibitionId], null)!);
 
-        foreach (var question in questions)
-            quiz.AddQuestion(question);
+        var questionList = (List<Question>)typeof(Quiz)
+            .GetField("_questions", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(quiz)!;
+
+        questionList.AddRange(questions);
 
         return quiz;
     }

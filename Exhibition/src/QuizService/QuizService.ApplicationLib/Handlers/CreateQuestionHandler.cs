@@ -1,18 +1,26 @@
-﻿using QuizService.DomainLib.Entities;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using QuizService.ApplicationLib.Repositories;
+using QuizService.DomainLib.Entities;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Text;
-using QuizService.ApplicationLib.Repositories;
 
 namespace QuizService.ApplicationLib.Handlers;
-public class CreateQuestionHandler(IQuestionRepository repository) : ICreateQuestionHandler
+
+public class CreateQuestionHandler(IQuizRepository quizzes) : ICreateQuestionHandler
 {
     public async Task<Guid> HandleAsync(QuestionCreateCommand command)
     {
-        var question = Question.Create(command.Context,  command.AnswerTexts, command.CorrectAnswerIndex);
-        await repository.AddAsync(question);
+        var quiz = await quizzes.GetByIdAsync(command.QuizId)
+                   ?? throw new NotFoundException("Quiz findes ikke");
+
+        // Quizzen opretter spørgsmålet, så det kun hører til den
+        var question = quiz.AddQuestion(
+            new NewQuestion(command.Context, command.AnswerTexts.ToList(), command.CorrectAnswerIndex));
+
+        await quizzes.UpdateAsync(quiz);
 
         return question.Id;
     }

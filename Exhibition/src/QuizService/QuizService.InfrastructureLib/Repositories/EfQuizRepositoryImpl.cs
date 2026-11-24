@@ -17,10 +17,11 @@ public class EfQuizRepositoryImpl(QuizServiceDbContext db) : IQuizRepository
         await db.SaveChangesAsync();
     }
 
-    // Tracked, så EF selv opdager ændringer når UpdateAsync gemmer
+    // Tracked og med spørgsmål og svarmuligheder, da quizzen ejer dem
     public async Task<Quiz?> GetByIdAsync(Guid id) =>
         await db.Quizzes
             .Include(q => q.questions)
+            .ThenInclude(q => q.AnswerOptions)
             .FirstOrDefaultAsync(q => q.Id == id);
 
     public async Task UpdateAsync(Quiz quiz) =>
