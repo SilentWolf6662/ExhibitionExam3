@@ -1,9 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using QuizService.DomainLib.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.InfrastructureLib.Persistence.Configurations;
 

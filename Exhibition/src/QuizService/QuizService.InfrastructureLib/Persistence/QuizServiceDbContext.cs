@@ -1,8 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore.Internal;
 using QuizService.DomainLib.Entities;
 
 namespace QuizService.InfrastructureLib.Persistence;

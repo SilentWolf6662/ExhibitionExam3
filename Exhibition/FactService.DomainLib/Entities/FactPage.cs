@@ -1,0 +1,119 @@
+﻿using Exhibition.SharedKernelLib.Exceptions;
+
+namespace FactService.DomainLib.Entities;
+
+// En faktaside med faktabokse, koblet til en eller flere udstillinger
+public class FactPage
+{
+    public Guid Id { get; private set; }
+
+    public string Title { get; private set; } = string.Empty;
+
+    private readonly List<FactBox> _factBoxes = new();
+
+    // Koblingerne til faktabokse, bruges af EF Core til tabellen FactBoxes
+    public IReadOnlyList<FactBox> FactBoxes => _factBoxes.AsReadOnly();
+
+    private readonly List<MediaBox> _mediaBoxes = new();
+
+    // Koblingerne til mediebokse, bruges af EF Core til tabellen MediaBoxes
+    public IReadOnlyList<MediaBox> MediaBoxes => _mediaBoxes.AsReadOnly();
+
+    private readonly List<FactPageExhibition> _factPageExhibitions = new();
+
+    // Koblingerne til udstillinger, bruges af EF Core til tabellen FactPageExhibitions
+    public IReadOnlyList<FactPageExhibition> FactPageExhibitions => _factPageExhibitions.AsReadOnly();
+
+    // Id'er til udstillinger i Core-servicen, ikke objekter
+    public IReadOnlyList<Guid> ExhibitionIds =>
+        _factPageExhibitions.Select(e => e.ExhibitionId).ToList();
+
+    private FactPage() { } // Til EF Core
+
+    private FactPage(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("En faktaside skal have en titel");
+
+        Id = Guid.NewGuid();
+        Update(title);
+    }
+
+    public static FactPage Create(string title)
+    {
+        var factPage = new FactPage(title);
+        return factPage;
+    }
+
+    public void Update(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("En faktaside skal have en titel");
+
+        Title = title.Trim();
+    }
+
+    public void Rename(string title)
+    {
+        // Samme regel som ved oprettelse
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("En faktaside skal have en titel");
+
+        Title = title.Trim();
+    }
+
+    public void AddFactBox(FactBox factBox)
+    {
+        if (factBox.Id == Guid.Empty)
+            throw new DomainException("Ugyldigt faktaboks-id");
+
+        // Ny faktaboks kommer altid sidst
+        _factBoxes.Add(factBox);
+    }
+
+    // Fjerner kun faktaboksen fra faktasiden, selve faktaboksen findes stadig
+    public void RemoveFactBox(Guid factBoxId)
+    {
+        if (_factBoxes.RemoveAll(q => q.Id == factBoxId) == 0)
+            throw new DomainException("Faktaboksen findes ikke i denne faktaside");
+    }
+
+    public void AddMediaBox(MediaBox mediaBox)
+    {
+        if (mediaBox.Id == Guid.Empty)
+            throw new DomainException("Ugyldigt medieboks-id");
+
+        // Ny medieboks kommer altid sidst
+        _mediaBoxes.Add(mediaBox);
+    }
+
+    public void RemoveMediaBox(Guid mediaBoxId)
+    {
+        if (_mediaBoxes.RemoveAll(q => q.Id == mediaBoxId) == 0)
+            throw new DomainException("Medieboksen findes ikke i denne faktaside");
+    }
+
+    // En faktaside uden faktabokse kan ikke vises
+    public bool CanBeShown => _factBoxes.Count > 0;
+
+    // Kobler faktasiden til en udstilling i Core-servicen
+    public void AddFactPageToExhibition(Guid exhibitionId)
+    {
+        if (exhibitionId == Guid.Empty)
+            throw new DomainException("Ugyldigt udstillings-id");
+
+        if (ContainsExhibition(exhibitionId))
+            throw new DomainException("Faktasiden er allerede koblet til udstillingen");
+
+        _factPageExhibitions.Add(new FactPageExhibition(exhibitionId));
+    }
+
+    // Fjerner kun koblingen, selve udstillingen findes stadig
+    public void RemoveFactPageFromExhibition(Guid exhibitionId)
+    {
+        if (_factPageExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId) == 0)
+            throw new DomainException("Faktasiden er ikke koblet til udstillingen");
+    }
+    
+    public bool ContainsExhibition(Guid exhibitionId) => _factPageExhibitions.Any(e => e.ExhibitionId == exhibitionId);
+}

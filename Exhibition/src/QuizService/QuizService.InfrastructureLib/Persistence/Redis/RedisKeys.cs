@@ -31,9 +31,9 @@ public static class RedisKeys
     {
         public const string Id = "Id";
         public const string Title = "Title";
-
-        // Udstillings-id'erne gemmes som JSON: ["...", "..."]
         public const string ExhibitionIds = "ExhibitionIds";
+
+        // Udstillings-id'erne gemmes som JSON: ["Id":..., "Title": ..., "ExhibitionIds": ...]
     }
 
     public static class QuestionFields
@@ -41,9 +41,9 @@ public static class RedisKeys
         public const string Id = "Id";
         public const string Context = "Context";
         public const string CorrectAnswerId = "CorrectAnswerId";
-
-        // Svarmulighederne gemmes som JSON: [{ "Id": ..., "Context": ..., "SortOrder": ... }]
         public const string AnswerOptions = "AnswerOptions";
+
+        // Svarmulighederne gemmes som JSON: [{ "Id": ..., "Context": ..., "SortOrder": ..., "AnswerOptions": ... }]
     }
 
     // Svarmulighed som den ligger i JSON-feltet AnswerOptions

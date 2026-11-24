@@ -5,7 +5,6 @@ using CommunityToolkit.Aspire.Hosting.Dapr;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // --- Container registry (used by `aspire do push` in .github/workflows/build-and-push.yml) ---
-
 // Registry endpoint, ghcr.io, adressen af "serveren" som gemmer container images
 var registryEndpoint = builder.AddParameterFromConfiguration("registryEndpoint", "REGISTRY_ENDPOINT"); 
 // Registry repository, silentwolf6662/exhibitionExam3, er image navn/path til vores registry endpoint
@@ -23,7 +22,7 @@ var db = builder.AddRedis("exhibitiondb")
 // --- Core-database: "MySql" (standard) eller "Redis", skiftes i appsettings.json (Database:Provider) ---
 var coreDbProvider = builder.Configuration[key: "Database:Provider"] ?? "MySql";
 
-// --- JWT: samme indstillinger til begge API'er. Core.Api udsteder tokens, begge API'er validerer dem ---
+// --- JWT: samme indstillinger til alle API'er. Core.Api udsteder tokens, begge API'er validerer dem ---
 // Nøglen ligger i appsettings.Development.json (kun til udvikling). I produktion: user-secrets eller miljøvariabel
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key mangler i AppHost-konfigurationen");
@@ -53,6 +52,16 @@ var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
+var factApi = builder.AddProject<Projects.FactService_Api>("factservice-api")
+    .WithReference(db) // Projekt kan refererer til databasen
+    .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
+    .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
+    .WithEnvironment("Jwt__Key", jwtKey) // Validerer JWT'er fra Core.Api
+    .WithEnvironment("Jwt__Issuer", jwtIssuer)
+    .WithEnvironment("Jwt__Audience", jwtAudience)
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "factservice-api" }) // Kan kommunikere med andre microservices via Dapr
+    .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
+
 
 // MySQL startes kun når den bruges (altid, medmindre "Redis" er valgt som Provider i appsettings.json)
 IResourceBuilder<MySqlDatabaseResource> coreDb;
@@ -71,14 +80,20 @@ if (!coreDbProvider.Equals("Redis", StringComparison.OrdinalIgnoreCase))
     quizApi
         .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
         .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
+
+    factApi
+        .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
+        .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
 }
 
 // --- API gateway (YARP) in front of the microservices ---
 var gateway = builder.AddProject<Projects.Exhibition_Yarp>("gateway")
     .WithReference(coreApi) // Projekt kan refererer til coreApi
     .WithReference(quizApi) // Projekt kan refererer til quizApi
+    .WithReference(factApi) // Projekt kan refererer til factApi
     .WaitFor(coreApi) // Venter på at coreApi er klar, før gateway startes
     .WaitFor(quizApi) // Venter på at quizApi er klar, før gateway startes
+    .WaitFor(factApi) // Venter på at factApi er klar, før gateway startes
     .WithExternalHttpEndpoints() // Markere HTTP endpoints som tilgængeligt eksternt, så den kan tilgås udefra
     .WithContainerRegistry(registry); // Tilføjer container registry til gateway, så registry kan hente gateway container image
 
