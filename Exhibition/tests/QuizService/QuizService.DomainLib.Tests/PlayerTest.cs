@@ -1,6 +1,7 @@
 using Exhibition.SharedKernelLib.Exceptions;
 using Exhibition.SharedKernelLib.ValueObjects;
 using QuizService.DomainLib.Entities;
+using static QuizService.DomainLib.Tests.TestData;
 
 namespace QuizService.DomainLib.Tests;
 
@@ -8,16 +9,10 @@ namespace QuizService.DomainLib.Tests;
 public class PlayerTest
 {
     // Quiz med 2 spørgsmål, hvor første svarmulighed altid er den rigtige
-    private static (Quiz Quiz, Question First, Question Second) CreateQuiz()
+    private static (Quiz Quiz, Question First, Question Second) Setup()
     {
-        var first = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var second = new Question("Hvor skal glas hen?", ["Glas", "Plast"], 0);
-
-        var quiz = Quiz.Create("Sortering");
-        quiz.AddQuestion(first);
-        quiz.AddQuestion(second);
-
-        return (quiz, first, second);
+        var quiz = CreateQuiz();
+        return (quiz, quiz.questions[0], quiz.questions[1]);
     }
 
     private static Guid Correct(Question question) => question.AnswerOptions[0].Id;
@@ -27,12 +22,13 @@ public class PlayerTest
     [Fact]
     public void Create_Player()
     {
-        var (quiz, _, _) = CreateQuiz();
+        var (quiz, _, _) = Setup();
 
-        var player = new Player(quiz.Id);
+        var player = new Player(quiz);
 
         Assert.NotEqual(Guid.Empty, player.Id);
         Assert.Equal(quiz.Id, player.QuizId);
+        Assert.Equal(2, player.TotalQuestions);
         Assert.False(player.IsFinished);
         Assert.Empty(player.Answers);
         Assert.Equal(0, player.ScorePercentage);
@@ -42,9 +38,9 @@ public class PlayerTest
     [Fact]
     public void Player_Gets_Number()
     {
-        var (quiz, _, _) = CreateQuiz();
+        var (quiz, _, _) = Setup();
 
-        var player = new Player(quiz.Id);
+        var player = new Player(quiz);
 
         Assert.InRange(player.Number.Value, 1000, 9999);
         Assert.Equal($"Spiller {player.Number.Value}", player.Number.ToString());
@@ -54,31 +50,21 @@ public class PlayerTest
     [Fact]
     public void Player_Number_Is_Based_On_Id()
     {
-        var (quiz, _, _) = CreateQuiz();
+        var (quiz, _, _) = Setup();
 
-        var player = new Player(quiz.Id);
+        var player = new Player(quiz);
 
-        Assert.Equal(player.Number, player.Number);
         Assert.Equal(PlayerNumber.From(player.Id), player.Number);
-    }
-
-    // En quiz uden spørgsmål kan ikke spilles
-    [Fact(Skip = "Player får kun quizId og kan ikke se om quizzen har spørgsmål")]
-    public void Create_Player_On_Quiz_Without_Questions_Throws()
-    {
-        var quiz = Quiz.Create("Tom quiz");
-
-        Assert.Throws<DomainException>(() => new Player(quiz.Id));
     }
 
     // Rigtigt svar tæller med
     [Fact]
     public void Answer_Correct()
     {
-        var (quiz, first, _) = CreateQuiz();
-        var player = new Player(quiz.Id);
+        var (quiz, first, _) = Setup();
+        var player = new Player(quiz);
 
-        var answer = player.Answer(quiz, first, Correct(first));
+        var answer = player.Answer(quiz, first.Id, Correct(first));
 
         Assert.True(answer.IsCorrect);
         Assert.Equal(1, player.CorrectAnswers);
@@ -89,24 +75,24 @@ public class PlayerTest
     [Fact]
     public void Answer_Wrong()
     {
-        var (quiz, first, _) = CreateQuiz();
-        var player = new Player(quiz.Id);
+        var (quiz, first, _) = Setup();
+        var player = new Player(quiz);
 
-        var answer = player.Answer(quiz, first, Wrong(first));
+        var answer = player.Answer(quiz, first.Id, Wrong(first));
 
         Assert.False(answer.IsCorrect);
         Assert.Equal(0, player.CorrectAnswers);
     }
 
     // Spillet slutter efter sidste spørgsmål
-    [Fact(Skip = "Player sætter ikke TotalQuestions endnu, så spillet kan ikke slutte")]
+    [Fact]
     public void Answer_All_Questions_Finishes_Quiz()
     {
-        var (quiz, first, second) = CreateQuiz();
-        var player = new Player(quiz.Id);
+        var (quiz, first, second) = Setup();
+        var player = new Player(quiz);
 
-        player.Answer(quiz, first, Correct(first));
-        player.Answer(quiz, second, Wrong(second));
+        player.Answer(quiz, first.Id, Correct(first));
+        player.Answer(quiz, second.Id, Wrong(second));
 
         Assert.True(player.IsFinished);
         Assert.NotNull(player.FinishedAt);
@@ -118,12 +104,12 @@ public class PlayerTest
     [Fact]
     public void Answer_Same_Question_Twice_Throws()
     {
-        var (quiz, first, _) = CreateQuiz();
-        var player = new Player(quiz.Id);
-        player.Answer(quiz, first, Wrong(first));
+        var (quiz, first, _) = Setup();
+        var player = new Player(quiz);
+        player.Answer(quiz, first.Id, Wrong(first));
 
         // Man kan ikke snyde ved at svare igen
-        Assert.Throws<DomainException>(() => player.Answer(quiz, first, Correct(first)));
+        Assert.Throws<DomainException>(() => player.Answer(quiz, first.Id, Correct(first)));
         Assert.Equal(0, player.CorrectAnswers);
     }
 
@@ -131,50 +117,47 @@ public class PlayerTest
     [Fact]
     public void Answer_Question_Not_In_Quiz_Throws()
     {
-        var (quiz, _, _) = CreateQuiz();
-        var player = new Player(quiz.Id);
-        var otherQuestion = new Question("Hvor skal metal hen?", ["Metal", "Rest"], 0);
+        var (quiz, _, _) = Setup();
+        var player = new Player(quiz);
+        var otherQuestion = CreateQuestion("Hvor skal metal hen?", ["Metal", "Rest"], 0);
 
-        Assert.Throws<DomainException>(() => player.Answer(quiz, otherQuestion, Correct(otherQuestion)));
+        Assert.Throws<DomainException>(() => player.Answer(quiz, otherQuestion.Id, Correct(otherQuestion)));
     }
 
     // Det skal være spillerens egen quiz
     [Fact]
     public void Answer_With_Other_Quiz_Throws()
     {
-        var (quiz, first, _) = CreateQuiz();
-        var player = new Player(quiz.Id);
-        var otherQuiz = Quiz.Create("Anden quiz");
-        otherQuiz.AddQuestion(first);
+        var (quiz, first, _) = Setup();
+        var player = new Player(quiz);
+        var otherQuiz = CreateQuiz("Anden quiz");
 
-        Assert.Throws<DomainException>(() => player.Answer(otherQuiz, first, Correct(first)));
+        Assert.Throws<DomainException>(() => player.Answer(otherQuiz, otherQuiz.questions[0].Id, Correct(first)));
     }
 
     // Svaret skal høre til spørgsmålet
     [Fact]
     public void Answer_With_Option_From_Other_Question_Throws()
     {
-        var (quiz, first, second) = CreateQuiz();
-        var player = new Player(quiz.Id);
+        var (quiz, first, second) = Setup();
+        var player = new Player(quiz);
 
-        Assert.Throws<DomainException>(() => player.Answer(quiz, first, Correct(second)));
+        Assert.Throws<DomainException>(() => player.Answer(quiz, first.Id, Correct(second)));
     }
 
     // Kan ikke svare når spillet er slut
-    [Fact(Skip = "Player sætter ikke TotalQuestions endnu, så spillet kan ikke slutte")]
+    [Fact]
     public void Answer_After_Finished_Throws()
     {
-        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var quiz = Quiz.Create("Sortering");
-        quiz.AddQuestion(question);
-        var player = new Player(quiz.Id);
-        player.Answer(quiz, question, Correct(question));
+        var (quiz, first, second) = Setup();
+        var player = new Player(quiz);
+        player.Answer(quiz, first.Id, Correct(first));
+        player.Answer(quiz, second.Id, Correct(second));
 
         // Admin tilføjer et spørgsmål efter spilleren er færdig
-        var newQuestion = new Question("Hvor skal glas hen?", ["Glas", "Rest"], 0);
-        quiz.AddQuestion(newQuestion);
+        var newQuestion = quiz.AddQuestion(NewQuestionData("Hvor skal metal hen?", "Metal", "Rest"));
 
-        Assert.Throws<DomainException>(() => player.Answer(quiz, newQuestion, Correct(newQuestion)));
-        Assert.Equal(1, player.TotalQuestions); // Spillerens "ud af X" ændrer sig ikke
+        Assert.Throws<DomainException>(() => player.Answer(quiz, newQuestion.Id, Correct(newQuestion)));
+        Assert.Equal(2, player.TotalQuestions); // Spillerens "ud af X" ændrer sig ikke
     }
 }

@@ -4,5 +4,5 @@ using System.Text;
 
 namespace QuizService.FacadeLib.Commands.DTOs
 {
-    public record QuestionCreateCommand(string Context, IEnumerable<string> AnswerTexts, int CorrectAnswerIndex);
+    public record QuestionCreateCommand(Guid QuizId, string Context, IEnumerable<string> AnswerTexts, int CorrectAnswerIndex);
 }

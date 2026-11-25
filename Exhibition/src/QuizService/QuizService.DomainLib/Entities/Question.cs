@@ -6,6 +6,7 @@ namespace QuizService.DomainLib.Entities
     public class Question
     {
         public Guid Id { get; private set; }
+        public Guid QuizId { get; private set; } // Spørgsmålet hører kun til denne quiz
         public string Context { get; private set; } = string.Empty;
         public Guid CorrectAnswerId { get; private set; }
 
@@ -21,17 +22,12 @@ namespace QuizService.DomainLib.Entities
 
         private Question() { } // Til EF Core
 
-        // Spørgsmål oprettes for sig selv, så de kan genbruges i flere quizzer
-        public Question(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
+        // Et spørgsmål med svarmuligheder, ejet af én quiz
+        internal Question(Guid quizId, string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
         {
             Id = Guid.NewGuid();
+            QuizId = quizId;
             Update(context, answerTexts, correctAnswerIndex);
-        }
-
-        public static Question Create(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
-        {
-            var question = new Question(context, answerTexts, correctAnswerIndex);
-            return question;
         }
 
         // Rettelser slår igennem i alle quizzer, der bruger spørgsmålet

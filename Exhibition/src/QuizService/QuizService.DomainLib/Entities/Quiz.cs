@@ -22,6 +22,7 @@ namespace QuizService.DomainLib.Entities
         // Id'er til udstillinger i Core-servicen, ikke objekter
         public IReadOnlyList<Guid> ExhibitionIds =>
             _quizExhibitions.Select(e => e.ExhibitionId).ToList();
+        public const int MinQuestions = 2;
 
         private Quiz() { } // Til EF Core
 
@@ -34,11 +35,45 @@ namespace QuizService.DomainLib.Entities
             Update(title);
         }
 
-        public static Quiz Create(string title)
+
+        // En quiz oprettes altid med mindst 2 spørgsmål
+        public static Quiz Create(string title, IEnumerable<NewQuestion> questions)
         {
+            var list = questions.ToList();
+            if (list.Count < MinQuestions)
+                throw new DomainException($"En quiz skal have mindst {MinQuestions} spørgsmål");
+
             var quiz = new Quiz(title);
+            foreach (var q in list)
+                quiz.AddQuestion(q);
+
             return quiz;
         }
+
+        // Spørgsmålet oprettes af quizzen og kan kun bruges her. Kommer altid sidst
+        public Question AddQuestion(NewQuestion data)
+        {
+            var question = new Question(Id, data.Context, data.AnswerTexts, data.CorrectAnswerIndex);
+            _questions.Add(question);
+            return question;
+        }
+
+        // Spørgsmålet slettes helt, da det kun hører til denne quiz
+        public void RemoveQuestion(Guid questionId)
+        {
+            if (!ContainsQuestion(questionId))
+                throw new DomainException("Spørgsmålet findes ikke i denne quiz");
+
+            if (_questions.Count <= MinQuestions)
+                throw new DomainException($"En quiz skal have mindst {MinQuestions} spørgsmål");
+
+            _questions.RemoveAll(q => q.Id == questionId);
+        }
+
+        // Bruges af Player og handlers til at finde et spørgsmål i quizzen
+        public Question GetQuestion(Guid questionId) =>
+            _questions.FirstOrDefault(q => q.Id == questionId)
+            ?? throw new DomainException("Spørgsmålet hører ikke til quizzen");
 
         public void Update(string title)
         {
@@ -56,24 +91,9 @@ namespace QuizService.DomainLib.Entities
             Title = title.Trim();
         }
 
-        public void AddQuestion(Question question)
-        {
-            if (question.Id == Guid.Empty)
-                throw new DomainException("Ugyldigt spørgsmåls-id");
+        
 
-            if (ContainsQuestion(question.Id))
-                throw new DomainException("Spørgsmålet er allerede i quizzen");
-
-            // Nyt spørgsmål kommer altid sidst
-            _questions.Add(question);
-        }
-
-        // Fjerner kun spørgsmålet fra quizzen, selve spørgsmålet findes stadig
-        public void RemoveQuestion(Guid questionId)
-        {
-            if (_questions.RemoveAll(q => q.Id == questionId) == 0)
-                throw new DomainException("Spørgsmålet findes ikke i denne quiz");
-        }
+       
 
         public bool ContainsQuestion(Guid questionId) => _questions.Any(q => q.Id == questionId);
 

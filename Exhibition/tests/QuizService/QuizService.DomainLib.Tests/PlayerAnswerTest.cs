@@ -1,4 +1,5 @@
 using QuizService.DomainLib.Entities;
+using static QuizService.DomainLib.Tests.TestData;
 
 namespace QuizService.DomainLib.Tests;
 
@@ -9,14 +10,13 @@ public class PlayerAnswerTest
     [Fact]
     public void Create_PlayerAnswer()
     {
-        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var quiz = Quiz.Create("Sortering");
-        quiz.AddQuestion(question);
-        var player = new Player(quiz.Id);
+        var quiz = CreateQuiz();
+        var question = quiz.questions[0];
+        var player = new Player(quiz);
         var chosen = question.AnswerOptions[1].Id;
         var before = DateTime.UtcNow;
 
-        var answer = player.Answer(quiz, question, chosen);
+        var answer = player.Answer(quiz, question.Id, chosen);
 
         Assert.Equal(question.Id, answer.QuestionId);
         Assert.Equal(chosen, answer.AnswerOptionId);
@@ -29,16 +29,15 @@ public class PlayerAnswerTest
     [Fact]
     public void PlayerAnswer_Keeps_Result_When_Question_Is_Changed()
     {
-        var question = new Question("Hvor skal pap hen?", ["Pap", "Rest"], 0);
-        var quiz = Quiz.Create("Sortering");
-        quiz.AddQuestion(question);
-        var player = new Player(quiz.Id);
-        var answer = player.Answer(quiz, question, question.AnswerOptions[0].Id);
+        var quiz = CreateQuiz();
+        var question = quiz.questions[0];
+        var player = new Player(quiz);
+        var answer = player.Answer(quiz, question.Id, question.AnswerOptions[0].Id);
 
         // Admin retter spørgsmålet bagefter, så det gamle svar ikke længere findes
         question.Update("Hvor skal pap hen?", ["Rest", "Pap"], 1);
 
-        Assert.True(answer.IsCorrect); // Svaret blev bedømt da det blev givet
+        Assert.True(answer.IsCorrect);
         Assert.Equal(1, player.CorrectAnswers);
     }
 }

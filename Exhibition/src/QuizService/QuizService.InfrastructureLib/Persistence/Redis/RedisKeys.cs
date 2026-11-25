@@ -40,6 +40,7 @@ public static class RedisKeys
     public static class QuestionFields
     {
         public const string Id = "Id";
+        public const string QuizId = "QuizId";
         public const string Context = "Context";
         public const string CorrectAnswerId = "CorrectAnswerId";
         public const string AnswerOptions = "AnswerOptions";
