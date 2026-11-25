@@ -33,6 +33,7 @@ public class RedisFactPageQueryHandlerImpl(IConnectionMultiplexer redis) : IFact
             .Select(ToDto)
             .ToList();
 
+    // --- Helpers ---
     private async Task<HashEntry[][]> GetAllHashesAsync()
     {
         var ids = await _db.SetMembersAsync(RedisKeys.FactPageIds);

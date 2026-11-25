@@ -1,9 +1,6 @@
-﻿using QuizService.FacadeLib.Queries.DTOs;
+﻿using Microsoft.EntityFrameworkCore;
+using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
 using QuizService.InfrastructureLib.Persistence;
 
 namespace QuizService.InfrastructureLib.QueryHandlers;

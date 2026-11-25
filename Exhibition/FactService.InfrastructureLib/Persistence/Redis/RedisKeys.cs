@@ -27,9 +27,9 @@ public class RedisKeys
     {
         public const string Id = "Id";
         public const string Title = "Title";
-        public const string ExhibitionIds = "ExhibitionIds";
 
-        // Udstillings-id'erne gemmes som JSON: ["Id": ..., "Title": ..., "ExhibitionIds": ...]
+        // Udstillings-id'erne gemmes som JSON: [[...], [...]]
+        public const string ExhibitionIds = "ExhibitionIds";
     }
 
     public static class FactBoxFields
@@ -37,8 +37,6 @@ public class RedisKeys
         public const string Id = "Id";
         public const string Title = "Title";
         public const string Content = "Content";
-
-        // Faktabokse gemmes som JSON: [{ "Id": ..., "Context": ..., "SortOrder": ... }]
     }
 
     public static class MediaBoxFields
@@ -46,7 +44,5 @@ public class RedisKeys
         public const string Id = "Id";
         public const string Context = "Context";
         public const string MediaUrl = "MediaUrl";
-
-        // Mediebokse gemmes som JSON: [{ "Id": ..., "Context": ..., "MediaUrl": ... }]
     }
 }
