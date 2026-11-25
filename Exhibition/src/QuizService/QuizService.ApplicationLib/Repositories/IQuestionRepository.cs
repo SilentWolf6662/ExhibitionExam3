@@ -6,13 +6,13 @@ using System.Text;
 namespace QuizService.ApplicationLib.Repositories;
 
 /// <summary>
-/// Gemmer Quizzer. Implementeres i Infrastructure (Redis eller EF Core/MySQL)
+/// Gemmer spørgsmål. Implementeres i Infrastructure (Redis eller EF Core/MySQL)
 /// </summary>
 public interface IQuestionRepository
 {
     Task AddAsync(Question question);
 
-    // Returnerer null hvis question ikke findes
+    // Returnerer null hvis spørgsmålet ikke findes
     Task<Question?> GetByIdAsync(Guid id);
 
     // Finder spørgsmålet som svarmuligheden hører til. Null hvis svarmuligheden ikke findes

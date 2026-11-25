@@ -26,7 +26,7 @@ namespace QuizService.DomainLib.Entities
         private void SetContext(string context)
         {
             if (string.IsNullOrWhiteSpace(context))
-                throw new DomainException("En svarmulighed skal have en indhold");
+                throw new DomainException("En svarmulighed skal have et indhold");
 
             Context = context.Trim();
         }

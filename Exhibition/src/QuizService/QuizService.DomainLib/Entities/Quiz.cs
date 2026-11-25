@@ -11,7 +11,7 @@ namespace QuizService.DomainLib.Entities
 
         private readonly List<Question> _questions = new();
 
-        // Koblingerne til spørgsmål, bruges af EF Core til tabellen QuizQuestions
+        // Quizzens spørgsmål. Quizzen ejer dem, og de ligger i tabellen Questions med QuizId
         public IReadOnlyList<Question> questions => _questions.AsReadOnly();
 
         private readonly List<QuizExhibition> _quizExhibitions = new();

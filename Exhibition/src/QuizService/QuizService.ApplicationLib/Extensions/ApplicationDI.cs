@@ -10,7 +10,7 @@ namespace QuizService.ApplicationLib.Extensions;
 public static class ApplicationDI
 {
     /// <summary>
-    /// Tilføjer alle command handlers fra Core.ApplicationLib
+    /// Tilføjer alle command handlers fra QuizService.ApplicationLib
     /// </summary>
     /// <param name="services"></param>
     /// <returns></returns>

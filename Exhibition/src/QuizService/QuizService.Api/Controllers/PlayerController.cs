@@ -46,7 +46,7 @@ public class PlayerController(
 
     [HttpPost]
     [EndpointSummary("Create a player")]
-    [EndpointDescription("Creates a new player. QuizId is required")]
+    [EndpointDescription("Creates a new player. QuizId is required.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -66,14 +66,14 @@ public class PlayerController(
         }
         catch (DomainException ex)
         {
-            // Kun brud på domæneregler (fx manglende QuizId) er klientens fejl
+            // Kun brud på domæneregler (fx en quiz uden spørgsmål) er klientens fejl
             return BadRequest(ex.Message);
         }
     }
 
     [HttpPost("{playerId:Guid}/answers")]
     [EndpointSummary("Answer a question")]
-    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct")]
+    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct.")]
     [ProducesResponseType<bool>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -89,12 +89,12 @@ public class PlayerController(
         }
         catch (NotFoundException)
         {
-            // Spiller, quiz eller spørgsmål findes ikke
+            // Spilleren eller quizzen findes ikke
             return NotFound();
         }
         catch (DomainException ex)
         {
-            // Brud på reglerne, fx allerede besvaret eller quizzen er afsluttet
+            // Brud på reglerne, fx allerede besvaret eller quizzen er afsluttet, eller spørgsmålet hører ikke til quizzen
             return BadRequest(ex.Message);
         }
     }
@@ -110,7 +110,7 @@ public class PlayerController(
         {
             await delete.HandleAsync(new PlayerDeleteCommand(playerId));
 
-            // 204 No Content, player er slettet
+            // 204 No Content, spilleren er slettet
             return NoContent();
         }
         catch (NotFoundException)

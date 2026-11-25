@@ -15,10 +15,10 @@ public class DeleteQuestionHandler(IQuestionRepository questions, IQuizRepositor
     {
         // Spørgsmålet hentes kun for at finde dets quiz
         var question = await questions.GetByIdAsync(command.Id)
-                       ?? throw new NotFoundException("Spørgsmål findes ikke");
+                       ?? throw new NotFoundException("Spørgsmålet findes ikke");
 
         var quiz = await quizzes.GetByIdAsync(question.QuizId)
-                   ?? throw new NotFoundException("Quiz findes ikke");
+                   ?? throw new NotFoundException("Quizzen findes ikke");
 
         // Domænet afviser, hvis quizzen så får under 2 spørgsmål
         quiz.RemoveQuestion(question.Id);

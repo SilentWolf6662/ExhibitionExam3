@@ -12,10 +12,10 @@ public class CreatePlayerAnswerHandler(
     public async Task<bool> HandleAsync(PlayerAnswerCreateCommand command)
     {
         var player = await players.GetByIdAsync(command.PlayerId)
-                     ?? throw new NotFoundException("Spiller findes ikke");
+                     ?? throw new NotFoundException("Spilleren findes ikke");
 
         var quiz = await quizzes.GetByIdAsync(player.QuizId)
-                   ?? throw new NotFoundException("Quiz findes ikke");
+                   ?? throw new NotFoundException("Quizzen findes ikke");
 
         // Player finder selv spørgsmålet i quizzen og tjekker alle reglerne
         var answer = player.Answer(quiz, command.QuestionId, command.AnswerOptionId);

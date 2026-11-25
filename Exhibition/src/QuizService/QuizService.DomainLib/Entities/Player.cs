@@ -44,7 +44,6 @@ public class Player
         StartedAt = DateTime.UtcNow;
     }
 
-    // Quiz og spørgsmål hentes af handleren og gives med, så Player kan tjekke dem
     // Quizzen hentes af handleren, og spørgsmålet findes inde i den
     public PlayerAnswer Answer(Quiz quiz, Guid questionId, Guid answerOptionId)
     {

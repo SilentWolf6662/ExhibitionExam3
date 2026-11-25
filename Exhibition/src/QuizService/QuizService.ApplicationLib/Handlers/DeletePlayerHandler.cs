@@ -13,7 +13,7 @@ public class DeletePlayerHandler(IPlayerRepository repository) : IDeletePlayerHa
     public async Task HandleAsync(PlayerDeleteCommand command)
     {
         var player = await repository.GetByIdAsync(command.Id)
-                       ?? throw new NotFoundException("Spiller findes ikke");
+                       ?? throw new NotFoundException("Spilleren findes ikke");
 
         await repository.DeleteAsync(player);
     }

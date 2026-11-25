@@ -2,11 +2,13 @@
 
 /// <summary>
 /// Fælles nøgle-format for Redis, så repository (skriv) og query handler (læs) bruger samme struktur.
-/// En Quiz gemmes som et hash: "Quiz:{id}" med felterne Id, Title og ExhibitionIds.
+/// En Quiz gemmes som et hash: "Quiz:{id}" med felterne Id, Title, ExhibitionIds og QuestionIds.
 /// Alle Quiz-id'er ligger i et set: "Quizzes".
-/// Et spørgsmål gemmes som et hash: "Question:{id}" med felterne Id, Context, CorrectAnswerId og AnswerOptions.
+/// Et spørgsmål gemmes som et hash: "Question:{id}" med felterne Id, QuizId, Context, CorrectAnswerId og AnswerOptions.
 /// Alle spørgsmåls-id'er ligger i et set: "Questions".
 /// Svarmuligheder gemmes inde i spørgsmålet. Hashen "AnswerOptionQuestion" slår op fra svarmulighed-id til spørgsmåls-id.
+/// En spiller gemmes som et hash: "Player:{id}". Svarene ligger som JSON i feltet Answers.
+/// Alle spiller-id'er ligger i et set: "Players".
 /// </summary>
 public static class RedisKeys
 {
@@ -35,6 +37,7 @@ public static class RedisKeys
         // Udstillings-id'erne gemmes som JSON: ["...", "..."]
         public const string ExhibitionIds = "ExhibitionIds";
 
+        // Spørgsmåls-id'erne gemmes som JSON: ["...", "..."]
         public const string QuestionIds = "QuestionIds";
     }
 
@@ -49,7 +52,6 @@ public static class RedisKeys
         public const string AnswerOptions = "AnswerOptions";
     }
 
-    
     // Svarmulighed som den ligger i JSON-feltet AnswerOptions
     public record StoredAnswerOption(Guid Id, string Context, int SortOrder);
 
@@ -70,6 +72,8 @@ public static class RedisKeys
         public const string FinishedAt = "FinishedAt";
         public const string TotalQuestions = "TotalQuestions";
         public const string CorrectAnswers = "CorrectAnswers";
+
+        // Svarene gemmes som JSON, se StoredPlayerAnswer
         public const string Answers = "Answers";
     }
 }

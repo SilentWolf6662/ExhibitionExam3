@@ -13,7 +13,7 @@ public class CreatePlayerHandler(IPlayerRepository repository, IQuizRepository q
     public async Task<Guid> HandleAsync(PlayerCreateCommand command)
     {
         var quiz = await quizzes.GetByIdAsync(command.QuizId)
-                   ?? throw new NotFoundException("Quiz findes ikke");
+                   ?? throw new NotFoundException("Quizzen findes ikke");
         var player = Player.Create(quiz);
         await repository.AddAsync(player);
 

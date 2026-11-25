@@ -67,7 +67,6 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
             player.Answers.Select(a => new RedisKeys.StoredPlayerAnswer(a.QuestionId, a.AnswerOptionId, a.IsCorrect, a.AnsweredAt))))
     ];
 
-    // Genskaber et gemt Spiller på samme måde som EF Core gør: via private constructors og private setters.
     // Genskaber en gemt spiller på samme måde som EF Core gør: via private constructors og private setters
     private static Player Restore(Guid id, Dictionary<string, string> fields)
     {

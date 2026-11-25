@@ -18,8 +18,8 @@ public class AnswerOptionController(
     IAnswerOptionQueries queries) : ControllerBase
 {
     [HttpGet("{answerOptionId:Guid}", Name = "GetAnswerOptionById")]
-    [EndpointSummary("Get a answeroption by id")]
-    [EndpointDescription("Returns the answeroption context and the id.")]
+    [EndpointSummary("Get an answer option by id")]
+    [EndpointDescription("Returns the answer option text and id.")]
     [ProducesResponseType<AnswerOptionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AnswerOptionDto>> GetAnswerOptionByIdAsync(Guid answerOptionId)
@@ -33,8 +33,8 @@ public class AnswerOptionController(
     }
 
     [HttpGet]
-    [EndpointSummary("Get all answeroptions")]
-    [EndpointDescription("Returns every answeroption. The list is empty if no answeroptions exist.")]
+    [EndpointSummary("Get all answer options")]
+    [EndpointDescription("Returns every answer option. The list is empty if none exist.")]
     [ProducesResponseType<IReadOnlyList<AnswerOptionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<AnswerOptionDto>>> GetAllAsync()
     {
@@ -46,8 +46,8 @@ public class AnswerOptionController(
     [HttpPost]
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [EndpointSummary("Create an answeroption")]
-    [EndpointDescription("Adds a new answeroption to a question. QuestionId and context are required. Returns the new id to the answeroption.")]
+    [EndpointSummary("Create an answer option")]
+    [EndpointDescription("Adds a new answer option to a question. QuestionId and context are required. Returns the new id and a Location header to the answer option.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -75,8 +75,8 @@ public class AnswerOptionController(
     [HttpPut("{answerOptionId:Guid}")]
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [EndpointSummary("Update a AnswerOption")]
-    [EndpointDescription("Replaces the text of an existing AnswerOption. The same rules as create apply. The change shows up in every Questions that uses the AnswerOption.")]
+    [EndpointSummary("Update an answer option")]
+    [EndpointDescription("Replaces the text of an existing AnswerOption. The same rules as create apply.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -102,8 +102,8 @@ public class AnswerOptionController(
     [HttpDelete("{answerOptionId:Guid}")]
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [EndpointSummary("Delete a AnswerOption")]
-    [EndpointDescription("Deletes a AnswerOption by id. The correct answer cannot be deleted, and a question must keep at least 2 answeroptions.")]
+    [EndpointSummary("Delete an answer option")]
+    [EndpointDescription("Deletes an answer option by id. The correct answer cannot be deleted, and a question must keep at least 2 answer options.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -113,7 +113,7 @@ public class AnswerOptionController(
         {
             await delete.HandleAsync(new AnswerOptionDeleteCommand(answerOptionId));
 
-            // 204 No Content, svarmulighed er slettet
+            // 204 No Content, svarmuligheden er slettet
             return NoContent();
         }
         catch (NotFoundException)

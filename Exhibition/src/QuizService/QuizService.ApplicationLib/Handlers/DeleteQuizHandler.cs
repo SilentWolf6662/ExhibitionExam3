@@ -14,7 +14,7 @@ namespace QuizService.ApplicationLib.Handlers
         public async Task HandleAsync(QuizDeleteCommand command)
         {
             var quiz = await repository.GetByIdAsync(command.Id)
-                             ?? throw new NotFoundException("Quiz findes ikke");
+                             ?? throw new NotFoundException("Quizzen findes ikke");
 
             await repository.DeleteAsync(quiz);
         }

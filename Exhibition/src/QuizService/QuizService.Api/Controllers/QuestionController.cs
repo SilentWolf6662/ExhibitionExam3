@@ -48,8 +48,8 @@ public class QuestionController(
     [HttpPost("~/api/quiz/{quizId:Guid}/question")]
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [EndpointSummary("Create a question")]
-    [EndpointDescription("Creates a new question. Context is required, at least 2 answer texts are needed, and correctAnswerIndex (0-based) must point to one of them. Returns the new id and a Location header to the question.")]
+    [EndpointSummary("Add a question to a quiz")]
+    [EndpointDescription("Adds a new question to the quiz. Context is required, at least 2 answer texts are needed, and correctAnswerIndex (0-based) must point to one of them. Returns the new id and a Location header to the question.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -76,7 +76,7 @@ public class QuestionController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a question")]
-    [EndpointDescription("Replaces the text, answer options and correct answer of an existing question. The same rules as create apply. The change shows up in every quiz that uses the question.")]
+    [EndpointDescription("Replaces the text, answer options and correct answer of an existing question. The same rules as create apply.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -103,8 +103,9 @@ public class QuestionController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a question")]
-    [EndpointDescription("Deletes a question by id.")]
+    [EndpointDescription("Deletes a question by id. Fails with 400 if the quiz would have fewer than 2 questions.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteQuestion(Guid questionId)
     {
@@ -112,7 +113,7 @@ public class QuestionController(
         {
             await delete.HandleAsync(new QuestionDeleteCommand(questionId));
 
-            // 204 No Content, quiz er slettet
+            // 204 No Content, spørgsmålet er slettet
             return NoContent();
         }
         catch (NotFoundException)
