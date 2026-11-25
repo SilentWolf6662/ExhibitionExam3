@@ -6,10 +6,10 @@ using Microsoft.EntityFrameworkCore;
 namespace FactService.InfrastructureLib.QueryHandlers;
 
 /// <summary>
-/// EF Core-implementering af IQuizQueries (MySQL).
+/// EF Core-implementering af IFactPageQueries (MySQL).
 /// Læser kun, så AsNoTracking og projektion direkte til DTO (henter kun de kolonner der skal bruges).
 /// </summary>
-public class EfFactPactQueryHandlerImpl (FactServiceDbContext db) : IFactPageQueries
+public class EfFactPageQueryHandlerImpl(FactServiceDbContext db) : IFactPageQueries
 {
     public async Task<IReadOnlyList<FactPageDto>> GetAllAsync() =>
         await db.FactPages
