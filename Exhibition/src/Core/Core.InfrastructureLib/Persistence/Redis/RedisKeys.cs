@@ -30,4 +30,18 @@ public static class RedisKeys
         public const string Username = "Username";
         public const string PasswordHash = "PasswordHash";
     }
+    // En highscore gemmes som et hash: "highscore:{id}" (id = PlayerId).
+    // Hver quiz har et set med id'erne på sine highscores: "highscores:quiz:{quizId}" (bruges til top-listen og nulstilling)
+    public static string Highscore(Guid id) => $"highscore:{id}";
+
+    public static string HighscoresForQuiz(Guid quizId) => $"highscores:quiz:{quizId}";
+
+    public static class HighscoreFields
+    {
+        public const string Id = "Id";
+        public const string QuizId = "QuizId";
+        public const string CorrectAnswers = "CorrectAnswers";
+        public const string TotalQuestions = "TotalQuestions";
+        public const string AchievedAt = "AchievedAt";
+    }
 }

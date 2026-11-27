@@ -61,6 +61,8 @@ public static class InfrastructureDI
         builder.Services.AddScoped<IExhibitionQueries, RedisExhibitionQueryHandlerImpl>();
         builder.Services.AddScoped<IExhibitionRepository, RedisExhibitionRepositoryImpl>();
         builder.Services.AddScoped<IAdministratorRepository, RedisAdministratorRepositoryImpl>();
+        builder.Services.AddScoped<IHighscoreQueries, RedisHighscoreQueryHandlerImpl>();
+        builder.Services.AddScoped<IHighscoreRepository, RedisHighscoreRepositoryImpl>();
     }
 
     private static void AddMySqlPersistence(this IHostApplicationBuilder builder)
@@ -74,5 +76,7 @@ public static class InfrastructureDI
         builder.Services.AddScoped<IExhibitionQueries, EfExhibitionQueryHandlerImpl>();
         builder.Services.AddScoped<IExhibitionRepository, EfExhibitionRepositoryImpl>();
         builder.Services.AddScoped<IAdministratorRepository, EfAdministratorRepositoryImpl>();
+        builder.Services.AddScoped<IHighscoreQueries, EfHighscoreQueryHandlerImpl>();
+        builder.Services.AddScoped<IHighscoreRepository, EfHighscoreRepositoryImpl>();
     }
 }

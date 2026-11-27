@@ -23,6 +23,9 @@ public static class ApplicationDI
         services.AddScoped<ICreateAdministratorHandler, CreateAdministratorHandler>();
         services.AddScoped<ILoginAdministratorHandler, LoginAdministratorHandler>();
 
+        services.AddScoped<IRegisterHighscoresHandler, RegisterHighscoreHandler>();
+        services.AddScoped<IResetHighscoresHandler, ResetHighscoresHandler>();
+
         return services;
     }
 }

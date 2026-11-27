@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddDapr();
 builder.Services.AddCoreApplication();
 builder.AddCoreInfrastructure();
 
@@ -42,12 +42,16 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Dapr sender events pakket ind i "CloudEvents". Den her pakker dem ud, så controlleren får selve eventet
+app.UseCloudEvents();
 
 app.UseAuthentication();
 
 app.UseAuthorization();
 
 app.MapControllers();
+// Fortæller Dapr hvilke topics Core lytter på (læses fra [Topic]-attributterne)
+app.MapSubscribeHandler();
 
 app.UseCors("AllowBlazorOrigin");
 
