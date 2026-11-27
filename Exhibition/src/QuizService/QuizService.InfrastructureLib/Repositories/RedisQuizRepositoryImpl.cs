@@ -1,4 +1,5 @@
-﻿using QuizService.ApplicationLib.Repositories;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
@@ -60,21 +61,32 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
         return Restore(
             id,
             fields[RedisKeys.QuizFields.Title],
-            exhibitionIds, quizQuestions);
+            exhibitionIds, quizQuestions,
+            RedisVersion.Read(fields));
     }
 
-    // Quizzen gemmes, og dens spørgsmål synkroniseres: nye oprettes, eksisterende opdateres, fjernede slettes
+    // Quizzen gemmes, og dens spørgsmål synkroniseres: nye oprettes, fjernede slettes.
+    // Eksisterende spørgsmål røres ikke, da Quiz ikke ændrer dem (de rettes via IQuestionRepository).
+    // Ellers kunne en omdøbning af quizzen overskrive en anden admins ændring af et spørgsmål.
+    // Quizzen gemmes kun hvis ingen andre har ændret eller slettet den, siden den blev hentet (se RedisVersion).
+    // Det tjekkes før spørgsmålene røres, så en afvist opdatering ikke efterlader halve ændringer
     public async Task UpdateAsync(Quiz quiz)
     {
+        var key = RedisKeys.Quiz(quiz.Id);
         var storedIds = await GetStoredQuestionIdsAsync(quiz.Id);
 
-        await _db.HashSetAsync(RedisKeys.Quiz(quiz.Id), ToHash(quiz));
+        var transaction = _db.CreateTransaction();
+        RedisVersion.AddConditions(transaction, key, quiz.Version);
+
+        _ = transaction.HashSetAsync(key, ToHash(quiz));
+        _ = transaction.HashSetAsync(key, RedisVersion.Field, quiz.Version + 1);
+
+        if (!await transaction.ExecuteAsync())
+            throw new ConcurrencyException("Quizzen er ændret eller slettet af en anden. Hent den igen og prøv igen");
 
         foreach (var question in quiz.questions)
         {
-            if (storedIds.Contains(question.Id))
-                await questions.UpdateAsync(question);
-            else
+            if (!storedIds.Contains(question.Id))
                 await questions.AddAsync(question);
         }
 
@@ -122,10 +134,11 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
 
     // Genskaber en gemt Quiz på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds, List<Question> questions)
+    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds, List<Question> questions, int version)
     {
         var quiz = (Quiz)Activator.CreateInstance(typeof(Quiz), nonPublic: true)!;
         typeof(Quiz).GetProperty(nameof(Quiz.Id))!.SetValue(quiz, id);
+        typeof(Quiz).GetProperty(nameof(Quiz.Version))!.SetValue(quiz, version);
         quiz.Update(title);
 
         // Koblingerne til udstillinger lægges direkte i den private liste via den internal constructor

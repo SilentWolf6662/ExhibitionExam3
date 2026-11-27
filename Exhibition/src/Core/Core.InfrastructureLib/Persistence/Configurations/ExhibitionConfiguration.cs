@@ -20,6 +20,10 @@ public class ExhibitionConfiguration : IEntityTypeConfiguration<Exhibition>
         builder.Property(e => e.Title).IsRequired();
         builder.Property(e => e.Description).IsRequired();
 
+        // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>.
+        // Rammer den 0 rækker, har en anden gemt imellem, og EF kaster DbUpdateConcurrencyException
+        builder.Property(e => e.Version).IsConcurrencyToken();
+
         // Faktabokse er ikke koblet til udstillingen i domænet endnu, så de gemmes ikke her
         builder.Ignore(e => e.FactBoxes);
     }

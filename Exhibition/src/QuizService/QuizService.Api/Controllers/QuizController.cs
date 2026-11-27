@@ -94,6 +94,7 @@ public class QuizController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateQuiz(Guid quizId, QuizUpdateRequest request)
     {
         try
@@ -106,6 +107,11 @@ public class QuizController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {
@@ -143,6 +149,7 @@ public class QuizController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> LinkQuizToExhibition(Guid quizId, Guid exhibitionId)
     {
         try
@@ -155,6 +162,11 @@ public class QuizController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {
@@ -171,6 +183,7 @@ public class QuizController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UnlinkQuizFromExhibition(Guid quizId, Guid exhibitionId)
     {
         try
@@ -183,6 +196,11 @@ public class QuizController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {

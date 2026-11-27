@@ -1,4 +1,5 @@
-﻿using QuizService.ApplicationLib.Repositories;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
@@ -41,7 +42,8 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
             Guid.Parse(fields[RedisKeys.QuestionFields.QuizId]),
             fields[RedisKeys.QuestionFields.Context],
             Guid.Parse(fields[RedisKeys.QuestionFields.CorrectAnswerId]),
-            JsonSerializer.Deserialize<List<RedisKeys.StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? []);
+            JsonSerializer.Deserialize<List<RedisKeys.StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? [],
+            RedisVersion.Read(fields));
     }
 
     public async Task<Question?> GetByAnswerOptionIdAsync(Guid answerOptionId)
@@ -52,20 +54,24 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
     }
 
     // Hele hashen overskrives, så nye svarmuligheder og nyt rigtigt svar kommer med.
-    // De gamle svarmuligheders opslag fjernes, da Update kan have udskiftet dem
+    // De gamle svarmuligheders opslag fjernes, da Update kan have udskiftet dem.
+    // Gemmes kun hvis ingen andre har ændret eller slettet spørgsmålet, siden det blev hentet (se RedisVersion)
     public async Task UpdateAsync(Question question)
     {
+        var key = RedisKeys.Question(question.Id);
         var oldOptionIds = await GetStoredOptionIdsAsync(question.Id);
 
         var transaction = _db.CreateTransaction();
+        RedisVersion.AddConditions(transaction, key, question.Version);
 
-        _ = transaction.HashSetAsync(RedisKeys.Question(question.Id), ToHash(question));
+        _ = transaction.HashSetAsync(key, ToHash(question));
+        _ = transaction.HashSetAsync(key, RedisVersion.Field, question.Version + 1);
         if (oldOptionIds.Length > 0)
             _ = transaction.HashDeleteAsync(RedisKeys.AnswerOptionQuestion, oldOptionIds);
         _ = transaction.HashSetAsync(RedisKeys.AnswerOptionQuestion, ToLookup(question));
 
         if (!await transaction.ExecuteAsync())
-            throw new InvalidOperationException("Spørgsmålet kunne ikke opdateres i Redis");
+            throw new ConcurrencyException("Spørgsmålet er ændret eller slettet af en anden. Hent det igen og prøv igen");
     }
 
     public async Task DeleteAsync(Question question)
@@ -114,11 +120,12 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
     // Genskaber et gemt spørgsmål på samme måde som EF Core gør: via private constructors og private setters.
     // Question.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
     // så CorrectAnswerId ikke længere ville passe
-    private static Question Restore(Guid id, Guid quizId, string context, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions)
+    private static Question Restore(Guid id, Guid quizId, string context, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions, int version)
     {
         var question = (Question)Activator.CreateInstance(typeof(Question), nonPublic: true)!;
         SetProperty(question, nameof(Question.Id), id);
         SetProperty(question, nameof(Question.QuizId), quizId);
+        SetProperty(question, nameof(Question.Version), version);
 
         var options = (List<AnswerOption>)typeof(Question)
             .GetField("_answerOptions", BindingFlags.NonPublic | BindingFlags.Instance)!

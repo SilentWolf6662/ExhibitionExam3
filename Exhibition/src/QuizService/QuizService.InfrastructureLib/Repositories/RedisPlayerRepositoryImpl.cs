@@ -1,4 +1,5 @@
-﻿using QuizService.ApplicationLib.Repositories;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
@@ -51,9 +52,21 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
             throw new InvalidOperationException("Spilleren kunne ikke slettes i Redis");
     }
 
-    // Hele hashen overskrives, så nye svar og ændret status kommer med
-    public async Task UpdateAsync(Player player) =>
-        await _db.HashSetAsync(RedisKeys.Player(player.Id), ToHash(player));
+    // Hele hashen overskrives, så nye svar og ændret status kommer med.
+    // Gemmes kun hvis spilleren ikke er gemt imellem (se RedisVersion). Fx hvis en gæst trykker to gange,
+    // så begge svar ellers bliver godkendt og talt med i CorrectAnswers
+    public async Task UpdateAsync(Player player)
+    {
+        var key = RedisKeys.Player(player.Id);
+        var transaction = _db.CreateTransaction();
+        RedisVersion.AddConditions(transaction, key, player.Version);
+
+        _ = transaction.HashSetAsync(key, ToHash(player));
+        _ = transaction.HashSetAsync(key, RedisVersion.Field, player.Version + 1);
+
+        if (!await transaction.ExecuteAsync())
+            throw new ConcurrencyException("Spilleren er ændret eller slettet imens. Hent den igen og prøv igen");
+    }
 
     private static HashEntry[] ToHash(Player player) =>
     [
@@ -73,6 +86,7 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
         var player = (Player)Activator.CreateInstance(typeof(Player), nonPublic: true)!;
         SetProperty(player, nameof(Player.Id), id);
         SetProperty(player, nameof(Player.QuizId), Guid.Parse(fields[RedisKeys.PlayerFields.QuizId]));
+        SetProperty(player, nameof(Player.Version), RedisVersion.Read(fields));
 
         // Ældre spillere i Redis har ikke felterne endnu
         if (fields.TryGetValue(RedisKeys.PlayerFields.TotalQuestions, out var total))

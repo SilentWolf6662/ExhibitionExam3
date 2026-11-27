@@ -85,6 +85,7 @@ public class ExhibitionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateExhibition(Guid exhibitionId, ExhibitionUpdateRequest request)
     {
         try
@@ -97,6 +98,11 @@ public class ExhibitionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {

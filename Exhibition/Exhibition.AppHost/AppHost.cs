@@ -31,6 +31,13 @@ var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "exhibition-core";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "exhibition-apis";
 var jwtExpiresMinutes = builder.Configuration["Jwt:ExpiresMinutes"] ?? "60";
 
+// --- Første administrator: oprettes af coreApi ved opstart (oprettelse af admins kræver ellers login) ---
+// Adgangskoden er en secret parameter: sæt den med
+//   dotnet user-secrets set Parameters:admin-password "<mindst 8 tegn>" --project Exhibition.AppHost
+// Mangler den, spørger Aspire-dashboardet efter den
+var adminUsername = builder.AddParameter("admin-username", "admin");
+var adminPassword = builder.AddParameter("admin-password", secret: true);
+
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithReference(db) // Projekt kan refererer til databasen
@@ -40,6 +47,8 @@ var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithEnvironment("Jwt__Issuer", jwtIssuer)
     .WithEnvironment("Jwt__Audience", jwtAudience)
     .WithEnvironment("Jwt__ExpiresMinutes", jwtExpiresMinutes)
+    .WithEnvironment("Admin__Username", adminUsername) // Første admin, se AdministratorSeed i Core.Api
+    .WithEnvironment("Admin__Password", adminPassword)
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 

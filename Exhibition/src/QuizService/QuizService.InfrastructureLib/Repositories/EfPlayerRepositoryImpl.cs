@@ -1,4 +1,6 @@
-﻿using QuizService.ApplicationLib.Repositories;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using System;
 using System.Collections.Generic;
@@ -23,8 +25,20 @@ public class EfPlayerRepositoryImpl(QuizServiceDbContext db) : IPlayerRepository
     public async Task<Player?> GetByIdAsync(Guid id) =>
         await db.Players.FindAsync(id);
 
-    public async Task UpdateAsync(Player player) =>
-        await db.SaveChangesAsync();
+    // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se PlayerConfiguration)
+    public async Task UpdateAsync(Player player)
+    {
+        db.Entry(player).Property(e => e.Version).CurrentValue++;
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyException("Spilleren er ændret eller slettet imens. Hent den igen og prøv igen");
+        }
+    }
 
     public async Task DeleteAsync(Player player)
     {

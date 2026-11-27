@@ -21,6 +21,9 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
 
         builder.Property(q => q.Title).IsRequired();
 
+        // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
+        builder.Property(q => q.Version).IsConcurrencyToken();
+
         // Koblingen til udstillinger ejes af quizzen og ligger i tabellen QuizExhibitions.
         // ExhibitionId peger på Core-servicen, så der er ingen fremmednøgle på den
         builder.OwnsMany(q => q.QuizExhibitions, e =>

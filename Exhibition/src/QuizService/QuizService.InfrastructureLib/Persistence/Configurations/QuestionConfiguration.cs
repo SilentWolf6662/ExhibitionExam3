@@ -18,6 +18,9 @@ public class QuestionConfiguration : IEntityTypeConfiguration<Question>
 
         builder.Property(q => q.Context).IsRequired();
 
+        // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
+        builder.Property(q => q.Version).IsConcurrencyToken();
+
         // Et spørgsmål ejer sine svarmuligheder: slettes spørgsmålet, slettes de også
         builder.HasMany(q => q.AnswerOptions)
             .WithOne()

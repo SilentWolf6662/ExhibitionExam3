@@ -1,5 +1,6 @@
 using Core.ApplicationLib.Repositories;
 using Core.InfrastructureLib.Persistence.Redis;
+using Exhibition.SharedKernelLib.Exceptions;
 using StackExchange.Redis;
 
 namespace Core.InfrastructureLib.Repositories;
@@ -37,11 +38,23 @@ public class RedisExhibitionRepositoryImpl(IConnectionMultiplexer redis) : IExhi
         return Restore(
             id,
             fields[RedisKeys.ExhibitionFields.Title],
-            fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Description));
+            fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Description),
+            RedisVersion.Read(fields));
     }
 
-    public async Task UpdateAsync(Exhibition exhibition) =>
-        await _db.HashSetAsync(RedisKeys.Exhibition(exhibition.Id), ToHash(exhibition));
+    // Gemmes kun hvis ingen andre har ændret eller slettet udstillingen, siden den blev hentet (se RedisVersion)
+    public async Task UpdateAsync(Exhibition exhibition)
+    {
+        var key = RedisKeys.Exhibition(exhibition.Id);
+        var transaction = _db.CreateTransaction();
+        RedisVersion.AddConditions(transaction, key, exhibition.Version);
+
+        _ = transaction.HashSetAsync(key, ToHash(exhibition));
+        _ = transaction.HashSetAsync(key, RedisVersion.Field, exhibition.Version + 1);
+
+        if (!await transaction.ExecuteAsync())
+            throw new ConcurrencyException("Udstillingen er ændret eller slettet af en anden. Hent den igen og prøv igen");
+    }
 
     public async Task DeleteAsync(Exhibition exhibition)
     {
@@ -64,10 +77,11 @@ public class RedisExhibitionRepositoryImpl(IConnectionMultiplexer redis) : IExhi
 
     // Genskaber en gemt udstilling på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static Exhibition Restore(Guid id, string title, string? description)
+    private static Exhibition Restore(Guid id, string title, string? description, int version)
     {
         var exhibition = (Exhibition)Activator.CreateInstance(typeof(Exhibition), nonPublic: true)!;
         typeof(Exhibition).GetProperty(nameof(Exhibition.Id))!.SetValue(exhibition, id);
+        typeof(Exhibition).GetProperty(nameof(Exhibition.Version))!.SetValue(exhibition, version);
         exhibition.Update(title, description);
 
         return exhibition;
