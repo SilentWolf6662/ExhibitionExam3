@@ -6,6 +6,8 @@ namespace Core.DomainLib.Entities;
 public class Exhibition
 {
     public Guid Id { get; private set; }
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
 

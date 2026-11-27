@@ -17,13 +17,15 @@ public class AdministratorController(
     // Samme navn som AddExhibitionAuthentication læser tokenet fra
     private const string AccessTokenCookie = "accessToken";
 
-    // CREATE (åben, så alle kan oprette en admin)
+    // CREATE (kun en logget ind admin kan oprette nye admins.
+    // Den første admin oprettes ved opstart ud fra konfigurationen, se AdministratorSeed)
     [HttpPost]
-    [AllowAnonymous]
+    [Authorize] // Kun administratorer med gyldig JWT
     [EndpointSummary("Create an administrator")]
-    [EndpointDescription("Creates a new administrator. Username is required (max 50 characters, stored in lowercase) and must be unique. Password must be at least 8 characters.")]
+    [EndpointDescription("Creates a new administrator. Requires a logged-in administrator. Username is required (max 50 characters, stored in lowercase) and must be unique. Password must be at least 8 characters.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<Guid>> CreateAdministrator(AdministratorCreateRequest request)
     {
         try

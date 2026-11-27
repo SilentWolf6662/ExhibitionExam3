@@ -78,6 +78,7 @@ public class PlayerController(
     [ProducesResponseType<bool>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<bool>> AnswerQuestion(Guid playerId, PlayerAnswerCreateRequest request)
     {
         try
@@ -92,6 +93,11 @@ public class PlayerController(
         {
             // Spilleren eller quizzen findes ikke
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {

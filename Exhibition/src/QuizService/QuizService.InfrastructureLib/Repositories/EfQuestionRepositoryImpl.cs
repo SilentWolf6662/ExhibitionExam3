@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using QuizService.InfrastructureLib.Persistence;
@@ -27,8 +28,20 @@ public class EfQuestionRepositoryImpl(QuizServiceDbContext db) : IQuestionReposi
             .Include(q => q.AnswerOptions)
             .FirstOrDefaultAsync(q => q.AnswerOptions.Any(a => a.Id == answerOptionId));
 
-    public async Task UpdateAsync(Question question) =>
-        await db.SaveChangesAsync();
+    // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se QuestionConfiguration)
+    public async Task UpdateAsync(Question question)
+    {
+        db.Entry(question).Property(e => e.Version).CurrentValue++;
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyException("Spørgsmålet er ændret eller slettet af en anden. Hent det igen og prøv igen");
+        }
+    }
 
     public async Task DeleteAsync(Question question)
     {

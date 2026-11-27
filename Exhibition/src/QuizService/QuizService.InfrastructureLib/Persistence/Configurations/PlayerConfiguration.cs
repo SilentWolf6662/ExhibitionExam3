@@ -17,6 +17,9 @@ public class PlayerConfiguration : IEntityTypeConfiguration<Player>
 
         builder.Property(p => p.QuizId).IsRequired();
 
+        // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
+        builder.Property(p => p.Version).IsConcurrencyToken();
+
         builder.OwnsMany(p => p.Answers, a =>
         {
             a.ToTable("PlayerAnswers");

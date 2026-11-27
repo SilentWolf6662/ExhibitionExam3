@@ -1,3 +1,4 @@
+using Core.Api.Extensions;
 using Core.ApplicationLib.Extensions;
 using Core.InfrastructureLib.Extensions;
 using Scalar.AspNetCore;
@@ -34,6 +35,9 @@ var app = builder.Build();
 // Opretter tabellerne i MySQL ved opstart (gør intet når Redis bruges)
 await app.ApplyCoreMigrationsAsync();
 
+// Opretter den første admin fra konfigurationen, da oprettelse af admins via API'et kræver login
+await app.SeedFirstAdministratorAsync();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -41,7 +45,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(); // Scalar UI på /scalar
 }
 
-app.UseHttpsRedirection();
+// Dapr kalder Core over http under udvikling, så her må der ikke omdirigeres til https
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 // Dapr sender events pakket ind i "CloudEvents". Den her pakker dem ud, så controlleren får selve eventet
 app.UseCloudEvents();
 

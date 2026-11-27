@@ -51,6 +51,9 @@ services:
       Jwt__Issuer: exhibition-core
       Jwt__Audience: exhibition-apis
       Jwt__ExpiresMinutes: 60
+      # Første admin oprettes ved opstart, hvis den ikke findes. Adgangskoden læses fra .env
+      Admin__Username: ${ADMIN_USERNAME:-admin}
+      Admin__Password: ${ADMIN_PASSWORD:?Sæt ADMIN_PASSWORD i .env}
     labels:
       com.centurylinklabs.watchtower.enable: "true"
 

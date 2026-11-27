@@ -7,6 +7,8 @@ namespace QuizService.DomainLib.Entities;
 public class Player
 {
     public Guid Id { get; private set; }
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
     public Guid QuizId { get; private set; }
     public int TotalQuestions { get; private set; }
     public DateTime StartedAt { get; private set; }

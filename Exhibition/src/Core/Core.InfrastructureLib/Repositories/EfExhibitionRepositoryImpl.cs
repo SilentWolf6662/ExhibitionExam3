@@ -1,5 +1,7 @@
 using Core.ApplicationLib.Repositories;
 using Core.InfrastructureLib.Persistence;
+using Exhibition.SharedKernelLib.Exceptions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Core.InfrastructureLib.Repositories;
 
@@ -20,8 +22,20 @@ public class EfExhibitionRepositoryImpl(CoreDbContext db) : IExhibitionRepositor
     public async Task<Exhibition?> GetByIdAsync(Guid id) =>
         await db.Exhibitions.FindAsync(id);
 
-    public async Task UpdateAsync(Exhibition exhibition) =>
-        await db.SaveChangesAsync();
+    // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se ExhibitionConfiguration)
+    public async Task UpdateAsync(Exhibition exhibition)
+    {
+        db.Entry(exhibition).Property(e => e.Version).CurrentValue++;
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyException("Udstillingen er ændret eller slettet af en anden. Hent den igen og prøv igen");
+        }
+    }
 
     public async Task DeleteAsync(Exhibition exhibition)
     {

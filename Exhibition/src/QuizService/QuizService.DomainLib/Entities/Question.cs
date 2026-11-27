@@ -7,6 +7,8 @@ namespace QuizService.DomainLib.Entities
     {
         public Guid Id { get; private set; }
         public Guid QuizId { get; private set; } // Spørgsmålet hører kun til denne quiz
+        // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+        public int Version { get; private set; }
         public string Context { get; private set; } = string.Empty;
         public Guid CorrectAnswerId { get; private set; }
 

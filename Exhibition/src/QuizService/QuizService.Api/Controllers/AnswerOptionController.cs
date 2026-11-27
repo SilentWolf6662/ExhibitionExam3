@@ -51,6 +51,7 @@ public class AnswerOptionController(
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Guid>> CreateAnswerOption(AnswerOptionCreateRequest request)
     {
         try
@@ -64,6 +65,11 @@ public class AnswerOptionController(
         {
             // 404 Spørgsmålet findes ikke
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {
@@ -80,6 +86,7 @@ public class AnswerOptionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateAnswerOption(Guid answerOptionId, AnswerOptionUpdateRequest request)
     {
         try
@@ -92,6 +99,11 @@ public class AnswerOptionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {
@@ -107,6 +119,7 @@ public class AnswerOptionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteAnswerOption(Guid answerOptionId)
     {
         try
@@ -119,6 +132,11 @@ public class AnswerOptionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {

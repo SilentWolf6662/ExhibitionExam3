@@ -53,6 +53,7 @@ public class QuestionController(
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Guid>> CreateQuestion(Guid quizId, QuestionCreateRequest request)
     {
         try
@@ -65,6 +66,11 @@ public class QuestionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {
@@ -80,6 +86,7 @@ public class QuestionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateQuestion(Guid questionId, QuestionUpdateRequest request)
     {
         try
@@ -92,6 +99,11 @@ public class QuestionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex)
         {
@@ -107,6 +119,7 @@ public class QuestionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteQuestion(Guid questionId)
     {
         try
@@ -119,6 +132,11 @@ public class QuestionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
         }
         catch (DomainException ex) { return BadRequest(ex.Message); }
     }
