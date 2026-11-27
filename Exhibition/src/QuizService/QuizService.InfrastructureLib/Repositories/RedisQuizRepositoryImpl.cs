@@ -48,7 +48,7 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
             ? JsonSerializer.Deserialize<List<Guid>>(questionJson) ?? []
             : [];
 
-        // Spørgsmål er deres eget aggregate, så de hentes for sig. Slettede spørgsmål springes over
+        // Spørgsmålene ligger under deres egne nøgler i Redis, så de hentes for sig. Slettede springes over
         var quizQuestions = new List<Question>();
         foreach (var questionId in questionIds)
         {

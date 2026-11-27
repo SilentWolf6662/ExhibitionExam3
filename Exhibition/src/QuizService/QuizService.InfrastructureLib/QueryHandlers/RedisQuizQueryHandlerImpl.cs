@@ -8,7 +8,7 @@ namespace QuizService.InfrastructureLib.QueryHandlers;
 
 /// <summary>
 /// Midlertidig Redis-implementering af IQuizQueries.
-/// Erstattes af en EF Core-version (MariaDB/MySQL) ved kun at skifte registreringen i InfrastructureDI.
+/// Vælges med "Database:Provider": "Redis" i AppHost, ellers bruges EF Core-versionen.
 /// </summary>
 public class RedisQuizQueryHandlerImpl(IConnectionMultiplexer redis) : IQuizQueries
 {

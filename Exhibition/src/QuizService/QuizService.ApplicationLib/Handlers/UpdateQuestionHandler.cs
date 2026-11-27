@@ -14,9 +14,9 @@ public class UpdateQuestionHandler(IQuestionRepository repository) : IUpdateQues
     public async Task HandleAsync(QuestionUpdateCommand command)
     {
         var question = await repository.GetByIdAsync(command.Id)
-                       ?? throw new NotFoundException("Question findes ikke");
+                       ?? throw new NotFoundException("Spørgsmålet findes ikke");
 
-        // Domænet tjekker reglerne (fx at titel er påkrævet)
+        // Domænet tjekker reglerne (fx at teksten er påkrævet)
         question.Update(command.Context, command.AnswerTexts, command.CorrectAnswerIndex);
 
         await repository.UpdateAsync(question);

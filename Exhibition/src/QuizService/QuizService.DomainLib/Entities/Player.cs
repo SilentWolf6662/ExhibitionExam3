@@ -22,8 +22,9 @@ public class Player
     public int CorrectAnswers { get; private set; }
 
     // "Hvor mange rigtige ud af X i procent"
-    public double ScorePercentage =>
-        TotalQuestions == 0 ? 0 : Math.Round(100.0 * CorrectAnswers / TotalQuestions, 1);
+    // "Hvor mange rigtige ud af X i procent", i hele procent
+    public int ScorePercentage =>
+        TotalQuestions == 0 ? 0 : (int)Math.Round(100.0 * CorrectAnswers / TotalQuestions, MidpointRounding.AwayFromZero);
 
     private Player() { } // Til EF Core
 
@@ -44,7 +45,6 @@ public class Player
         StartedAt = DateTime.UtcNow;
     }
 
-    // Quiz og spørgsmål hentes af handleren og gives med, så Player kan tjekke dem
     // Quizzen hentes af handleren, og spørgsmålet findes inde i den
     public PlayerAnswer Answer(Quiz quiz, Guid questionId, Guid answerOptionId)
     {
@@ -73,5 +73,22 @@ public class Player
             FinishedAt = DateTime.UtcNow;
 
         return answer;
+    }
+
+    // "Prøv igen": samme spiller (og nummer) starter forfra.
+    // Quizzen gives med, så antallet af spørgsmål passer, hvis quizzen er ændret siden sidst
+    public void Restart(Quiz quiz)
+    {
+        if (quiz.Id != QuizId)
+            throw new DomainException("Det er ikke spillerens quiz");
+
+        if (!IsFinished)
+            throw new DomainException("Quizzen skal være gennemført, før man kan prøve igen");
+
+        _answers.Clear();
+        CorrectAnswers = 0;
+        TotalQuestions = quiz.questions.Count;
+        StartedAt = DateTime.UtcNow;
+        FinishedAt = null;
     }
 }

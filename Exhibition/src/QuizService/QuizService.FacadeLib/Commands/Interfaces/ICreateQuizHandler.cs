@@ -4,7 +4,7 @@ namespace QuizService.FacadeLib.Commands.Interfaces
 {
     public interface ICreateQuizHandler
     {
-        // Returnerer Id på den nye Quiz
+        // Returnerer Id på den nye quiz
         Task<Guid> HandleAsync(QuizCreateCommand command);
     }
 }

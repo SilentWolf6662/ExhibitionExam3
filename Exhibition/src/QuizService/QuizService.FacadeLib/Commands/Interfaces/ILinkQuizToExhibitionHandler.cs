@@ -4,7 +4,7 @@ namespace QuizService.FacadeLib.Commands.Interfaces
 {
     public interface ILinkQuizToExhibitionHandler
     {
-        // Kaster NotFoundException hvis Quiz ikke findes
+        // Kaster NotFoundException hvis quizzen ikke findes
         Task HandleAsync(LinkQuizToExhibitionCommand command);
     }
 }

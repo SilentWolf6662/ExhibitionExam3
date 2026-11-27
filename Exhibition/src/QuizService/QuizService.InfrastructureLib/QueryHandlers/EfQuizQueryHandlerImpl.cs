@@ -6,7 +6,7 @@ using QuizService.InfrastructureLib.Persistence;
 namespace QuizService.InfrastructureLib.QueryHandlers;
 
 /// <summary>
-/// EF Core-implementering af IQuizQueries (MySQL).
+/// EF Core-implementering af IQuizQueries (MySQL/MariaDB).
 /// Læser kun, så AsNoTracking og projektion direkte til DTO (henter kun de kolonner der skal bruges).
 /// </summary>
 

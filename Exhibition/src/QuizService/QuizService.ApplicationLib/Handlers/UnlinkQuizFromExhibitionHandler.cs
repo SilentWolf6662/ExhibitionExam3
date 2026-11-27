@@ -10,7 +10,7 @@ public class UnlinkQuizFromExhibitionHandler(IQuizRepository repository) : IUnli
     public async Task HandleAsync(UnlinkQuizFromExhibitionCommand command)
     {
         var quiz = await repository.GetByIdAsync(command.QuizId)
-                   ?? throw new NotFoundException("Quiz findes ikke");
+                   ?? throw new NotFoundException("Quizzen findes ikke");
 
         // Domænet afviser hvis quizzen ikke er koblet til udstillingen
         quiz.UnlinkFromExhibition(command.ExhibitionId);

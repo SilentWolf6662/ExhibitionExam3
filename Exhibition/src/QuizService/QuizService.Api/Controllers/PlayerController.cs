@@ -14,6 +14,7 @@ namespace QuizService.Api.Controllers;
 public class PlayerController(
     ICreatePlayerHandler create,
     ICreatePlayerAnswerHandler answer,
+    IRestartPlayerHandler restart,
     IDeletePlayerHandler delete,
     IPlayerQueries queries) : ControllerBase
 {
@@ -46,7 +47,7 @@ public class PlayerController(
 
     [HttpPost]
     [EndpointSummary("Create a player")]
-    [EndpointDescription("Creates a new player. QuizId is required")]
+    [EndpointDescription("Creates a new player. QuizId is required.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -66,14 +67,14 @@ public class PlayerController(
         }
         catch (DomainException ex)
         {
-            // Kun brud på domæneregler (fx manglende QuizId) er klientens fejl
+            // Kun brud på domæneregler (fx en quiz uden spørgsmål) er klientens fejl
             return BadRequest(ex.Message);
         }
     }
 
     [HttpPost("{playerId:Guid}/answers")]
     [EndpointSummary("Answer a question")]
-    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct")]
+    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct.")]
     [ProducesResponseType<bool>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -89,12 +90,39 @@ public class PlayerController(
         }
         catch (NotFoundException)
         {
-            // Spiller, quiz eller spørgsmål findes ikke
+            // Spilleren eller quizzen findes ikke
             return NotFound();
         }
         catch (DomainException ex)
         {
-            // Brud på reglerne, fx allerede besvaret eller quizzen er afsluttet
+            // Brud på reglerne, fx allerede besvaret eller quizzen er afsluttet, eller spørgsmålet hører ikke til quizzen
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPost("{playerId:Guid}/restart")]
+    [EndpointSummary("Restart a quiz")]
+    [EndpointDescription("Lets the player try the quiz again with the same player number. Only possible after the quiz is finished. The highscore is kept until a better result is achieved.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RestartQuiz(Guid playerId)
+    {
+        try
+        {
+            await restart.HandleAsync(new PlayerRestartCommand(playerId));
+
+            // 204 No Content, spilleren kan starte forfra
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            // Spilleren eller quizzen findes ikke
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            // Fx hvis quizzen ikke er gennemført endnu
             return BadRequest(ex.Message);
         }
     }
@@ -110,7 +138,7 @@ public class PlayerController(
         {
             await delete.HandleAsync(new PlayerDeleteCommand(playerId));
 
-            // 204 No Content, player er slettet
+            // 204 No Content, spilleren er slettet
             return NoContent();
         }
         catch (NotFoundException)

@@ -2,7 +2,7 @@
 
 namespace QuizService.DomainLib.Entities
 {
-    // Et spørgsmål med svarmuligheder. Eget aggregate, så det kan genbruges i flere quizzer
+    // Et spørgsmål med svarmuligheder, ejet af én quiz
     public class Question
     {
         public Guid Id { get; private set; }
@@ -30,7 +30,7 @@ namespace QuizService.DomainLib.Entities
             Update(context, answerTexts, correctAnswerIndex);
         }
 
-        // Rettelser slår igennem i alle quizzer, der bruger spørgsmålet
+        // Retter spørgsmålet i den quiz det hører til
         public void Update(string context, IEnumerable<string> answerTexts, int correctAnswerIndex)
         {
             if (string.IsNullOrWhiteSpace(context))

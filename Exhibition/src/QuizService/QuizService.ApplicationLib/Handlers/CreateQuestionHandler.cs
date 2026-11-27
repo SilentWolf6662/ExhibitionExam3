@@ -14,7 +14,7 @@ public class CreateQuestionHandler(IQuizRepository quizzes) : ICreateQuestionHan
     public async Task<Guid> HandleAsync(QuestionCreateCommand command)
     {
         var quiz = await quizzes.GetByIdAsync(command.QuizId)
-                   ?? throw new NotFoundException("Quiz findes ikke");
+                   ?? throw new NotFoundException("Quizzen findes ikke");
 
         // Quizzen opretter spørgsmålet, så det kun hører til den
         var question = quiz.AddQuestion(

@@ -7,7 +7,7 @@ namespace QuizService.FacadeLib.Commands.Interfaces
 {
     public interface IUpdateQuestionHandler
     {
-        // Kaster NotFoundException hvis Question ikke findes
+        // Kaster NotFoundException hvis spørgsmålet ikke findes
         Task HandleAsync(QuestionUpdateCommand command);
     }
 }

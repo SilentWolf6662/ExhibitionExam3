@@ -7,6 +7,8 @@ using QuizService.FacadeLib.Queries.Interfaces;
 using QuizService.InfrastructureLib.Persistence;
 using QuizService.InfrastructureLib.QueryHandlers;
 using QuizService.InfrastructureLib.Repositories;
+using QuizService.ApplicationLib.Events;
+using QuizService.InfrastructureLib.Events;
 
 namespace QuizService.InfrastructureLib.Extensions;
 
@@ -31,6 +33,10 @@ public static class InfrastructureDI
             builder.AddRedisPersistence();
         else
             builder.AddMySqlPersistence();
+
+        // Events til andre services via Dapr. Uafhængigt af databasen
+        builder.Services.AddDaprClient();
+        builder.Services.AddScoped<IEventPublisher, DaprEventPublisherImpl>();
 
         return builder;
     }

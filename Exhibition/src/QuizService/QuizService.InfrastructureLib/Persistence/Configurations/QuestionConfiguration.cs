@@ -13,7 +13,7 @@ public class QuestionConfiguration : IEntityTypeConfiguration<Question>
     {
         builder.ToTable("Questions");
 
-        builder.HasKey(q => q.Id); // question har et guid Id
+        builder.HasKey(q => q.Id); // Spørgsmålet har et guid Id
         builder.Property(q => q.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(q => q.Context).IsRequired();

@@ -12,6 +12,7 @@ public class CoreDbContext(DbContextOptions<CoreDbContext> options) : DbContext(
 {
     public DbSet<Exhibition> Exhibitions => Set<Exhibition>();
     public DbSet<Administrator> Administrators => Set<Administrator>();
+    public DbSet<Highscore> Highscores => Set<Highscore>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
