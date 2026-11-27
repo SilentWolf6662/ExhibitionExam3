@@ -125,6 +125,8 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
         var question = (Question)Activator.CreateInstance(typeof(Question), nonPublic: true)!;
         SetProperty(question, nameof(Question.Id), id);
         SetProperty(question, nameof(Question.QuizId), quizId);
+        SetProperty(question, nameof(Question.Context), context);
+        SetProperty(question, nameof(Question.CorrectAnswerId), correctAnswerId);
         SetProperty(question, nameof(Question.Version), version);
 
         var options = (List<AnswerOption>)typeof(Question)

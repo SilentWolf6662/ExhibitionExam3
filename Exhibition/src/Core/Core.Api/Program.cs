@@ -45,7 +45,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(); // Scalar UI på /scalar
 }
 
-app.UseHttpsRedirection();
+// Dapr kalder Core over http under udvikling, så her må der ikke omdirigeres til https
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 // Dapr sender events pakket ind i "CloudEvents". Den her pakker dem ud, så controlleren får selve eventet
 app.UseCloudEvents();
 
