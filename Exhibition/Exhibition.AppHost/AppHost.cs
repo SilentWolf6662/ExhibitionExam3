@@ -53,11 +53,10 @@ var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithEnvironment("Jwt__ExpiresMinutes", jwtExpiresMinutes)
     .WithEnvironment("Admin__Username", adminUsername) // Første admin, se AdministratorSeed i Core.Api
     .WithEnvironment("Admin__Password", adminPassword)
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithDaprSidecar(new DaprSidecarOptions
     {
         AppId = "coreapi",
-        ResourcesPaths = daprResources // Kan modtage events via pub/sub
+        ResourcesPaths = daprResources // Kan kommunikere med andre microservices og modtage events via pub/sub
     })
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
