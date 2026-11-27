@@ -7,7 +7,7 @@ namespace Exhibition.Web.Services
 {
     public class QuizService(HttpClient httpClient) : IQuizService
     {
-        private readonly string baseUrl = "https://localhost:7278";
+        private readonly string baseUrl = "https://localhost:7124";
 
         // Hent Quiz til Exhibition efter ExhibitionID
         async Task<IReadOnlyList<QuizResponse>> IQuizService.GetQuizzesForExhibitionByExIdAsync(Guid exhibitionId)
