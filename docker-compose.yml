@@ -45,6 +45,12 @@ services:
      - redis
     environment:
       ConnectionStrings__exhibitiondb: redis:6379 # Samme navn som AddRedis("exhibitiondb") i AppHost
+      Database__Provider: Redis # Samme som AppHost, ellers forventes MySQL ("coredb")
+      # JWT: samme værdier som AppHost. Nøglen læses fra .env (se .env.example)
+      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env}
+      Jwt__Issuer: exhibition-core
+      Jwt__Audience: exhibition-apis
+      Jwt__ExpiresMinutes: 60
     labels:
       com.centurylinklabs.watchtower.enable: "true"
 
@@ -70,6 +76,11 @@ services:
      - redis
     environment:
       ConnectionStrings__exhibitiondb: redis:6379
+      Database__Provider: Redis
+      # Validerer tokens fra coreapi, så nøgle, issuer og audience skal være ens
+      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env}
+      Jwt__Issuer: exhibition-core
+      Jwt__Audience: exhibition-apis
     labels:
       com.centurylinklabs.watchtower.enable: "true"
 
