@@ -18,7 +18,6 @@ public class ExhibitionTest
         Assert.NotEqual(Guid.Empty, exhibition.Id);
         Assert.Equal("Affald og genbrug", exhibition.Title);
         Assert.Equal("Lær om sortering", exhibition.Description);
-        Assert.Empty(exhibition.FactBoxes);
     }
 
     // Beskrivelse er valgfri
@@ -70,14 +69,5 @@ public class ExhibitionTest
         var second = Exhibition.Create("Affald");
 
         Assert.NotEqual(first.Id, second.Id);
-    }
-
-    // Listen er read-only, så faktabokse kun ændres gennem udstillingen
-    [Fact]
-    public void FactBoxes_Cannot_Be_Changed_From_Outside()
-    {
-        var exhibition = Exhibition.Create("Affald");
-
-        Assert.IsType<ReadOnlyCollection<FactBox>>(exhibition.FactBoxes);
     }
 }

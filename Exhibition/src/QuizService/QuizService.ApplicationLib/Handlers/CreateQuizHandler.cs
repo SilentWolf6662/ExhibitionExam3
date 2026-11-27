@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using QuizService.ApplicationLib.Repositories;
+﻿using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;

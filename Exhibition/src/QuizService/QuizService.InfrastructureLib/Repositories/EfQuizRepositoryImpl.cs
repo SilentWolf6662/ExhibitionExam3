@@ -8,7 +8,6 @@ namespace QuizService.InfrastructureLib.Repositories;
 /// <summary>
 /// EF Core-implementering af IQuizRepository (MySQL/MariaDB)
 /// </summary>
-
 public class EfQuizRepositoryImpl(QuizServiceDbContext db) : IQuizRepository
 {
     public async Task AddAsync(Quiz quiz)

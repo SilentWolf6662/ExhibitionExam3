@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapr.AspNetCore" Version="1.19.1" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.0" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+	  <ProjectReference Include="..\FactService.FacadeLib\FactService.FacadeLib.csproj" />
+	  <ProjectReference Include="..\FactService.InfrastructureLib\FactService.InfrastructureLib.csproj" />
+	  <ProjectReference Include="..\FactService.ApplicationLib\FactService.ApplicationLib.csproj" />
+	  <ProjectReference Include="..\..\Shared\Exhibition.SharedKernelLib\Exhibition.SharedKernelLib.csproj" />
+	  <ProjectReference Include="..\..\Shared\Exhibition.BuildingBlocksLib\Exhibition.BuildingBlocksLib.csproj" />
+	  <ProjectReference Include="..\..\Shared\Exhibition.ContractsLib\Exhibition.ContractsLib.csproj" />
+	  <ProjectReference Include="..\..\..\Exhibition.ServiceDefaults\Exhibition.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

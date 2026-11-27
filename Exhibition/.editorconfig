@@ -1,7 +1,0 @@
-﻿[*.cs]
-
-# IDE0022: Use block body for method
-dotnet_diagnostic.IDE0022.severity = none
-
-# IDE0305: Simplify collection initialization
-dotnet_diagnostic.IDE0305.severity = none

@@ -19,8 +19,5 @@ public class ExhibitionConfiguration : IEntityTypeConfiguration<Exhibition>
 
         builder.Property(e => e.Title).IsRequired();
         builder.Property(e => e.Description).IsRequired();
-
-        // Faktabokse er ikke koblet til udstillingen i domænet endnu, så de gemmes ikke her
-        builder.Ignore(e => e.FactBoxes);
     }
 }

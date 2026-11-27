@@ -2,9 +2,6 @@
 using QuizService.ApplicationLib.Repositories;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.ApplicationLib.Handlers;
 

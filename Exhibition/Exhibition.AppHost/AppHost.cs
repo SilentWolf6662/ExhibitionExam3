@@ -52,14 +52,14 @@ var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
-var factApi = builder.AddProject<Projects.FactService_Api>("factservice-api")
+var factApi = builder.AddProject<Projects.FactService_Api>("fact-api")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
     .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
     .WithEnvironment("Jwt__Key", jwtKey) // Validerer JWT'er fra Core.Api
     .WithEnvironment("Jwt__Issuer", jwtIssuer)
     .WithEnvironment("Jwt__Audience", jwtAudience)
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "factservice-api" }) // Kan kommunikere med andre microservices via Dapr
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "fact-api" }) // Kan kommunikere med andre microservices via Dapr
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
 

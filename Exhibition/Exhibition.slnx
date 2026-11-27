@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path="../.github/workflows/build-and-push.yml" />
-    <File Path=".editorconfig" />
     <File Path="build-and-push.md" />
   </Folder>
   <Folder Name="/src/">
@@ -15,11 +14,11 @@
     <Project Path="src/Core/Core.InfrastructureLib/Core.InfrastructureLib.csproj" />
   </Folder>
   <Folder Name="/src/FactService/">
-    <Project Path="FactService.Api/FactService.Api.csproj" />
-    <Project Path="FactService.ApplicationLib/FactService.ApplicationLib.csproj" Id="5629944a-985a-44f7-9f84-333fbde8a2e3" />
-    <Project Path="FactService.DomainLib/FactService.DomainLib.csproj" Id="c1dccfba-44f4-4d28-a2f3-ab1b9708302c" />
-    <Project Path="FactService.FacadeLib/FactService.FacadeLib.csproj" Id="6c12c4bd-3fe5-41be-9dd7-6754ebe325e4" />
-    <Project Path="FactService.InfrastructureLib/FactService.InfrastructureLib.csproj" Id="8ddd3942-9d05-40d1-b33b-c883632eefaa" />
+    <Project Path="src/FactService/FactService.Api/FactService.Api.csproj" />
+    <Project Path="src/FactService/FactService.ApplicationLib/FactService.ApplicationLib.csproj" />
+    <Project Path="src/FactService/FactService.DomainLib/FactService.DomainLib.csproj" />
+    <Project Path="src/FactService/FactService.FacadeLib/FactService.FacadeLib.csproj" />
+    <Project Path="src/FactService/FactService.InfrastructureLib/FactService.InfrastructureLib.csproj" />
   </Folder>
   <Folder Name="/src/Proxy/">
     <Project Path="src/Proxy/Exhibition.Yarp/Exhibition.Yarp.csproj" />
