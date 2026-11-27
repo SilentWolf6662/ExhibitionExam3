@@ -5,6 +5,9 @@ namespace FactService.Api.Controllers;
 
 [ApiController]
 [Route("api/fact-box")]
-public class FactBoxController : ControllerBase
+public class FactBoxController(
+    ICreateFactBoxHandler create,
+        IUpdateFactBoxHandler update,
+        IDeleteFactBoxHandler delete) : ControllerBase
 {
 }

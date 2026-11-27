@@ -17,8 +17,7 @@ public class FactPageController(
     ICreateFactPageHandler create,
     IUpdateFactPageHandler update,
     IDeleteFactPageHandler delete,
-    IFactPageQueries queries
-    ) : ControllerBase
+    IFactPageQueries queries) : ControllerBase
 {
     // GET all factpages
     [HttpGet] // api/fact-page
