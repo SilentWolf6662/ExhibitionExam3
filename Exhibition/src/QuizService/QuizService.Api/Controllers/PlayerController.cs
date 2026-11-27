@@ -14,6 +14,7 @@ namespace QuizService.Api.Controllers;
 public class PlayerController(
     ICreatePlayerHandler create,
     ICreatePlayerAnswerHandler answer,
+    IRestartPlayerHandler restart,
     IDeletePlayerHandler delete,
     IPlayerQueries queries) : ControllerBase
 {
@@ -101,6 +102,33 @@ public class PlayerController(
         catch (DomainException ex)
         {
             // Brud på reglerne, fx allerede besvaret eller quizzen er afsluttet, eller spørgsmålet hører ikke til quizzen
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPost("{playerId:Guid}/restart")]
+    [EndpointSummary("Restart a quiz")]
+    [EndpointDescription("Lets the player try the quiz again with the same player number. Only possible after the quiz is finished. The highscore is kept until a better result is achieved.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RestartQuiz(Guid playerId)
+    {
+        try
+        {
+            await restart.HandleAsync(new PlayerRestartCommand(playerId));
+
+            // 204 No Content, spilleren kan starte forfra
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            // Spilleren eller quizzen findes ikke
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            // Fx hvis quizzen ikke er gennemført endnu
             return BadRequest(ex.Message);
         }
     }

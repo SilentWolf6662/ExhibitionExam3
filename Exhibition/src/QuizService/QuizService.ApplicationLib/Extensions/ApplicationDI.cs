@@ -35,6 +35,7 @@ public static class ApplicationDI
 
         services.AddScoped<ICreatePlayerAnswerHandler, CreatePlayerAnswerHandler>();
 
+        services.AddScoped<IRestartPlayerHandler, RestartPlayerHandler>();
         return services;
     }
 }

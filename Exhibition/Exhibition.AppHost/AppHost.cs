@@ -1,6 +1,7 @@
 #pragma warning disable ASPIRECOMPUTE003 // Container registry APIs are experimental
 
 using CommunityToolkit.Aspire.Hosting.Dapr;
+using System.Collections.Immutable;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -38,6 +39,9 @@ var jwtExpiresMinutes = builder.Configuration["Jwt:ExpiresMinutes"] ?? "60";
 var adminUsername = builder.AddParameter("admin-username", "admin");
 var adminPassword = builder.AddParameter("admin-password", secret: true);
 
+// --- Dapr-komponenter (pub/sub) ligger som YAML i dapr/components. Stien er relativ til AppHost-mappen ---
+var daprResources = ImmutableHashSet.Create("../");
+
 // --- Microservices (each with a Dapr sidecar) ---
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithReference(db) // Projekt kan refererer til databasen
@@ -50,6 +54,11 @@ var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithEnvironment("Admin__Username", adminUsername) // Første admin, se AdministratorSeed i Core.Api
     .WithEnvironment("Admin__Password", adminPassword)
     .WithDaprSidecar(new DaprSidecarOptions { AppId = "coreapi" }) // Kan kommunikere med andre microservices via Dapr
+    .WithDaprSidecar(new DaprSidecarOptions
+    {
+        AppId = "coreapi",
+        ResourcesPaths = daprResources // Kan modtage events via pub/sub
+    })
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
 var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
@@ -59,7 +68,11 @@ var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     .WithEnvironment("Jwt__Key", jwtKey) // Validerer JWT'er fra Core.Api
     .WithEnvironment("Jwt__Issuer", jwtIssuer)
     .WithEnvironment("Jwt__Audience", jwtAudience)
-    .WithDaprSidecar(new DaprSidecarOptions { AppId = "quizapi" }) // Kan kommunikere med andre microservices via Dapr
+    .WithDaprSidecar(new DaprSidecarOptions
+    {
+        AppId = "quizapi",
+        ResourcesPaths = daprResources // Kan sende events via pub/sub
+    })
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
 

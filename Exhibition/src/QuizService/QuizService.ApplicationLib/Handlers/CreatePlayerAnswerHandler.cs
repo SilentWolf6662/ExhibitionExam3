@@ -1,4 +1,6 @@
-﻿using Exhibition.SharedKernelLib.Exceptions;
+﻿using Exhibition.ContractsLib.Events;
+using Exhibition.SharedKernelLib.Exceptions;
+using QuizService.ApplicationLib.Events;
 using QuizService.ApplicationLib.Repositories;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
@@ -7,7 +9,8 @@ namespace QuizService.ApplicationLib.Handlers;
 
 public class CreatePlayerAnswerHandler(
     IPlayerRepository players,
-    IQuizRepository quizzes) : ICreatePlayerAnswerHandler
+    IQuizRepository quizzes,
+    IEventPublisher events) : ICreatePlayerAnswerHandler
 {
     public async Task<bool> HandleAsync(PlayerAnswerCreateCommand command)
     {
@@ -21,6 +24,12 @@ public class CreatePlayerAnswerHandler(
         var answer = player.Answer(quiz, command.QuestionId, command.AnswerOptionId);
 
         await players.UpdateAsync(player);
+
+        // Sidste svar: fortæl Core, at quizzen er gennemført, så highscoren kan registreres.
+        // Sendes først efter spilleren er gemt, så Core aldrig får et resultat QuizService ikke selv har
+        if (player.IsFinished)
+            await events.PublishAsync("quiz-completed", new QuizCompletedEvent(
+                player.Id, player.QuizId, player.CorrectAnswers, player.TotalQuestions, player.FinishedAt!.Value));
 
         return answer.IsCorrect;
     }
