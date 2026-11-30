@@ -5,42 +5,15 @@
 @inject IExhibitionService Service
 @inject NavigationManager NavigationManager
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Skærmens Udstilling Indlæser...</PageTitle>
 <header>
-	<h1 style="text-align: center; margin: 50px">Økolariet Udstillinger</h1>
+    <h1 style="text-align: center; margin: 50px">Skærmens Udstilling Indlæser...</h1>
 </header>
-<body>
-	<RadzenStack Class="rz-shadow-3" Style="padding: 10px; border-radius: 0.5rem")>
-		<RadzenLabel Style="font-weight: bold; font-size: x-large">List af Udstillinger</RadzenLabel>
-			@foreach(var ex in Exhibitions)
-			{
-				<RadzenLink Path="@($"/exhibition/{ex.Id}")">
-					<RadzenTableRow Style="font-weight: bold; font-size: large; border-bottom-width: 0.1rem">
-						<RadzenTableCell Style="margin-right: 10px; border-right-width: 0.1rem">
-							@ex.Title
-						</RadzenTableCell>
-						<RadzenTableCell>
-							@ex.Description
-						</RadzenTableCell>
-					</RadzenTableRow>
-				</RadzenLink>
-			}
-	</RadzenStack>
-</body>
 
 
-	@code {
-	private IReadOnlyList<ExhibitionResponse> Exhibitions = new List<ExhibitionResponse>();
-
-	// Load alle Exhibitions, når siden initialiseres
-	protected override async Task OnInitializedAsync()
-	{
-		Exhibitions = await Service.GetAllExhibitionsAsync();
-		NavigationManager.NavigateTo("exhibition/e9d76a52-7565-425b-b6de-697e6e55962d");
-	}
-
-	private void ToExhibition(Guid exId)
-	{
-		NavigationManager.NavigateTo($"/exhibition/{exId}");
-	}
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        NavigationManager.NavigateTo("exhibition/e9d76a52-7565-425b-b6de-697e6e55962d");
+    }
 }

@@ -16,5 +16,6 @@ builder.Services.AddScoped<IExhibitionService, ExhibitionService>();
 builder.Services.AddScoped<IQuizService, QuizService>();
 builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<IAnswerOptionService, AnswerOptionService>();
+builder.Services.AddScoped<IPlayerService, PlayerService>();
 
 await builder.Build().RunAsync();

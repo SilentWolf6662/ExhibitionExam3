@@ -1,12 +1,12 @@
 ﻿@page "/quiz/{quizId:guid}"
 @using Exhibition.Web.Pages.QuizComponents
 @using Exhibition.Web.ServiceInterfaces
-@using Radzen.Blazor
 @using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService ExhibitionService
 @inject IQuizService QuizService
 @inject IQuestionService QuestionService
 @inject IAnswerOptionService AnswerOptionService
+@inject IPlayerService PlayerService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Quiz</PageTitle>
@@ -14,14 +14,33 @@
 {
     <p><em>Loading...</em></p>
 }
+else if (currentIndex < Questions.Count)
+{
+    <OttoOdderComponent />
+    <h1>@Quiz.Title</h1>
+    <p>Spørgsmål @(currentIndex + 1) af @Questions.Count</p>
+
+    @* @key får Blazor til at lave en ny komponent for hvert spørgsmål *@
+    <Question @key="Questions[currentIndex].Id"
+              question="Questions[currentIndex]"
+              OnAnswered="HandleAnswer" />
+}
 else
 {
-    <h1>@Quiz.Title</h1>
+    <h1>Færdig!</h1>
+    <h3>Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h3>
 
-    @for (var i = 0; i < Questions.Count; i++)
-    {
-        <Question question="Questions[i]" />
-    }
+    <div class="results-grid" style="--columns: @ResultColumns">
+        @for (var i = 0; i < results.Count; i++)
+        {
+            var result = results[i];
+            <QuizResult Question="result.Question"
+                        ChosenAnswerId="result.ChosenAnswerId"
+                        IsCorrect="result.IsCorrect"
+                        Number="i + 1"
+                        Total="results.Count" />
+        }
+    </div>
 }
 
 @code {
@@ -31,9 +50,44 @@ else
     public QuizResponse? Quiz { get; set; } = null;
     public IReadOnlyList<QuestionResponse> Questions { get; set; } = new List<QuestionResponse>();
 
+    // Antal kolonner i resultatet, så rækkerne fyldes jævnt ud.
+    // Højst 3, ellers bliver teksten for smal på touchskærmen
+    private int ResultColumns => results.Count switch
+    {
+        <= 1 => 1,
+        2 => 2,
+        3 => 3,
+        4 => 2,   // 2 × 2 i stedet for 3 + 1
+        _ => 3
+    };
+
+    private int currentIndex = 0;
+    private Guid playerId;
+
+    // Resultatet af hvert svar, vises når quizzen er færdig
+    private record AnswerResult(QuestionResponse Question, Guid ChosenAnswerId, bool IsCorrect);
+    private readonly List<AnswerResult> results = new();
+
     protected override async Task OnInitializedAsync()
     {
         Quiz = await QuizService.GetQuizByIdAsync(quizId);
         Questions = await QuestionService.GetQuestionsAsync();
+
+        // Gæsten bliver en spiller, så svarene kan gemmes og bedømmes af QuizService
+        playerId = await PlayerService.CreatePlayerAsync(quizId);
+    }
+
+    private async Task HandleAnswer(Guid answerOptionId)
+    {
+        var question = Questions[currentIndex];
+
+        // QuizService bedømmer svaret. Det rigtige svar kendes ikke i browseren
+        var isCorrect = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
+
+        // Teksten på det valgte svar, så det kan vises i resultatet
+        var answerText = question.AnswerOptions.First(o => o.Id == answerOptionId).Context;
+        results.Add(new AnswerResult(question, answerOptionId, isCorrect));
+
+        currentIndex++;
     }
 }

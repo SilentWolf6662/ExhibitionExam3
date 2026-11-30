@@ -5,7 +5,7 @@
 <RadzenStack Gap="1rem" style="margin: 10px">
 	@foreach (var option in AnswerOption)
 	{
-		<RadzenButton Click=@(args => OnClick(option.Context))
+		<RadzenButton Click="@(() => OnAnswered.InvokeAsync(option.Id))"
 					  class="rz-border-radius-2"
 					  ButtonStyle="ButtonStyle.Primary">
 			@option.Context
@@ -24,10 +24,9 @@
 @code {
 	[EditorRequired]
 	[Parameter]
-	public IReadOnlyList<AnswerOptionResponse> AnswerOption { get; set; }
+	public IReadOnlyList<AnswerOptionResponse> AnswerOption { get; set; } = [];
 
-	private void OnClick(string answer)
-	{
-		Console.WriteLine($"Answer clicked: {answer}");
-	}
+	// Sender den valgte svarmuligheds Id op til forælderen
+	[Parameter]
+	public EventCallback<Guid> OnAnswered { get; set; }
 }

@@ -28,21 +28,11 @@ else
 					<div class="blob-shadow no-outline @blobTheme @(poppingUrl == quizUrl ? "blob-pop" : "")">
 						<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(quizUrl)">@quiz.Title</button>
 					</div>
-					<RadzenButton Text="@quiz.Title"
-								  class="rz-border-radius-2 rz-shadow-3"
-								  ButtonStyle="ButtonStyle.Primary"
-								  Size="ButtonSize.Large"
-								  Click="@(() => NavigationManager.NavigateTo($"/quiz/{quiz.Id}"))" />
 				}
 				@* Til sammenligning: roligere skygge og ingen kant (blob-shadow-subtle no-outline) mod blob-shadow på quiz-blobs *@
 				<div class="blob-shadow no-outline @blobTheme @(poppingUrl == "/fact-page" ? "blob-pop" : "")">
 					<button class="blob blob-@(ExhibitionQuizzes.Count % 4 + 1)" @onclick="@(() => OpenWithPopAsync("/fact-page"))">*string.factpage*</button>
 				</div>
-				<RadzenButton Text="*string.factpage*"
-							  class="rz-border-radius-2 rz-shadow-3"
-							  ButtonStyle="ButtonStyle.Primary"
-							  Size="ButtonSize.Large"
-							  Click="@(() => NavigationManager.NavigateTo("/fact-page"))" />
 			</RadzenStack>
 
 			@* MIDLERTIDIG: skifter farvetema på alle blobs *@
@@ -110,7 +100,6 @@ else
 		"blob-shadow-subtle no-outline",
 	];
 
-	// MIDLERTIDIG: viser kun pop-animationen, så den kan prøves igen og igen
 	private async Task PopOnlyAsync(string key)
 	{
 		if (poppingUrl != null) return;
@@ -119,10 +108,5 @@ else
 		StateHasChanged();
 		await Task.Delay(380);
 		poppingUrl = null;
-	}
-
-	private void OnClick(string answer)
-	{
-		Console.WriteLine($"Answer clicked: {answer}");
 	}
 }
