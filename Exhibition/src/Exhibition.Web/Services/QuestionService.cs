@@ -9,12 +9,12 @@ namespace Exhibition.Web.Services
     public class QuestionService(HttpClient httpClient) : IQuestionService
     {
         private readonly string baseUrl = "https://localhost:7124";
-        // Hent Question efter QuizID
-        async Task<IReadOnlyList<dynamic>> IQuestionService.GetQuestionsForQuizByQuizIdAsync(Guid quizId)
+        // Hent Questions efter QuizID
+        async Task<IReadOnlyList<QuestionResponse>> IQuestionService.GetQuestionsAsync()
         {
 
             // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: https://localhost:7124/api/exhibition/{exhibitionId})
-            var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/quiz/{quizId}");
+            var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/question");
 
             // Anmodningen skal inkludere legitimationsoplysninger (cookies, autorisation osv) i browseren
             request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
@@ -25,10 +25,10 @@ namespace Exhibition.Web.Services
             // Sikre at svaret er succesfuldt (statuscode 2xx), ellers kastes en exception
             response.EnsureSuccessStatusCode();
 
-            // Læser og deserialiserer 'response' indholdet som JSON, til et 'QuizResponse' objekt
-            var result = await response.Content.ReadFromJsonAsync<IReadOnlyList<dynamic>>()
-                ?? throw new InvalidOperationException("Could not deserialize the questions");
-            return result;
+            // Læser og deserialiserer 'response' indholdet som JSON, til et 'QuestionResponse' objekt
+            var list = await response.Content.ReadFromJsonAsync<IReadOnlyList<QuestionResponse>>()
+                ?? throw new InvalidOperationException("Could not deserialize exhibitions");
+            return list;
         }
     }
 }

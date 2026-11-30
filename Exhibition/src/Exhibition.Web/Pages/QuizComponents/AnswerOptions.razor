@@ -1,18 +1,31 @@
 ﻿@using Radzen
 @using Radzen.Blazor
+@using Exhibition.ContractsLib.Responses;
 
 <RadzenStack Gap="1rem" style="margin: 10px">
-	<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-		<RadzenButton Click=@(args => OnClick("Answer 1")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-		<RadzenButton Click=@(args => OnClick("Answer 2")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-	</RadzenStack>
-	<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-		<RadzenButton Click=@(args => OnClick("Answer 3")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-		<RadzenButton Click=@(args => OnClick("Answer 4")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-	</RadzenStack>
+	@foreach (var option in AnswerOption)
+	{
+		<RadzenButton Click=@(args => OnClick(option.Context))
+					  class="rz-border-radius-2"
+					  ButtonStyle="ButtonStyle.Primary">
+			@option.Context
+		</RadzenButton>
+		@* <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+			<RadzenButton Click=@(args => OnClick("Answer 1")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
+			<RadzenButton Click=@(args => OnClick("Answer 2")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
+		</RadzenStack>
+		<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+			<RadzenButton Click=@(args => OnClick("Answer 3")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
+			<RadzenButton Click=@(args => OnClick("Answer 4")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
+		</RadzenStack> *@
+	}
 </RadzenStack>
 
 @code {
+	[EditorRequired]
+	[Parameter]
+	public IReadOnlyList<AnswerOptionResponse> AnswerOption { get; set; }
+
 	private void OnClick(string answer)
 	{
 		Console.WriteLine($"Answer clicked: {answer}");

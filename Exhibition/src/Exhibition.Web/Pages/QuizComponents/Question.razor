@@ -1,11 +1,28 @@
 ﻿@using Radzen
 @using Radzen.Blazor
+@using Exhibition.ContractsLib.Responses;
 
 <RadzenStack class="rz-shadow-3" Style="padding: 10px; border-radius: 0.5rem">
-	<RadzenLabel Style="font-weight: bold; font-size: x-large">*string.question*</RadzenLabel>
-	<AnswerOptions/>
+	<RadzenLabel Style="font-weight: bold; font-size: x-large">@question.Context</RadzenLabel>
+	<AnswerOptions AnswerOption="answerOptions" />
 </RadzenStack>
 
 @code {
+	[EditorRequired]
+	[Parameter]
+	public QuestionResponse question { get; set; }
 
+	// [Parameter]
+	public IReadOnlyList<AnswerOptionResponse> answerOptions { get; set; } = [];
+
+	// public IReadOnlyList<AnswerOptionResponse> answerOptionsToQuestion { get; set; } = [];
+
+	protected override async Task OnInitializedAsync()
+	{
+		// answerOptionsToQuestion = answerOptions
+		// .Where(ao => ao.QuestionId == question.Id)
+		// .Select(ao => ao)
+		// .ToList<AnswerOptionResponse>();
+		answerOptions = question.AnswerOptions.ToList();
+	}
 }

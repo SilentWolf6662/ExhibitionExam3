@@ -6,6 +6,7 @@
 @inject IExhibitionService ExhibitionService
 @inject IQuizService QuizService
 @inject IQuestionService QuestionService
+@inject IAnswerOptionService AnswerOptionService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Quiz</PageTitle>
@@ -17,9 +18,9 @@ else
 {
     <h1>@Quiz.Title</h1>
 
-    @for (var i = 0; i < Quiz.ExhibitionIds.Count; i++)
+    @for (var i = 0; i < Questions.Count; i++)
     {
-        <Question></Question>
+        <Question question="Questions[i]" />
     }
 }
 
@@ -28,12 +29,11 @@ else
     public Guid quizId { get; set; }
 
     public QuizResponse? Quiz { get; set; } = null;
-    public IReadOnlyList<object> Questions { get; set; } = [];
+    public IReadOnlyList<QuestionResponse> Questions { get; set; } = new List<QuestionResponse>();
 
     protected override async Task OnInitializedAsync()
     {
         Quiz = await QuizService.GetQuizByIdAsync(quizId);
-        Questions = await QuestionService.GetQuestionsForQuizByQuizIdAsync(quizId);
-
+        Questions = await QuestionService.GetQuestionsAsync();
     }
 }

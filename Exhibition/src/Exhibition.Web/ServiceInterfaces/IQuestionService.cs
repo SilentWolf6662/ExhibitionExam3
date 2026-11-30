@@ -1,7 +1,9 @@
-﻿namespace Exhibition.Web.ServiceInterfaces
+﻿using Exhibition.ContractsLib.Responses;
+
+namespace Exhibition.Web.ServiceInterfaces
 {
     public interface IQuestionService
     {
-        Task<IReadOnlyList<dynamic>> GetQuestionsForQuizByQuizIdAsync(Guid quizId);
+        Task<IReadOnlyList<QuestionResponse>> GetQuestionsAsync();
     }
 }

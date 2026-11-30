@@ -1,4 +1,5 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,9 +22,9 @@ public class QuestionController(
     [HttpGet("{questionId:Guid}", Name = "GetQuestionById")]
     [EndpointSummary("Get a question by id")]
     [EndpointDescription("Returns the question text and the id of the correct answer option.")]
-    [ProducesResponseType<QuestionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<QuestionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<QuestionDto>> GetQuestionByIdAsync(Guid questionId)
+    public async Task<ActionResult<QuestionResponse>> GetQuestionByIdAsync(Guid questionId)
     {
         var question = await queries.GetQuestionByIdAsync(questionId);
 
@@ -36,8 +37,8 @@ public class QuestionController(
     [HttpGet]
     [EndpointSummary("Get all questions")]
     [EndpointDescription("Returns every question. The list is empty if no questions exist.")]
-    [ProducesResponseType<IReadOnlyList<QuestionDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<QuestionDto>>> GetAllAsync()
+    [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<QuestionResponse>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();
 
