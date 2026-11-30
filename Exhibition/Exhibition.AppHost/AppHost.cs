@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// --- Container registry (used by `aspire do push` in .github/workflows/build-and-push.yml) ---
+// - Container registry (used by `aspire do push` in .github/workflows/build-and-push.yml) -
 
 // Registry endpoint, ghcr.io, adressen af "serveren" som gemmer container images
 var registryEndpoint = builder.AddParameterFromConfiguration("registryEndpoint", "REGISTRY_ENDPOINT"); 
@@ -14,17 +14,17 @@ var registryRepository = builder.AddParameterFromConfiguration("registryReposito
 // Kombinere endpoint og repository til en container registry, som kan bruges af microservices og gateway til at hente container images fra
 var registry = builder.AddContainerRegistry("container-registry", registryEndpoint, registryRepository);
 
-// --- Database: one Redis instance shared by all microservices ---
+// - Database: one Redis instance shared by all microservices -
 var db = builder.AddRedis("exhibitiondb")
     .WithDataVolume() // Data persistere i en datamappe oprettet til at holde data fra Redis-container (lav datamappen)
     .WithPersistence() // Data persistere selv hvis sessionen stopper og genstartes (skriv til datamappen)
     .WithLifetime(ContainerLifetime.Persistent) // Containeren slettes ikke (ved docker-compose down) og kan startes igen med `docker start exhibitiondb`
     .WithRedisInsight(); // Tilføjer RedisInsight (visuel web UI) til at se databasen
 
-// --- Core-database: "MySql" (standard) eller "Redis", skiftes i appsettings.json (Database:Provider) ---
+// - Core-database: "MySql" (standard) eller "Redis", skiftes i appsettings.json (Database:Provider) -
 var coreDbProvider = builder.Configuration[key: "Database:Provider"] ?? "MySql";
 
-// --- JWT: samme indstillinger til begge API'er. Core.Api udsteder tokens, begge API'er validerer dem ---
+// - JWT: samme indstillinger til begge API'er. Core.Api udsteder tokens, begge API'er validerer dem -
 // Nøglen ligger i appsettings.Development.json (kun til udvikling). I produktion: user-secrets eller miljøvariabel
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key mangler i AppHost-konfigurationen");
@@ -32,17 +32,17 @@ var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "exhibition-core";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "exhibition-apis";
 var jwtExpiresMinutes = builder.Configuration["Jwt:ExpiresMinutes"] ?? "60";
 
-// --- Første administrator: oprettes af coreApi ved opstart (oprettelse af admins kræver ellers login) ---
+// - Første administrator: oprettes af coreApi ved opstart (oprettelse af admins kræver ellers login) -
 // Adgangskoden er en secret parameter: sæt den med
-//   dotnet user-secrets set Parameters:admin-password "<mindst 8 tegn>" --project Exhibition.AppHost
+//   dotnet user-secrets set Parameters:admin-password "<mindst 8 tegn>" project Exhibition.AppHost
 // Mangler den, spørger Aspire-dashboardet efter den
 var adminUsername = builder.AddParameter("admin-username", "admin");
 var adminPassword = builder.AddParameter("admin-password", secret: true);
 
-// --- Dapr-komponenter (pub/sub) ligger som YAML i dapr/components. Stien er relativ til AppHost-mappen ---
+// - Dapr-komponenter (pub/sub) ligger som YAML i dapr/components. Stien er relativ til AppHost-mappen -
 var daprResources = ImmutableHashSet.Create("../");
 
-// --- Microservices (each with a Dapr sidecar) ---
+// - Microservices (each with a Dapr sidecar) -
 var coreApi = builder.AddProject<Projects.Core_Api>("coreapi")
     .WithReference(db) // Projekt kan refererer til databasen
     .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
@@ -94,7 +94,7 @@ if (!coreDbProvider.Equals("Redis", StringComparison.OrdinalIgnoreCase))
         .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
 }
 
-// --- API gateway (YARP) in front of the microservices ---
+// - API gateway (YARP) in front of the microservices -
 var gateway = builder.AddProject<Projects.Exhibition_Yarp>("gateway")
     .WithReference(coreApi) // Projekt kan refererer til coreApi
     .WithReference(quizApi) // Projekt kan refererer til quizApi
@@ -103,8 +103,12 @@ var gateway = builder.AddProject<Projects.Exhibition_Yarp>("gateway")
     .WithExternalHttpEndpoints() // Markere HTTP endpoints som tilgængeligt eksternt, så den kan tilgås udefra
     .WithContainerRegistry(registry); // Tilføjer container registry til gateway, så registry kan hente gateway container image
 
-// --- Frontend (Blazor WebAssembly) talks only to the gateway ---
+// - Frontend (Blazor WebAssembly) talks only to the gateway -
+// Endpoints er ikke proxied: Blazor WASM DevServer binder selv portene fra launchSettings (7066/5271),
+// og hot reload (dotnet watch / aspire run) kræver direkte forbindelse til browseren
 builder.AddProject<Projects.Exhibition_Web>("web")
+    .WithEndpoint("https", e => e.IsProxied = false)
+    .WithEndpoint("http", e => e.IsProxied = false)
     .WithReference(gateway) // Projekt kan refererer til gateway
     .WaitFor(gateway) // Venter på at gateway er klar, før web startes
     .WithExternalHttpEndpoints(); // Markere HTTP endpoints som tilgængeligt eksternt, så den kan tilgås udefra

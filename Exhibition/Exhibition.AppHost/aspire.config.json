@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "Exhibition.AppHost.csproj"
+  },
+  "features": {
+    "defaultWatchEnabled": "true"
   }
 }

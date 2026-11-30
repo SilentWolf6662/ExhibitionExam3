@@ -36,6 +36,7 @@
 	protected override async Task OnInitializedAsync()
 	{
 		Exhibitions = await Service.GetAllExhibitionsAsync();
+		NavigationManager.NavigateTo("exhibition/e9d76a52-7565-425b-b6de-697e6e55962d");
 	}
 
 	private void ToExhibition(Guid exId)

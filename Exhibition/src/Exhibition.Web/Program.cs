@@ -14,5 +14,6 @@ builder.Services.AddRadzenComponents();
 
 builder.Services.AddScoped<IExhibitionService, ExhibitionService>();
 builder.Services.AddScoped<IQuizService, QuizService>();
+builder.Services.AddScoped<IQuestionService, QuestionService>();
 
 await builder.Build().RunAsync();
