@@ -29,6 +29,7 @@ builder.Services.AddScoped<IQuizService, QuizService>();
 builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<IAnswerOptionService, AnswerOptionService>();
 builder.Services.AddScoped<IPlayerService, PlayerService>();
+builder.Services.AddScoped<IHighscoreService, HighscoreService>();
 
 // Lader en side skjule dekorationen (Otto) i layoutet
 builder.Services.AddScoped<LayoutState>();

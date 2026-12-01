@@ -116,7 +116,7 @@ public class PlayerController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RestartQuiz(Guid playerId)
+    public async Task<IActionResult> RestartPlayer(Guid playerId)
     {
         try
         {

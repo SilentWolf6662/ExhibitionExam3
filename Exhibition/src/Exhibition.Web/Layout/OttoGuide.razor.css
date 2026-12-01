@@ -80,7 +80,8 @@
    Boksen har altid samme størrelse (den stående Ottos proportioner), så intet hopper, når han skifter stilling.
    SVG'erne er 3000 x 3000 med meget luft omkring Otto. Hver stilling får et udsnit (i brøkdele af SVG'en):
    --x/--y = hvor udsnittet starter, --w/--h = hvor stort det er.
-   Udsnittet fylder boksens bredde, og Ottos fødder står i bunden af boksen.
+   Udsnittet fylder boksens bredde og starter i toppen af boksen, så Otto altid står lige under taleboblen
+   (også den lave, gående Otto).
    cqw = procent af boksens bredde (container-type herunder) */
 .otto-figure {
     position: relative;
@@ -96,11 +97,11 @@
         width: calc(100cqw / var(--w));
         height: auto;
         left: calc(-100cqw * var(--x) / var(--w));
-        bottom: calc(-100cqw * (1 - var(--y) - var(--h)) / var(--w));
+        top: calc(-100cqw * var(--y) / var(--w));
         /* Skjult stilling: usynlig og en smule nede, så den glider på plads, når den bliver aktiv */
         opacity: 0;
         transform: translateY(10px) scale(0.97);
-        transform-origin: bottom center;
+        transform-origin: top center;
         transition: opacity 450ms ease-in-out, transform 450ms ease-in-out;
     }
 
