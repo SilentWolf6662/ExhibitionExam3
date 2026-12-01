@@ -1,4 +1,4 @@
-﻿.leaderboard {
+﻿.highscoreboard {
     --hs-from: #4b7331;
     --hs-to: #579538;
     --hs-edge: #46642e;
@@ -12,7 +12,7 @@
     box-shadow: 0 11px 24px rgb(0 0 0 / 20%);
 }
 
-    .leaderboard h2 {
+    .highscoreboard h2 {
         margin: 0 0 1.5rem;
         text-align: center;
         text-transform: uppercase;
@@ -93,24 +93,26 @@
     list-style: none;
 }
 
-.row {
+/* "hs-row" i stedet for "row", da Bootstraps .row ellers gør børnene 100 % brede */
+.hs-row {
     display: grid;
-    grid-template-columns: 2rem 1fr;
+    grid-template-columns: 2rem minmax(0, 1fr);
     align-items: center;
 }
 
-    .row .rank {
+    .hs-row .rank {
         font-weight: 700;
         text-align: center;
     }
 
-    .row.top .rank {
+    .hs-row.me .rank {
         color: var(--hs-accent);
     }
 
 .bar {
     display: grid;
     grid-template-columns: auto 1fr 6rem;
+    grid-template-rows: 48px; /* score-boksen følger barens højde, ikke ikonets */
     align-items: center;
     height: 48px;
     margin-left: 28px; /* plads til at ikonet stikker ud til venstre */
@@ -122,6 +124,8 @@
         width: 56px;
         height: 56px;
         margin-left: -28px; /* ikonet ligger halvt uden for baren, som på billedet */
+        position: relative;
+        z-index: 1; /* ikonet ligger oven på den sandfarvede kant */
     }
 
     .bar .player {
@@ -137,3 +141,11 @@
         border-radius: 0 8px 8px 0;
         background: rgb(0 0 0 / 12%);
     }
+
+
+/* Gæstens egen linje */
+.hs-row.me .bar {
+    background: rgb(255 255 255 / 30%);
+    outline: 2px solid var(--hs-accent);
+}
+

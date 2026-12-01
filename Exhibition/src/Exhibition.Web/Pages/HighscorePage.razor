@@ -1,0 +1,55 @@
+﻿@page "/quiz/{QuizSlug}/highscore"
+@using Exhibition.Web.Pages.QuizComponents
+@using Exhibition.Web.ServiceInterfaces
+@using Exhibition.ContractsLib.Responses
+@using Radzen.Blazor
+@inject IQuizService QuizService
+@inject IHighscoreService HighscoreService
+@inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
+
+<PageTitle>Highscore</PageTitle>
+
+@if (quiz == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <h1 style="text-align: center">@quiz.Title</h1>
+
+    <Highscoreboard QuizId="quiz.Id" HighlightPlayerNumber="@ownScore?.PlayerNumber" />
+
+    <div style="display: flex; justify-content: center; gap: 1rem; margin: 2rem 0">
+        <RadzenButton Text="Prøv quizzen igen" Icon="replay" Size="ButtonSize.Large"
+                      ButtonStyle="ButtonStyle.Secondary" Click="@(() => NavigationManager.NavigateTo($"/quiz/{QuizSlug}?player={PlayerId}"))" />
+        <RadzenButton Text="Tilbage til startskærm" Icon="arrow_back" Size="ButtonSize.Large"
+                      ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
+    </div>
+}
+
+@code {
+    [Parameter] public string QuizSlug { get; set; } = "";
+
+    // ?player=... fra "Se highscore"-knappen på QuizPage
+    [SupplyParameterFromQuery(Name = "player")]
+    public Guid? PlayerId { get; set; }
+
+    private QuizResponse? quiz;
+    private HighscoreResponse? ownScore;
+
+    protected override async Task OnInitializedAsync()
+    {
+        quiz = await QuizService.GetQuizBySlugAsync(QuizSlug);
+
+        if (quiz == null)
+        {
+            NavigationManager.NavigateTo("/not-found", replace: true);
+            return;
+        }
+
+        // Gæstens egen score, så den kan fremhæves på listen
+        if (PlayerId is Guid id)
+            ownScore = await HighscoreService.GetForPlayerAsync(id);
+    }
+}

@@ -53,7 +53,7 @@ else
     <div class="result-actions">
         <RadzenButton Text="Prøv igen" Icon="replay" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Secondary" Click="StartQuizAsync" />
-        <RadzenButton Text="Tilbage til udstillingen" Icon="arrow_back" Size="ButtonSize.Large"
+        <RadzenButton Text="Tilbage til startskærm" Icon="arrow_back" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
         @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score *@
         <RadzenButton Text="Se highscore" Icon="emoji_events" Size="ButtonSize.Large"
@@ -68,6 +68,10 @@ else
     // Titlen fra URL'en, fx "/quiz/affaldsquiz". Bruges i stedet for id'et, når den er sat
     [Parameter]
     public string? QuizSlug { get; set; }
+    
+    // ?player=... når man kommer fra highscore-siden og vil prøve igen med samme spiller
+    [SupplyParameterFromQuery(Name = "player")]
+    public Guid? PlayerIdFromUrl { get; set; }
 
     // Quizzens id, slået op ud fra URL'en. Bruges til alle kald til API'et
     private Guid quizId;
@@ -124,11 +128,13 @@ else
         await minimumLoading;
         Quiz = quiz;
         Questions = questions;
+        // Kommer man fra highscore-siden, fortsætter man som samme spiller
+        playerId = PlayerIdFromUrl ?? Guid.Empty;
 
         await StartQuizAsync();
     }
 
-    // Starter quizzen forfra: ny spiller, så et nyt forsøg gemmes for sig selv
+    // Starter quizzen forfra. Samme spiller, hvis der allerede er én, så highscoren følger med
     private async Task StartQuizAsync()
     {
         results.Clear();
@@ -137,8 +143,24 @@ else
         // Dekorationen kommer frem igen, når quizzen startes forfra
         LayoutState.SetDecoration(true);
 
-        // Gæsten bliver en spiller, så svarene kan gemmes og bedømmes af QuizService
-        playerId = await PlayerService.CreatePlayerAsync(quizId);
+        if (playerId == Guid.Empty)
+        {
+            // Første forsøg: gæsten bliver en spiller, så svarene kan gemmes og bedømmes af QuizService
+            playerId = await PlayerService.CreatePlayerAsync(quizId);
+        }
+        else
+        {
+            try
+            {
+                // "Prøv igen": samme spiller starter forfra
+                await PlayerService.RestartAsync(playerId);
+            }
+            catch (HttpRequestException)
+            {
+                // Spilleren kunne ikke genstartes (fx ikke færdig eller slettet), så der laves en ny
+                playerId = await PlayerService.CreatePlayerAsync(quizId);
+            }
+        }
 
         LayoutState.OttoSay("Læs spørgsmålet, og tryk på det svar, du tror er rigtigt!");
     }

@@ -40,5 +40,15 @@ namespace Exhibition.Web.Services
             // API'et svarer true hvis svaret var rigtigt
             return await response.Content.ReadFromJsonAsync<bool>();
         }
+
+        // Starter forfra med samme spiller: POST api/player/{playerId}/restart
+        async Task IPlayerService.RestartAsync(Guid playerId)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, $"api/player/{playerId}/restart");
+            request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
+
+            using var response = await httpClient.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+        }
     }
 }

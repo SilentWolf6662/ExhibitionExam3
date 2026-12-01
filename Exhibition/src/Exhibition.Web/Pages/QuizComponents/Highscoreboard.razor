@@ -29,7 +29,7 @@
                         <span class="rank">@rank</span>
                     }
                     @Avatar
-                    <span class="name">Spiller @h.PlayerNumber</span>
+                    <span class="name">@h.PlayerNumber</span>
                     <span class="score">@h.ScorePercentage %</span>
                 </div>
             }
@@ -39,11 +39,11 @@
             @for (var i = 0; i < highscores.Count; i++)
             {
                 var h = highscores[i];
-                <li class="row @(i == 0 ? "top" : "")">
+                <li class="hs-row @(i == 0 ? "top" : "") @(h.PlayerNumber == HighlightPlayerNumber ? "me" : "")">
                     <span class="rank">@(i + 1)</span>
                     <div class="bar">
                         @Avatar
-                        <span class="player">Spiller @h.PlayerNumber</span>
+                        <span class="player">@h.PlayerNumber</span>
                         <span class="score">@h.ScorePercentage %</span>
                     </div>
                 </li>
@@ -54,13 +54,14 @@
 
 @code {
     [Parameter] public Guid QuizId { get; set; }
+    
+    // Gæstens eget nummer, så linjen kan fremhæves. null = ingen fremhævning
+    [Parameter] public string? HighlightPlayerNumber { get; set; }
 
     private IReadOnlyList<HighscoreResponse>? highscores;
 
     protected override async Task OnParametersSetAsync()
     {
-        // Highscoren gemmes af Core via Dapr lige efter sidste svar, så vi venter et øjeblik
-        await Task.Delay(500);
         highscores = await HighscoreService.GetTopForQuizAsync(QuizId);
     }
 
