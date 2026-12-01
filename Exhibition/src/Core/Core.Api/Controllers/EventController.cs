@@ -1,13 +1,12 @@
 ﻿using Dapr;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Core.Api.Controllers;
-
-using Core.ApplicationLib.Handlers;
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 using Exhibition.ContractsLib.Events;
 using Exhibition.SharedKernelLib.Exceptions;
+
+namespace Core.Api.Controllers;
 
 /// <summary>
 /// Modtager events fra andre services via Dapr pub/sub.
@@ -18,8 +17,8 @@ using Exhibition.SharedKernelLib.Exceptions;
 [ApiExplorerSettings(IgnoreApi = true)] // Vises ikke i Scalar, da det ikke er til klienter
 public class EventController(IRegisterHighscoresHandler register) : ControllerBase
 {
-    // Kaldes af Dapr, når QuizService publicerer på "quiz-completed"
-    [HttpPost("quiz-completed")]
+    // POST Kaldes af Dapr, når QuizService publicerer på "quiz-completed"
+    [HttpPost("quiz-completed")] // events/quiz-completed
     [Topic("pubsub", "quiz-completed")]
     public async Task<IActionResult> OnQuizCompleted(QuizCompletedEvent e)
     {

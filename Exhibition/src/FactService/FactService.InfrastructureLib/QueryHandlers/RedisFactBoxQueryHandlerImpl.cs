@@ -26,6 +26,25 @@ public class RedisFactBoxQueryHandlerImpl(IConnectionMultiplexer redis) : IFactB
         return hash.Length == 0 ? null : ToDto(hash);
     }
 
+    public async Task<IReadOnlyList<FactBoxDto>> GetByFactPageIdAsync(Guid factPageId)
+    {
+        var ids = await _db.SetMembersAsync(RedisKeys.FactBoxIds);
+        if (ids.Length == 0)
+            return [];
+
+        var tasks = ids
+            .Select(id => _db.HashGetAllAsync(RedisKeys.FactBox(Guid.Parse(id.ToString()))))
+            .ToArray();
+        var hashes = await Task.WhenAll(tasks);
+
+        // Kun factboxes hvor feltet FactPageId matcher
+        var factPageIdText = factPageId.ToString();
+        return hashes
+            .Where(h => h.Any(e => e.Name == RedisKeys.FactBoxFields.FactPageId && e.Value == factPageIdText))
+            .Select(ToDto)
+            .ToList();
+    }
+
 
 
 

@@ -17,7 +17,8 @@ public class AnswerOptionController(
     IDeleteAnswerOptionHandler delete,
     IAnswerOptionQueries queries) : ControllerBase
 {
-    [HttpGet("{answerOptionId:Guid}", Name = "GetAnswerOptionById")]
+    // GET answer option by id
+    [HttpGet("{answerOptionId:Guid}", Name = "GetAnswerOptionById")] // api/answeroption/{answerOptionId}
     [EndpointSummary("Get an answer option by id")]
     [EndpointDescription("Returns the answer option text and id.")]
     [ProducesResponseType<AnswerOptionDto>(StatusCodes.Status200OK)]
@@ -32,7 +33,8 @@ public class AnswerOptionController(
         return Ok(answerOption);
     }
 
-    [HttpGet]
+    // GET answer options by question id
+    [HttpGet] // api/answeroption
     [EndpointSummary("Get all answer options")]
     [EndpointDescription("Returns every answer option. The list is empty if none exist.")]
     [ProducesResponseType<IReadOnlyList<AnswerOptionDto>>(StatusCodes.Status200OK)]
@@ -43,7 +45,8 @@ public class AnswerOptionController(
         return Ok(list);
     }
 
-    [HttpPost]
+    // GET answer options by question id
+    [HttpPost] // api/answeroption
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create an answer option")]
@@ -78,7 +81,8 @@ public class AnswerOptionController(
         }
     }
 
-    [HttpPut("{answerOptionId:Guid}")]
+    // PUT update answer option
+    [HttpPut("{answerOptionId:Guid}")] // api/answeroption/{answerOptionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update an answer option")]
@@ -111,7 +115,8 @@ public class AnswerOptionController(
         }
     }
 
-    [HttpDelete("{answerOptionId:Guid}")]
+    // DELETE answer option
+    [HttpDelete("{answerOptionId:Guid}")] // api/answeroption/{answerOptionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete an answer option")]

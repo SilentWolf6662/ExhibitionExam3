@@ -19,8 +19,8 @@ public class ExhibitionController(
     IDeleteExhibitionHandler delete,
     IExhibitionQueries queries) : ControllerBase
 {
-    // GET api/exhibition
-    [HttpGet]
+    // GET all exhibitions
+    [HttpGet] // api/exhibition
     [EndpointSummary("Get all exhibitions")]
     [EndpointDescription("Returns every exhibition. The list is empty if no exhibitions exist.")]
     [ProducesResponseType<IReadOnlyList<ExhibitionResponse>>(StatusCodes.Status200OK, "application/json", Description = "Returns list of all exhibitions")]
@@ -34,8 +34,8 @@ public class ExhibitionController(
         return Ok(list);
     }
 
-    // GET api/exhibition/{id}
-    [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")]
+    // GET exhibition by id
+    [HttpGet("{exhibitionId:Guid}", Name = "GetExhibitionById")] // api/exhibition/{exhibitionId}
     [EndpointSummary("Get an exhibiton by id")]
     [EndpointDescription("Returns the title and description of a single exhibition.")]
     [ProducesResponseType<ExhibitionResponse>(StatusCodes.Status200OK, Description = "Returns a exhibition-by-id")]
@@ -52,8 +52,8 @@ public class ExhibitionController(
         return Ok(exhibition);
     }
 
-    // CREATE
-    [HttpPost]
+    // CREATE exhibition
+    [HttpPost] // api/exhibition
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create an exhibition")]
@@ -76,8 +76,8 @@ public class ExhibitionController(
         }
     }
 
-    // UPDATE
-    [HttpPut("{exhibitionId:Guid}")]
+    // UPDATE exhibition
+    [HttpPut("{exhibitionId:Guid}")] // api/exhibition/{exhibitionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update an exhibition")]
@@ -110,8 +110,8 @@ public class ExhibitionController(
         }
     }
 
-    // DELETE
-    [HttpDelete("{exhibitionId:Guid}")]
+    // DELETE exhibition
+    [HttpDelete("{exhibitionId:Guid}")] // api/exhibition/{exhibitionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete an exhibition")]

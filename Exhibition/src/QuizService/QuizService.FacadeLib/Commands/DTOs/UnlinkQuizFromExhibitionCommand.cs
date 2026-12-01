@@ -1,4 +1,3 @@
-namespace QuizService.FacadeLib.Commands.DTOs
-{
-    public record UnlinkQuizFromExhibitionCommand(Guid QuizId, Guid ExhibitionId);
-}
+namespace QuizService.FacadeLib.Commands.DTOs;
+
+public record UnlinkQuizFromExhibitionCommand(Guid QuizId, Guid ExhibitionId);
