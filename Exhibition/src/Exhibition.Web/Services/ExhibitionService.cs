@@ -6,7 +6,7 @@ namespace Exhibition.Web.Services
 {
     public class ExhibitionService(HttpClient httpClient) : IExhibitionService
     {
-        private readonly string baseUrl = "https://localhost:7077";
+        private readonly string baseUrl = "https://localhost:7124";
 
         // Hent alle Exhibitions
         async Task<IReadOnlyList<ExhibitionResponse>> IExhibitionService.GetAllExhibitionsAsync()

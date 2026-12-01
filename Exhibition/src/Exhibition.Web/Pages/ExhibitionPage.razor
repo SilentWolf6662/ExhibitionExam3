@@ -18,22 +18,44 @@ else
 		<h3 style="text-align: center; margin: 20px">@Exhibition.Description</h3>
 	</header>
 	<body>
+		
 		<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
 			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-				@foreach(var quiz in ExhibitionQuizzes)
+				@for (var i = 0; i < ExhibitionQuizzes.Count; i++)
 				{
-					<RadzenButton Text="@quiz.Title"
-								  class="rz-border-radius-2 rz-shadow-3"
-								  ButtonStyle="ButtonStyle.Primary"
-								  Size="ButtonSize.Large"
-								  Click="@(() => NavigationManager.NavigateTo($"/quiz/{quiz.Id}"))" />
+					var quiz = ExhibitionQuizzes[i];
+					var quizUrl = $"/quiz/{quiz.Id}";
+					<div class="blob-shadow no-outline @blobTheme @(poppingUrl == quizUrl ? "blob-pop" : "")">
+						<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(quizUrl)">@quiz.Title</button>
+					</div>
 				}
-				<RadzenButton Text="*string.factpage*"
-							  class="rz-border-radius-2 rz-shadow-3"
-							  ButtonStyle="ButtonStyle.Primary"
-							  Size="ButtonSize.Large"
-							  Click="@(() => NavigationManager.NavigateTo("/fact-page"))" />
+				@* Til sammenligning: roligere skygge og ingen kant (blob-shadow-subtle no-outline) mod blob-shadow på quiz-blobs *@
+				<div class="blob-shadow no-outline @blobTheme @(poppingUrl == "/fact-page" ? "blob-pop" : "")">
+					<button class="blob blob-@(ExhibitionQuizzes.Count % 4 + 1)" @onclick="@(() => OpenWithPopAsync("/fact-page"))">*string.factpage*</button>
+				</div>
 			</RadzenStack>
+
+			@* MIDLERTIDIG: skifter farvetema på alle blobs *@
+			@* <RadzenSelectBar @bind-Value="blobTheme" TValue="string" style="margin-top: 3rem;">
+				<Items>
+					<RadzenSelectBarItem Text="Grøn" Value="@("blob-theme-green")" />
+					<RadzenSelectBarItem Text="Mos" Value="@("blob-theme-moss")" />
+					<RadzenSelectBarItem Text="Sand" Value="@("blob-theme-sand")" />
+					<RadzenSelectBarItem Text="Lime" Value="@("blob-theme-lime")" />
+					<RadzenSelectBarItem Text="Grå" Value="@("blob-theme-charcoal")" />
+					<RadzenSelectBarItem Text="Petrol" Value="@("blob-theme-petrol")" />
+				</Items>
+			</RadzenSelectBar> *@
+
+			@* MIDLERTIDIG: alle skygge/kant-varianter side om side til sammenligning. Tryk viser pop-animationen uden at skifte side *@
+			@* <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="2rem" Wrap="FlexWrap.Wrap" style="margin-top: 3rem;">
+				@foreach (var (variant, index) in blobVariants.Select((v, i) => (v, i)))
+				{
+					<div class="@variant @blobTheme @(poppingUrl == variant ? "blob-pop" : "")">
+						<button class="blob blob-@(index % 4 + 1)" @onclick="() => PopOnlyAsync(variant)">@variant</button>
+					</div>
+				}
+			</RadzenStack> *@
 		</RadzenStack>
 	</body>
 }
@@ -52,8 +74,39 @@ else
 		ExhibitionQuizzes = await QuizService.GetQuizzesForExhibitionByExIdAsync(exhibitionId);
 	}
 
-	private void OnClick(string answer)
+	// Den blob der animerer lige nu (dens url), så kun den får klassen "blob-pop"
+	private string? poppingUrl;
+
+	// Viser "pop"-animationen (se .blob-pop i CSS'en) og skifter side, når den er færdig
+	private async Task OpenWithPopAsync(string url)
 	{
-		Console.WriteLine($"Answer clicked: {answer}");
+		if (poppingUrl != null) return; // Et tryk ad gangen
+
+		poppingUrl = url;
+		StateHasChanged();
+		await Task.Delay(380); // Samme længde som animationen
+		NavigationManager.NavigateTo(url);
+	}
+
+	// Farvetema på alle blobs (se "Farvetemaer" i ExhibitionPage.razor.css). Skiftes med vælgeren på siden
+	private string blobTheme = "blob-theme-green";
+
+	// MIDLERTIDIG: varianterne der vises side om side (klasserne på wrapperen)
+	private readonly string[] blobVariants =
+	[
+		"blob-shadow",
+		"blob-shadow no-outline",
+		"blob-shadow-subtle",
+		"blob-shadow-subtle no-outline",
+	];
+
+	private async Task PopOnlyAsync(string key)
+	{
+		if (poppingUrl != null) return;
+
+		poppingUrl = key;
+		StateHasChanged();
+		await Task.Delay(380);
+		poppingUrl = null;
 	}
 }

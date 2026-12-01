@@ -1,0 +1,13 @@
+﻿/* Antallet af kolonner kommer fra QuizPage (--columns). 2 er standard, hvis den mangler */
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 2), 1fr);
+    gap: 1.5rem;
+}
+
+/* På smalle skærme altid ét spørgsmål pr. række, uanset antal */
+@media (max-width: 800px) {
+    .results-grid {
+        grid-template-columns: 1fr;
+    }
+}

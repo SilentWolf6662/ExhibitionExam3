@@ -1,0 +1,16 @@
+<object id="ottoOdderStanding" data="/ottoOdder/OttoOdderStanding.svg" type="image/svg+xml"
+        width="400" height="300" style="display: block;" @onload="OnSvgLoaded">
+    <!-- Fallback content -->
+    <div style="padding: 50px; text-align: center; color: #dc3545;">
+        ❌ SVG not supported by your browser
+    </div>
+</object>
+
+@code {
+    private bool svgLoaded = false;
+
+    private async Task OnSvgLoaded()
+    {
+        svgLoaded = true;
+    }
+}
