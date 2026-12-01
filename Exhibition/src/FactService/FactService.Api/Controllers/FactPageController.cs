@@ -10,7 +10,7 @@ using Mysqlx.Crud;
 
 namespace FactService.Api.Controllers;
 
-[Route("api/fact-page/[controller]")]
+[Route("api/fact-page")]
 [ApiController]
 [Tags("Fact-Page")]
 public class FactPageController(

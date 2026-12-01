@@ -1,10 +1,13 @@
 ﻿@page "/exhibition/{exhibitionId:guid}"
+@page "/exhibition/{ExhibitionSlug}"
 @using Exhibition.Web.ServiceInterfaces
 @using Radzen.Blazor
 @using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService ExhibitionService
 @inject IQuizService QuizService
 @inject NavigationManager NavigationManager
+@inject Exhibition.Web.Services.LayoutState LayoutState
+@inject KioskSettings Kiosk
 
 <PageTitle>Exhibition</PageTitle>
 @if (Exhibition == null)
@@ -20,20 +23,16 @@ else
 	<body>
 		
 		<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
-			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-				@for (var i = 0; i < ExhibitionQuizzes.Count; i++)
+			@* Startsidens fire blobs i 2 rækker og 2 kolonner (se .blob-grid i CSS'en). Se StartButtons i koden *@
+			<div class="blob-grid">
+				@for (var i = 0; i < StartButtons.Count; i++)
 				{
-					var quiz = ExhibitionQuizzes[i];
-					var quizUrl = $"/quiz/{quiz.Id}";
-					<div class="blob-shadow no-outline @blobTheme @(poppingUrl == quizUrl ? "blob-pop" : "")">
-						<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(quizUrl)">@quiz.Title</button>
+					var button = StartButtons[i];
+					<div class="blob-shadow no-outline @blobTheme @(poppingUrl == button.Url ? "blob-pop" : "")">
+						<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(button.Url)">@button.Text</button>
 					</div>
 				}
-				@* Til sammenligning: roligere skygge og ingen kant (blob-shadow-subtle no-outline) mod blob-shadow på quiz-blobs *@
-				<div class="blob-shadow no-outline @blobTheme @(poppingUrl == "/fact-page" ? "blob-pop" : "")">
-					<button class="blob blob-@(ExhibitionQuizzes.Count % 4 + 1)" @onclick="@(() => OpenWithPopAsync("/fact-page"))">*string.factpage*</button>
-				</div>
-			</RadzenStack>
+			</div>
 
 			@* MIDLERTIDIG: skifter farvetema på alle blobs *@
 			@* <RadzenSelectBar @bind-Value="blobTheme" TValue="string" style="margin-top: 3rem;">
@@ -65,13 +64,71 @@ else
 	[Parameter]
 	public Guid exhibitionId { get; set; }
 
+	// Titlen fra URL'en, fx "/exhibition/genbrugsbyen". Bruges i stedet for id'et, når den er sat
+	[Parameter]
+	public string? ExhibitionSlug { get; set; }
+
 	public ExhibitionResponse? Exhibition { get; set; } = null;
 	public IReadOnlyList<QuizResponse> ExhibitionQuizzes { get; set; } = new List<QuizResponse>();
 
+	// En blob på startsiden: teksten og siden den åbner
+	private record StartButton(string Text, string Url);
+
+	private IReadOnlyList<StartButton> StartButtons { get; set; } = [];
+
+	// Quiz-blobben åbner udstillingens quiz og vises kun, hvis udstillingen har en
+	private static IReadOnlyList<StartButton> CreateStartButtons(QuizResponse? quiz)
+	{
+		var buttons = new List<StartButton>();
+
+		if (quiz != null)
+			buttons.Add(new StartButton("Quiz", $"/quiz/{Slug.From(quiz.Title)}"));
+
+		buttons.Add(new StartButton("Affaldshierarki", "/fact-page"));
+		buttons.Add(new StartButton("Mød Otto på RCV", "/moed-otto"));
+		buttons.Add(new StartButton("Hvad sker der med...?", "/hvad-sker-der-med"));
+
+		return buttons;
+	}
+
 	protected override async Task OnInitializedAsync()
 	{
-		Exhibition = await ExhibitionService.GetExhibitionByIdAsync(exhibitionId);
-		ExhibitionQuizzes = await QuizService.GetQuizzesForExhibitionByExIdAsync(exhibitionId);
+		LayoutState.OttoSay("Et øjeblik, jeg henter udstillingen...", OttoPose.Walking);
+
+		// Ventetiden startes samtidig med hentningen, så den kun gør siden langsommere, hvis API'et er hurtigere
+		var minimumLoading = Task.Delay(Kiosk.MinLoadingMilliseconds);
+
+		// Hentes ind i lokale variabler og vises først, når ventetiden er gået
+		// URL'en viser titlen, men API'et skal bruge id'et, så udstillingen slås op først
+		var exhibition = ExhibitionSlug != null
+			? await ExhibitionService.GetExhibitionBySlugAsync(ExhibitionSlug)
+			: await ExhibitionService.GetExhibitionByIdAsync(exhibitionId);
+
+		if (exhibition == null)
+		{
+			NavigationManager.NavigateTo("/not-found", replace: true);
+			return;
+		}
+
+		var quizzes = await QuizService.GetQuizzesForExhibitionByExIdAsync(exhibition.Id);
+
+		await minimumLoading;
+		Exhibition = exhibition;
+		ExhibitionQuizzes = quizzes;
+
+		// Quizzen der er tilknyttet udstillingen er den aktive. Er der flere, bruges den første
+		StartButtons = CreateStartButtons(ExhibitionQuizzes.FirstOrDefault());
+
+		// Er det skærmens udstilling, huskes titlen, så knapper og "Er du der stadig?" bruger titel-URL'en
+		var slug = Slug.From(exhibition.Title);
+		if (exhibition.Id == Kiosk.ExhibitionId)
+			Kiosk.ExhibitionSlug = slug;
+
+		// Kom man ind med id'et, skiftes URL'en til titlen. replace: true, så "tilbage" ikke går til id-URL'en
+		if (ExhibitionSlug == null)
+			NavigationManager.NavigateTo($"/exhibition/{slug}", replace: true);
+
+		LayoutState.OttoSay("Hej! Jeg er Otto Odder. Tryk på en boble for at komme i gang!", OttoPose.Waving);
 	}
 
 	// Den blob der animerer lige nu (dens url), så kun den får klassen "blob-pop"
@@ -83,6 +140,7 @@ else
 		if (poppingUrl != null) return; // Et tryk ad gangen
 
 		poppingUrl = url;
+		LayoutState.OttoSay("Så går vi i gang!", OttoPose.Walking);
 		StateHasChanged();
 		await Task.Delay(380); // Samme længde som animationen
 		NavigationManager.NavigateTo(url);

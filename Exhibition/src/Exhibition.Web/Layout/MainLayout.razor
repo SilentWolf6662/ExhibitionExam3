@@ -1,12 +1,63 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <main>
-        <div class="px-4 float-start">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">Home</a>
-        </div>
+@implements IDisposable
+@inject Exhibition.Web.Services.LayoutState LayoutState
+@using Radzen
+@using Radzen.Blazor
+@inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
 
-        <article class="content px-4">
-            @Body   
-        </article>
-    </main>
-</div>
+<IdleReset>
+    <div class="page @(LayoutState.ShowDecoration ? "has-otto" : "")">
+        @* Otto står i sin egen kolonne til venstre, så indholdet aldrig ligger oven på ham.
+           QuizPage skjuler ham ved resultatet, så resultatet får hele bredden *@
+        @if (LayoutState.ShowDecoration)
+        {
+            <OttoGuide />
+        }
+
+        <main>
+            <div class="px-4 float-start">
+                @* På skærmen er startsiden udstillingen *@
+                <a href="@Kiosk.ExhibitionUrl">Startside</a>
+            </div>
+
+            <article class="content px-4">
+                @* Fanger fejl fra siderne (fx når API'et ikke svarer). Otto fortæller om fejlen (se OttoErrorBoundary),
+                   og siden viser kun knapperne, så gæsten kan komme videre *@
+                <OttoErrorBoundary @ref="errorBoundary">
+                    <ChildContent>
+                        @Body
+                    </ChildContent>
+                    <ErrorContent>
+                        <div class="error-actions">
+                            <RadzenButton Text="Prøv igen" Icon="refresh" Size="ButtonSize.Large"
+                                          ButtonStyle="ButtonStyle.Secondary" Click="Retry" />
+                            <RadzenButton Text="Til startsiden" Icon="home" Size="ButtonSize.Large"
+                                          ButtonStyle="ButtonStyle.Primary" Click="GoToStart" />
+                        </div>
+                    </ErrorContent>
+                </OttoErrorBoundary>
+            </article>
+        </main>
+    </div>
+</IdleReset>
+
+@code {
+    private OttoErrorBoundary? errorBoundary;
+
+    protected override void OnInitialized() => LayoutState.Changed += StateHasChanged;
+    public void Dispose() => LayoutState.Changed -= StateHasChanged;
+
+    // Ved navigation til en ny side nulstilles fejlen, ellers bliver fejlbeskeden stående
+    protected override void OnParametersSet() => errorBoundary?.Recover();
+
+    // Viser siden igen, så den henter data forfra
+    private void Retry() => errorBoundary?.Recover();
+
+    // På skærmen er startsiden udstillingen, så der gås direkte derhen
+    private void GoToStart()
+    {
+        errorBoundary?.Recover();
+        NavigationManager.NavigateTo(Kiosk.ExhibitionUrl);
+    }
+}

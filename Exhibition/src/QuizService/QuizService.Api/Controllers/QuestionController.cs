@@ -45,6 +45,23 @@ public class QuestionController(
         return Ok(question);
     }
 
+    [HttpGet("~/api/quiz/{quizId:Guid}/question")]
+    [EndpointSummary("Get the questions of a quiz")]
+    [EndpointDescription("Returns the questions and answer options of one quiz, without the correct answer, so it can be used by visitors. The list is empty if the quiz has no questions.")]
+    [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<QuestionResponse>>> GetByQuizIdAsync(Guid quizId)
+    {
+        var list = await queries.GetByQuizIdAsync(quizId);
+
+        // Mappes til QuestionResponse, så det rigtige svar (CorrectAnswerId) ikke sendes til browseren
+        var response = list
+            .Select(q => new QuestionResponse(q.Id, q.Context,
+                q.AnswerOptions.Select(a => new AnswerOptionResponse(a.Id, a.QuestionId, a.Context)).ToList()))
+            .ToList();
+
+        return Ok(response);
+    }
+
     // Route tilføjes til quiz, ikke question med "~"
     [HttpPost("~/api/quiz/{quizId:Guid}/question")] 
     [Authorize] // Kun administratorer med gyldig JWT

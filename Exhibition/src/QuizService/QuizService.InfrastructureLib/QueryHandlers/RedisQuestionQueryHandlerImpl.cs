@@ -40,6 +40,25 @@ public class RedisQuestionQueryHandlerImpl(IConnectionMultiplexer redis) : IQues
         return hash.Length == 0 ? null : ToDto(hash);
     }
 
+    public async Task<IReadOnlyList<QuestionDto>> GetByQuizIdAsync(Guid quizId)
+    {
+        var ids = await _db.SetMembersAsync(QuestionIds);
+        if (ids.Length == 0)
+            return [];
+
+        var tasks = ids
+            .Select(id => _db.HashGetAllAsync(RedisKeys.Question(Guid.Parse(id.ToString()))))
+            .ToArray();
+        var hashes = await Task.WhenAll(tasks);
+
+        // Kun spørgsmål hvor feltet QuizId matcher
+        var quizIdText = quizId.ToString();
+        return hashes
+            .Where(h => h.Any(e => e.Name == QuestionFields.QuizId && e.Value == quizIdText))
+            .Select(ToDto)
+            .ToList();
+    }
+
     private static QuestionDto ToDto(HashEntry[] hash)
     {
         var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());

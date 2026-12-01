@@ -8,13 +8,12 @@ namespace Exhibition.Web.Services
 {
     public class AnswerOptionService(HttpClient httpClient) : IAnswerOptionService
     {
-        private readonly string baseUrl = "https://localhost:7124";
 
         async Task<IReadOnlyList<AnswerOptionResponse>> IAnswerOptionService.GetAnswerOptionsAsync()
         {
 
-            // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: https://localhost:7124/api/exhibition/{exhibitionId})
-            var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/answeroption");
+            // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: api/exhibition/{exhibitionId})
+            var request = new HttpRequestMessage(HttpMethod.Get, $"api/answeroption");
 
             // Anmodningen skal inkludere legitimationsoplysninger (cookies, autorisation osv) i browseren
             request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);

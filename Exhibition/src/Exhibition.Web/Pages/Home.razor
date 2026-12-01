@@ -4,6 +4,8 @@
 @using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService Service
 @inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.LayoutState LayoutState
 
 <PageTitle>Skærmens Udstilling Indlæser...</PageTitle>
 <header>
@@ -12,8 +14,10 @@
 
 
 @code {
-    protected override async Task OnInitializedAsync()
+    // Skærmens udstilling står i wwwroot/appsettings.json (Kiosk:ExhibitionId)
+    protected override void OnInitialized()
     {
-        NavigationManager.NavigateTo("exhibition/e9d76a52-7565-425b-b6de-697e6e55962d");
+        LayoutState.OttoSay("Et øjeblik, jeg finder udstillingen...", OttoPose.Walking);
+        NavigationManager.NavigateTo(Kiosk.ExhibitionUrl);
     }
 }
