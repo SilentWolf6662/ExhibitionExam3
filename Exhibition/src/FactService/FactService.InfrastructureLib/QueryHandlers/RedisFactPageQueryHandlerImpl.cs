@@ -69,4 +69,3 @@ public class RedisFactPageQueryHandlerImpl(IConnectionMultiplexer redis) : IFact
             GetExhibitionIds(hash));
     }
 }
-

@@ -117,8 +117,10 @@ namespace QuizService.DomainLib.Entities
         // Fjerner kun koblingen, selve udstillingen findes stadig
         public void UnlinkFromExhibition(Guid exhibitionId)
         {
-            if (_quizExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId) == 0)
+            if (!IsLinkedTo(exhibitionId))
                 throw new DomainException("Quizzen er ikke koblet til udstillingen");
+
+            _quizExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId);
         }
 
         public bool IsLinkedTo(Guid exhibitionId) => _quizExhibitions.Any(e => e.ExhibitionId == exhibitionId);

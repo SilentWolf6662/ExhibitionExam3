@@ -2,7 +2,6 @@
 using FactService.FacadeLib.Queries.Interfaces;
 using FactService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
-using System.Text.Json;
 
 namespace FactService.InfrastructureLib.QueryHandlers;
 

@@ -14,7 +14,7 @@ public class FactBox
 
     private FactBox() { } // Til EF Core
 
-    // Så kun factbox kan oprette sig selv
+    // FactBox Kan kun oprettes af FactPage, da den skal have en FactPageId
     internal FactBox(Guid factPageId, string title, string content)
     {
         Id = Guid.NewGuid();

@@ -55,10 +55,10 @@ public class FactBoxController(
     public async Task<ActionResult<IReadOnlyList<FactBoxResponse>>> GetByFactPageIdAsync(Guid factPageId)
     {
         var list = await queries.GetByFactPageIdAsync(factPageId);
-
+        
         // Mappes til FactBoxResponse
         var response = list
-            .Select(q => new FactBoxResponse(q.Id, q.Title, q.Content))
+            .Select(fb => new FactBoxResponse(fb.Id, fb.Title, fb.Content))
             .ToList();
 
         return Ok(response);

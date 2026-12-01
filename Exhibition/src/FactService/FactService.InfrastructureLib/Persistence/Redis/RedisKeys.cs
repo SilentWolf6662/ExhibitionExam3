@@ -44,6 +44,7 @@ public class RedisKeys
     public static class MediaBoxFields
     {
         public const string Id = "Id";
+        public const string FactPageId = "FactPageId";
         public const string Context = "Context";
         public const string MediaUrl = "MediaUrl";
     }

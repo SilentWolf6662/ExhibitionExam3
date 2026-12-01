@@ -9,10 +9,9 @@ public class DeleteFactBoxHandler(IFactBoxRepository factBoxes, IFactPageReposit
 {
     public async Task HandleAsync(FactBoxDeleteCommand command)
     {
-        // Hent factBox og 
+        // Hent factBox og factPage
         var factBox = await factBoxes.GetByIdAsync(command.Id)
                        ?? throw new NotFoundException("FactBox findes ikke");
-
         var factPage = await factPages.GetByIdAsync(factBox.FactPageId)
                    ?? throw new NotFoundException("FactPage findes ikke");
 

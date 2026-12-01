@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace FactService.InfrastructureLib.Persistence.Configurations;
 
 /// <summary>
-/// Tabel-mapping for Fact
+/// Tabel-mapping for FactBox
 /// </summary>
 public class FactBoxConfiguration : IEntityTypeConfiguration<FactBox>
 {

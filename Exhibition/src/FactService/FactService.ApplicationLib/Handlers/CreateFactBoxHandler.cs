@@ -13,7 +13,7 @@ public class CreateFactBoxHandler(IFactPageRepository _factpages) : ICreateFactB
         var factpage = await _factpages.GetByIdAsync(command.FactPageId)
                    ?? throw new NotFoundException("Faktasiden findes ikke");
 
-        // Faktaboksen opretter spørgsmålet, så det kun hører til den
+        // Faktasiden opretter faktaboksen, så det kun hører til faktasiden
         var factbox = factpage.AddFactBox(
             new NewFactBox(command.Title, command.Content));
 

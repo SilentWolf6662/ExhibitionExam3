@@ -6,7 +6,6 @@ using FactService.FacadeLib.Commands.Interfaces;
 using FactService.FacadeLib.Queries.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Mysqlx.Crud;
 
 namespace FactService.Api.Controllers;
 
@@ -79,7 +78,8 @@ public class FactPageController(
         {
             var id = await create.HandleAsync(new FactPageCreateCommand(
                 request.Title,
-                (request.FactBoxes ?? []).Select(q => new NewFactBoxDto(q.Title, q.Context))
+                (request.FactBoxes ?? []).Select(q => new NewFactBoxDto(q.Title, q.Context)),
+                (request.MediaBoxes ?? []).Select(q => new NewMediaBoxDto(q.Context, q.MediaUrl))
                 ));
 
             // 201 Created med Location-header til GET api/fact-page/{id}
