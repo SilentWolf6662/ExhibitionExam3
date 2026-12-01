@@ -23,4 +23,11 @@ public class EfFactBoxQueryHandlerImpl(FactServiceDbContext db) : IFactBoxQuerie
             .Where(f => f.Id == id)
             .Select(f => new FactBoxDto(f.Id, f.Title, f.Content))
             .FirstOrDefaultAsync();
+
+    public async Task<IReadOnlyList<FactBoxDto>> GetByFactPageIdAsync(Guid factPageId) =>
+    await db.FactBoxes
+        .AsNoTracking()
+        .Where(f => f.FactPageId == factPageId)
+        .Select(f => new FactBoxDto(f.Id, f.Title, f.Content))
+        .ToListAsync();
 }

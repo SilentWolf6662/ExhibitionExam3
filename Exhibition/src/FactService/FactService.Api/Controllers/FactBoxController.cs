@@ -46,6 +46,24 @@ public class FactBoxController(
         return Ok(factBox);
     }
 
+    // GET factboxes by fact page id
+    // Route tilføjes til fact-page, ikke fact-box med "~"
+    [HttpGet("~/api/FactPage/{factPageId:Guid}/fact-box")] // api/fact-page/{factPageId}/fact-box
+    [EndpointSummary("Get the factboxes of a fact page")]
+    [EndpointDescription("Returns the factboxes of one fact page. The list is empty if the fact page has no factboxes.")]
+    [ProducesResponseType<IReadOnlyList<FactBoxResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<FactBoxResponse>>> GetByFactPageIdAsync(Guid factPageId)
+    {
+        var list = await queries.GetByFactPageIdAsync(factPageId);
+
+        // Mappes til FactBoxResponse
+        var response = list
+            .Select(q => new FactBoxResponse(q.Id, q.Title, q.Content))
+            .ToList();
+
+        return Ok(response);
+    }
+
     // POST create factbox
     // Route tilføjes til fact-page, ikke fact-box med "~"
     [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] // api/fact-page/{factPageId}/fact-box

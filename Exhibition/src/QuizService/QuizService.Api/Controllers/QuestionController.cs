@@ -47,6 +47,7 @@ public class QuestionController(
     }
 
     // GET questions by quiz id
+    // Route tilføjes til quiz, ikke question med "~"
     [HttpGet("~/api/quiz/{quizId:Guid}/question")] // api/quiz/{quizId}/question
     [EndpointSummary("Get the questions of a quiz")]
     [EndpointDescription("Returns the questions and answer options of one quiz, without the correct answer, so it can be used by visitors. The list is empty if the quiz has no questions.")]
