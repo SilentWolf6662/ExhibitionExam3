@@ -15,8 +15,8 @@ public class QuizTest
 
         Assert.NotEqual(Guid.Empty, quiz.Id);
         Assert.Equal("Sortering", quiz.Title);
-        Assert.Equal(2, quiz.questions.Count);
-        Assert.All(quiz.questions, q => Assert.Equal(quiz.Id, q.QuizId));
+        Assert.Equal(2, quiz.Questions.Count);
+        Assert.All(quiz.Questions, q => Assert.Equal(quiz.Id, q.QuizId));
         Assert.Empty(quiz.ExhibitionIds);
     }
 
@@ -67,8 +67,8 @@ public class QuizTest
 
         var question = quiz.AddQuestion(NewQuestionData("Hvor skal metal hen?", "Metal", "Rest"));
 
-        Assert.Equal(3, quiz.questions.Count);
-        Assert.Same(question, quiz.questions[^1]);
+        Assert.Equal(3, quiz.Questions.Count);
+        Assert.Same(question, quiz.Questions[^1]);
         Assert.True(quiz.ContainsQuestion(question.Id));
     }
 
@@ -80,7 +80,7 @@ public class QuizTest
         var third = quiz.AddQuestion(NewQuestionData("Hvor skal metal hen?", "Metal", "Rest"));
         var fourth = quiz.AddQuestion(NewQuestionData("Hvor skal papir hen?", "Papir", "Rest"));
 
-        Assert.Equal([third.Id, fourth.Id], quiz.questions.Skip(2).Select(q => q.Id));
+        Assert.Equal([third.Id, fourth.Id], quiz.Questions.Skip(2).Select(q => q.Id));
     }
 
     // Nyt spørgsmål kommer sidst, også efter et er fjernet
@@ -88,14 +88,14 @@ public class QuizTest
     public void New_Question_Comes_Last_After_Remove()
     {
         var quiz = CreateQuiz();
-        var first = quiz.questions[0];
-        var second = quiz.questions[1];
+        var first = quiz.Questions[0];
+        var second = quiz.Questions[1];
         var third = quiz.AddQuestion(NewQuestionData("Hvor skal metal hen?", "Metal", "Rest"));
 
         quiz.RemoveQuestion(first.Id);
         var fourth = quiz.AddQuestion(NewQuestionData("Hvor skal papir hen?", "Papir", "Rest"));
 
-        Assert.Equal([second.Id, third.Id, fourth.Id], quiz.questions.Select(q => q.Id));
+        Assert.Equal([second.Id, third.Id, fourth.Id], quiz.Questions.Select(q => q.Id));
     }
 
     // Et tomt Id findes ikke i quizzen
@@ -117,7 +117,7 @@ public class QuizTest
         quiz.RemoveQuestion(extra.Id);
 
         Assert.False(quiz.ContainsQuestion(extra.Id));
-        Assert.Equal(2, quiz.questions.Count);
+        Assert.Equal(2, quiz.Questions.Count);
     }
 
     // Quizzen må ikke komme under minimum
@@ -125,10 +125,10 @@ public class QuizTest
     public void Remove_Question_Below_Minimum_Throws()
     {
         var quiz = CreateQuiz();
-        var id = quiz.questions[0].Id;
+        var id = quiz.Questions[0].Id;
 
         Assert.Throws<DomainException>(() => quiz.RemoveQuestion(id));
-        Assert.Equal(2, quiz.questions.Count);
+        Assert.Equal(2, quiz.Questions.Count);
     }
 
     // Kan ikke fjerne et spørgsmål der ikke er i quizzen
@@ -146,7 +146,7 @@ public class QuizTest
     {
         var quiz = CreateQuiz();
 
-        Assert.Same(quiz.questions[0], quiz.GetQuestion(quiz.questions[0].Id));
+        Assert.Same(quiz.Questions[0], quiz.GetQuestion(quiz.Questions[0].Id));
         Assert.Throws<DomainException>(() => quiz.GetQuestion(Guid.NewGuid()));
     }
 

@@ -43,7 +43,7 @@ public class Player
 
         Id = Guid.NewGuid();
         QuizId = quiz.Id;
-        TotalQuestions = quiz.questions.Count;
+        TotalQuestions = quiz.Questions.Count;
         StartedAt = DateTime.UtcNow;
     }
 
@@ -89,7 +89,7 @@ public class Player
 
         _answers.Clear();
         CorrectAnswers = 0;
-        TotalQuestions = quiz.questions.Count;
+        TotalQuestions = quiz.Questions.Count;
         StartedAt = DateTime.UtcNow;
         FinishedAt = null;
     }

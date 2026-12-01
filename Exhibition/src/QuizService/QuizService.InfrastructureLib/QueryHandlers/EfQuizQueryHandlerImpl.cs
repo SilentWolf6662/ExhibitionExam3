@@ -9,7 +9,6 @@ namespace QuizService.InfrastructureLib.QueryHandlers;
 /// EF Core-implementering af IQuizQueries (MySQL/MariaDB).
 /// Læser kun, så AsNoTracking og projektion direkte til DTO (henter kun de kolonner der skal bruges).
 /// </summary>
-
 public class EfQuizQueryHandlerImpl(QuizServiceDbContext db) : IQuizQueries
 {
     public async Task<IReadOnlyList<QuizDto>> GetAllAsync() =>

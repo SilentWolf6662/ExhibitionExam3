@@ -4,6 +4,7 @@ namespace FactService.FacadeLib.Commands.Interfaces
 {
     public interface ICreateFactBoxHandler
     {
-        Task HandleAsync(FactBoxCreateCommand command);
+        // Returnerer Id på den nye faktaboks. Kaster NotFoundException hvis faktasiden ikke findes
+        Task<Guid> HandleAsync(FactBoxCreateCommand command);
     }
 }

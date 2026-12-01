@@ -1,4 +1,5 @@
-﻿using FactService.ApplicationLib.Repositories;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using FactService.ApplicationLib.Repositories;
 using FactService.DomainLib.Entities;
 using FactService.InfrastructureLib.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -23,8 +24,20 @@ public class EfFactPageRepositoryImpl(FactServiceDbContext db) : IFactPageReposi
             .Include(q => q.MediaBoxes)
             .FirstOrDefaultAsync(q => q.Id == id);
 
-    public async Task UpdateAsync(FactPage factPage) =>
-        await db.SaveChangesAsync();
+    // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se QuizConfiguration)
+    public async Task UpdateAsync(FactPage factPage)
+    {
+        db.Entry(factPage).Property(e => e.Version).CurrentValue++;
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyException("Faktasiden er ændret eller slettet af en anden. Hent den igen og prøv igen");
+        }
+    }
 
     public async Task DeleteAsync(FactPage factPage)
     {

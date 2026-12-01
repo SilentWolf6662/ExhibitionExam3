@@ -14,7 +14,7 @@ namespace QuizService.DomainLib.Entities
         private readonly List<Question> _questions = new();
 
         // Quizzens spørgsmål. Quizzen ejer dem, og de ligger i tabellen Questions med QuizId
-        public IReadOnlyList<Question> questions => _questions.AsReadOnly();
+        public IReadOnlyList<Question> Questions => _questions.AsReadOnly();
 
         private readonly List<QuizExhibition> _quizExhibitions = new();
 

@@ -2,11 +2,13 @@
 using FactService.DomainLib.Entities;
 using FactService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
-using System.Reflection;
-using System.Text.Json;
 
 namespace FactService.InfrastructureLib.Repositories;
 
+/// <summary>
+/// Midlertidig Redis-implementering af IFactBoxRepository.
+/// Vælges med "Database:Provider": "Redis" i AppHost, ellers bruges EF Core-versionen.
+/// </summary>
 public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBoxRepository
 {
     private readonly IDatabase _db = redis.GetDatabase();

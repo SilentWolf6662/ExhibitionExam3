@@ -7,7 +7,7 @@ namespace QuizService.ApplicationLib.Repositories;
 /// </summary>
 public interface IQuestionRepository
 {
-    Task AddAsync(Question question);
+    Task CreateAsync(Question question);
 
     // Returnerer null hvis question ikke findes
     Task<Question?> GetByIdAsync(Guid id);

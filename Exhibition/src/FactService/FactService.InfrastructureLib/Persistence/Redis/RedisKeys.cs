@@ -27,14 +27,16 @@ public class RedisKeys
     {
         public const string Id = "Id";
         public const string Title = "Title";
-
-        // Udstillings-id'erne gemmes som JSON: [[...], [...]]
         public const string ExhibitionIds = "ExhibitionIds";
+
+        // faktabox-id'erne gemmes som JSON: [[...], [...]]
+        public const string FactBoxIds = "FactBoxIds";
     }
 
     public static class FactBoxFields
     {
         public const string Id = "Id";
+        public const string FactPageId = "FactPageId";
         public const string Title = "Title";
         public const string Content = "Content";
     }

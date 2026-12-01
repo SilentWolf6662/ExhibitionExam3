@@ -6,22 +6,20 @@ namespace FactService.DomainLib.Entities;
 public class FactBox
 {
     public Guid Id { get; private set; }
+    public Guid FactPageId { get; private set; } // Faktaboksen hører kun til denne faktaside
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string Content { get; private set; } = string.Empty;
 
     private FactBox() { } // Til EF Core
 
     // Så kun factbox kan oprette sig selv
-    private FactBox(string title, string content)
+    internal FactBox(Guid factPageId, string title, string content)
     {
         Id = Guid.NewGuid();
+        FactPageId = factPageId;
         Update(title, content);
-    }
-
-    public static FactBox Create(string title, string content)
-    {
-        var factBox = new FactBox(title, content);
-        return factBox;
     }
 
     // Bruges både ved oprettelse og når admin retter teksten

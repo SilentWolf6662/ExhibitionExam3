@@ -20,7 +20,7 @@ public class EfQuizRepositoryImpl(QuizServiceDbContext db) : IQuizRepository
     // Tracked og med spørgsmål og svarmuligheder, da quizzen ejer dem
     public async Task<Quiz?> GetByIdAsync(Guid id) =>
         await db.Quizzes
-            .Include(q => q.questions)
+            .Include(q => q.Questions)
             .ThenInclude(q => q.AnswerOptions)
             .FirstOrDefaultAsync(q => q.Id == id);
 

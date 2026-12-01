@@ -7,6 +7,9 @@ public class FactPage
 {
     public Guid Id { get; private set; }
 
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
+
     public string Title { get; private set; } = string.Empty;
 
     private readonly List<FactBox> _factBoxes = new();
@@ -39,18 +42,54 @@ public class FactPage
         Update(title);
     }
 
-    public static FactPage Create(string title)
+    public static FactPage Create(string title, IEnumerable<NewFactBox> newFactBoxes)
     {
-        //var list = newFactBoxes.ToList();
-        //if (list.Count == 0)
-        //    throw new DomainException("En faktaside skal have mindst én faktaboks");
+        var list = newFactBoxes.ToList();
+        if (list.Count == 0)
+            throw new DomainException("En faktaside skal have mindst én faktaboks");
 
         var factPage = new FactPage(title);
-        //foreach (var fb in list)
-        //    factPage.AddFactBox(fb);
+        foreach (var fb in list)
+            factPage.AddFactBox(fb);
 
         return factPage;
     }
+
+    public FactBox AddFactBox(NewFactBox data)
+    {
+        if (data == null)
+            throw new DomainException("Ugyldigt faktaboks-data");
+
+        // Ny faktaboks kommer altid sidst
+        var factBox = new FactBox(Id, data.Title, data.Content);
+        _factBoxes.Add(factBox);
+
+        return factBox;
+    }
+
+    // Fjerner kun faktaboksen fra faktasiden, selve faktaboksen findes stadig
+    public void RemoveFactBox(Guid factBoxId)
+    {
+        if (!ContainsFactBox(factBoxId))
+            throw new DomainException("Faktaboksen findes ikke i denne faktaside");
+
+        _factBoxes.RemoveAll(q => q.Id == factBoxId);
+    }
+
+    //public void AddMediaBox(MediaBox mediaBox)
+    //{
+    //    if (mediaBox.Id == Guid.Empty)
+    //        throw new DomainException("Ugyldigt medieboks-id");
+
+    //    // Ny medieboks kommer altid sidst
+    //    _mediaBoxes.Add(mediaBox);
+    //}
+
+    //public void RemoveMediaBox(Guid mediaBoxId)
+    //{
+    //    if (_mediaBoxes.RemoveAll(q => q.Id == mediaBoxId) == 0)
+    //        throw new DomainException("Medieboksen findes ikke i denne faktaside");
+    //}
 
     public void Update(string title)
     {
@@ -69,59 +108,33 @@ public class FactPage
         Title = title.Trim();
     }
 
-    public void AddFactBox(NewFactBox data)
-    {
-        if (data == null)
-            throw new DomainException("Ugyldigt faktaboks-data");
 
-        // Ny faktaboks kommer altid sidst
-        var factBox = FactBox.Create(data.Title, data.Content);
-        _factBoxes.Add(factBox);
-    }
 
-    // Fjerner kun faktaboksen fra faktasiden, selve faktaboksen findes stadig
-    public void RemoveFactBox(Guid factBoxId)
-    {
-        if (_factBoxes.RemoveAll(q => q.Id == factBoxId) == 0)
-            throw new DomainException("Faktaboksen findes ikke i denne faktaside");
-    }
 
-    public void AddMediaBox(MediaBox mediaBox)
-    {
-        if (mediaBox.Id == Guid.Empty)
-            throw new DomainException("Ugyldigt medieboks-id");
 
-        // Ny medieboks kommer altid sidst
-        _mediaBoxes.Add(mediaBox);
-    }
-
-    public void RemoveMediaBox(Guid mediaBoxId)
-    {
-        if (_mediaBoxes.RemoveAll(q => q.Id == mediaBoxId) == 0)
-            throw new DomainException("Medieboksen findes ikke i denne faktaside");
-    }
+    public bool ContainsFactBox(Guid factBoxId) => _factBoxes.Any(q => q.Id == factBoxId);
 
     // En faktaside uden faktabokse kan ikke vises
     public bool CanBeShown => _factBoxes.Count > 0;
 
     // Kobler faktasiden til en udstilling i Core-servicen
-    public void AddFactPageToExhibition(Guid exhibitionId)
+    public void LinkToExhibition(Guid exhibitionId)
     {
         if (exhibitionId == Guid.Empty)
             throw new DomainException("Ugyldigt udstillings-id");
 
-        if (ContainsExhibition(exhibitionId))
+        if (IsLinkedTo(exhibitionId))
             throw new DomainException("Faktasiden er allerede koblet til udstillingen");
 
         _factPageExhibitions.Add(new FactPageExhibition(exhibitionId));
     }
 
     // Fjerner kun koblingen, selve udstillingen findes stadig
-    public void RemoveFactPageFromExhibition(Guid exhibitionId)
+    public void UnlinkFromExhibition(Guid exhibitionId)
     {
         if (_factPageExhibitions.RemoveAll(e => e.ExhibitionId == exhibitionId) == 0)
             throw new DomainException("Faktasiden er ikke koblet til udstillingen");
     }
     
-    public bool ContainsExhibition(Guid exhibitionId) => _factPageExhibitions.Any(e => e.ExhibitionId == exhibitionId);
+    public bool IsLinkedTo(Guid exhibitionId) => _factPageExhibitions.Any(e => e.ExhibitionId == exhibitionId);
 }

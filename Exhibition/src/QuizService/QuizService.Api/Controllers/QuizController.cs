@@ -65,7 +65,7 @@ public class QuizController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a quiz")]
-    [EndpointDescription("Creates a new quiz with at least 2 questions. Title is required. Returns the new id and a Location header to the quiz.")]
+    [EndpointDescription("Creates a new quiz with at least 2 Questions. Title is required. Returns the new id and a Location header to the quiz.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Guid>> CreateQuiz(QuizCreateRequest request)
@@ -123,7 +123,7 @@ public class QuizController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a quiz")]
-    [EndpointDescription("Deletes a quiz by id. Its questions are deleted too.")]
+    [EndpointDescription("Deletes a quiz by id. Its Questions are deleted too.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteQuiz(Guid quizId)

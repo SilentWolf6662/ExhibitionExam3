@@ -34,8 +34,8 @@ public class QuestionController(
     }
 
     [HttpGet]
-    [EndpointSummary("Get all questions")]
-    [EndpointDescription("Returns every question. The list is empty if no questions exist.")]
+    [EndpointSummary("Get all Questions")]
+    [EndpointDescription("Returns every question. The list is empty if no Questions exist.")]
     [ProducesResponseType<IReadOnlyList<QuestionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<QuestionDto>>> GetAllAsync()
     {
@@ -115,7 +115,7 @@ public class QuestionController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a question")]
-    [EndpointDescription("Deletes a question by id. Fails with 400 if the quiz would have fewer than 2 questions.")]
+    [EndpointDescription("Deletes a question by id. Fails with 400 if the quiz would have fewer than 2 Questions.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

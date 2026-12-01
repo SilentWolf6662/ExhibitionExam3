@@ -12,7 +12,7 @@ public class PlayerTest
     private static (Quiz Quiz, Question First, Question Second) Setup()
     {
         var quiz = CreateQuiz();
-        return (quiz, quiz.questions[0], quiz.questions[1]);
+        return (quiz, quiz.Questions[0], quiz.Questions[1]);
     }
 
     private static Guid Correct(Question question) => question.AnswerOptions[0].Id;
@@ -132,7 +132,7 @@ public class PlayerTest
         var player = new Player(quiz);
         var otherQuiz = CreateQuiz("Anden quiz");
 
-        Assert.Throws<DomainException>(() => player.Answer(otherQuiz, otherQuiz.questions[0].Id, Correct(first)));
+        Assert.Throws<DomainException>(() => player.Answer(otherQuiz, otherQuiz.Questions[0].Id, Correct(first)));
     }
 
     // Svaret skal høre til spørgsmålet

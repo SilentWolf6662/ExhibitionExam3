@@ -1,3 +1,3 @@
 ﻿namespace FactService.FacadeLib.Commands.DTOs;
 
-public record FactBoxCreateCommand(string Title, string Content);
+public record FactBoxCreateCommand(Guid FactPageId, string Title, string Content);

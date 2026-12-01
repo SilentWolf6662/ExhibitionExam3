@@ -27,8 +27,8 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
         if (!await transaction.ExecuteAsync())
             throw new InvalidOperationException("Quizzen kunne ikke gemmes i Redis");
 
-        foreach (var question in quiz.questions)
-            await questions.AddAsync(question);
+        foreach (var question in quiz.Questions)
+            await questions.CreateAsync(question);
     }
 
     public async Task<Quiz?> GetByIdAsync(Guid id)
@@ -84,13 +84,13 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
         if (!await transaction.ExecuteAsync())
             throw new ConcurrencyException("Quizzen er ændret eller slettet af en anden. Hent den igen og prøv igen");
 
-        foreach (var question in quiz.questions)
+        foreach (var question in quiz.Questions)
         {
             if (!storedIds.Contains(question.Id))
-                await questions.AddAsync(question);
+                await questions.CreateAsync(question);
         }
 
-        var currentIds = quiz.questions.Select(q => q.Id).ToList();
+        var currentIds = quiz.Questions.Select(q => q.Id).ToList();
         foreach (var removedId in storedIds.Except(currentIds))
         {
             var removed = await questions.GetByIdAsync(removedId);
@@ -105,7 +105,7 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
         var transaction = _db.CreateTransaction();
 
         // Spørgsmålene hører kun til denne quiz, så de slettes med den
-        foreach (var question in quiz.questions)
+        foreach (var question in quiz.Questions)
             await questions.DeleteAsync(question);
 
         _ = transaction.KeyDeleteAsync(RedisKeys.Quiz(quiz.Id));
@@ -129,7 +129,7 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
         new HashEntry(RedisKeys.QuizFields.Id, quiz.Id.ToString()),
         new HashEntry(RedisKeys.QuizFields.Title, quiz.Title),
         new HashEntry(RedisKeys.QuizFields.ExhibitionIds, JsonSerializer.Serialize(quiz.ExhibitionIds)),
-        new HashEntry(RedisKeys.QuizFields.QuestionIds, JsonSerializer.Serialize(quiz.questions.Select(q => q.Id))),
+        new HashEntry(RedisKeys.QuizFields.QuestionIds, JsonSerializer.Serialize(quiz.Questions.Select(q => q.Id))),
     ];
 
     // Genskaber en gemt Quiz på samme måde som EF Core gør:

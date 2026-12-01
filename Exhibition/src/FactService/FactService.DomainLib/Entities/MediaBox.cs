@@ -6,6 +6,8 @@ namespace FactService.DomainLib.Entities;
 public class MediaBox
 {
     public Guid Id { get; private set; }
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
     public string? Context { get; private set; }
     public string? MediaUrl { get; private set; } // Sti til billede eller video
 
