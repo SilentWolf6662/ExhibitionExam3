@@ -31,4 +31,15 @@ public class EfQuestionQueryHandlerImpl(QuizServiceDbContext db) : IQuestionQuer
                     .Select(a => new AnswerOptionDto(a.Id, a.QuestionId, a.Context))
                     .ToList()))
             .FirstOrDefaultAsync();
+
+    public async Task<IReadOnlyList<QuestionDto>> GetByQuizIdAsync(Guid quizId) =>
+        await db.Questions
+            .AsNoTracking()
+            .Where(q => q.QuizId == quizId)
+            .Select(q => new QuestionDto(q.Id, q.Context, q.CorrectAnswerId,
+                q.AnswerOptions
+                    .OrderBy(a => a.SortOrder)
+                    .Select(a => new AnswerOptionDto(a.Id, a.QuestionId, a.Context))
+                    .ToList()))
+            .ToListAsync();
 }

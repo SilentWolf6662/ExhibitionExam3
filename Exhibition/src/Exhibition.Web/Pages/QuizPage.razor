@@ -1,5 +1,7 @@
-﻿@page "/quiz/{quizId:guid}"
+﻿@page "/quiz/{QuizIdFromUrl:guid}"
+@page "/quiz/{QuizSlug}"
 @using Exhibition.Web.Pages.QuizComponents
+@using Radzen.Blazor
 @using Exhibition.Web.ServiceInterfaces
 @using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService ExhibitionService
@@ -8,6 +10,9 @@
 @inject IAnswerOptionService AnswerOptionService
 @inject IPlayerService PlayerService
 @inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.LayoutState LayoutState
+@implements IDisposable
 
 <PageTitle>Quiz</PageTitle>
 @if (Quiz == null)
@@ -16,9 +21,10 @@
 }
 else if (currentIndex < Questions.Count)
 {
-    <OttoOdderComponent />
-    <h1>@Quiz.Title</h1>
-    <p>Spørgsmål @(currentIndex + 1) af @Questions.Count</p>
+    <div class="quiz-header">
+        <h1>@Quiz.Title</h1>
+        <p>Spørgsmål @(currentIndex + 1) af @Questions.Count</p>
+    </div>
 
     @* @key får Blazor til at lave en ny komponent for hvert spørgsmål *@
     <Question @key="Questions[currentIndex].Id"
@@ -27,9 +33,10 @@ else if (currentIndex < Questions.Count)
 }
 else
 {
-    <h1>Færdig!</h1>
-    <h3>Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h3>
-
+    <div class="center">
+        <h1>Færdig!</h1>
+        <h3>Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h3>
+    </div>
     <div class="results-grid" style="--columns: @ResultColumns">
         @for (var i = 0; i < results.Count; i++)
         {
@@ -41,11 +48,29 @@ else
                         Total="results.Count" />
         }
     </div>
+
+    @* Næste gæst skal kunne komme videre uden at vente på inaktivitets-timeren *@
+    <div class="result-actions">
+        <RadzenButton Text="Prøv igen" Icon="replay" Size="ButtonSize.Large"
+                      ButtonStyle="ButtonStyle.Secondary" Click="StartQuizAsync" />
+        <RadzenButton Text="Tilbage til udstillingen" Icon="arrow_back" Size="ButtonSize.Large"
+                      ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
+        @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score *@
+        <RadzenButton Text="Se highscore" Icon="emoji_events" Size="ButtonSize.Large"
+                      ButtonStyle="ButtonStyle.Warning" Click="@(() => NavigationManager.NavigateTo($"/quiz/{Slug.From(Quiz.Title)}/highscore?player={playerId}"))" />
+    </div>
 }
 
 @code {
     [Parameter]
-    public Guid quizId { get; set; }
+    public Guid QuizIdFromUrl { get; set; }
+
+    // Titlen fra URL'en, fx "/quiz/affaldsquiz". Bruges i stedet for id'et, når den er sat
+    [Parameter]
+    public string? QuizSlug { get; set; }
+
+    // Quizzens id, slået op ud fra URL'en. Bruges til alle kald til API'et
+    private Guid quizId;
 
     public QuizResponse? Quiz { get; set; } = null;
     public IReadOnlyList<QuestionResponse> Questions { get; set; } = new List<QuestionResponse>();
@@ -70,24 +95,115 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Quiz = await QuizService.GetQuizByIdAsync(quizId);
-        Questions = await QuestionService.GetQuestionsAsync();
+        LayoutState.OttoSay("Et øjeblik, jeg henter spørgsmålene...", OttoPose.Walking);
+
+        // Ventetiden startes samtidig med hentningen, så den kun gør siden langsommere, hvis API'et er hurtigere
+        var minimumLoading = Task.Delay(Kiosk.MinLoadingMilliseconds);
+
+        // URL'en viser titlen, men API'et skal bruge id'et, så quizzen slås op først
+        var quiz = QuizSlug != null
+            ? await QuizService.GetQuizBySlugAsync(QuizSlug)
+            : await QuizService.GetQuizByIdAsync(QuizIdFromUrl);
+
+        if (quiz == null)
+        {
+            NavigationManager.NavigateTo("/not-found", replace: true);
+            return;
+        }
+
+        quizId = quiz.Id;
+
+        // Kom man ind med id'et, skiftes URL'en til titlen
+        if (QuizSlug == null)
+            NavigationManager.NavigateTo($"/quiz/{Slug.From(quiz.Title)}", replace: true);
+
+        // Kun spørgsmålene der hører til denne quiz
+        var questions = await QuestionService.GetQuestionsForQuizAsync(quizId);
+
+        // Quizzen vises først, når ventetiden er gået
+        await minimumLoading;
+        Quiz = quiz;
+        Questions = questions;
+
+        await StartQuizAsync();
+    }
+
+    // Starter quizzen forfra: ny spiller, så et nyt forsøg gemmes for sig selv
+    private async Task StartQuizAsync()
+    {
+        results.Clear();
+        currentIndex = 0;
+
+        // Dekorationen kommer frem igen, når quizzen startes forfra
+        LayoutState.SetDecoration(true);
 
         // Gæsten bliver en spiller, så svarene kan gemmes og bedømmes af QuizService
         playerId = await PlayerService.CreatePlayerAsync(quizId);
+
+        LayoutState.OttoSay("Læs spørgsmålet, og tryk på det svar, du tror er rigtigt!");
     }
+
+    // Hvor længe Otto når at sige "rigtigt/forkert" efter sidste svar, før resultatet vises
+    private const int LastAnswerDelayMilliseconds = 2000;
+
+    // Sat mens et svar behandles, så et hurtigt dobbelttryk ikke sender svaret to gange
+    private bool isAnswering;
+
+    // Sat når siden forlades, så en ventende pause ikke skjuler Otto på den næste side
+    private bool isDisposed;
 
     private async Task HandleAnswer(Guid answerOptionId)
     {
-        var question = Questions[currentIndex];
+        if (isAnswering) return;
+        isAnswering = true;
 
-        // QuizService bedømmer svaret. Det rigtige svar kendes ikke i browseren
-        var isCorrect = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
+        try
+        {
+            var question = Questions[currentIndex];
 
-        // Teksten på det valgte svar, så det kan vises i resultatet
-        var answerText = question.AnswerOptions.First(o => o.Id == answerOptionId).Context;
-        results.Add(new AnswerResult(question, answerOptionId, isCorrect));
+            // QuizService bedømmer svaret. Det rigtige svar kendes ikke i browseren
+            var isCorrect = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
+            results.Add(new AnswerResult(question, answerOptionId, isCorrect));
 
-        currentIndex++;
+            var isLastQuestion = currentIndex + 1 >= Questions.Count;
+
+            if (isLastQuestion)
+            {
+                // Otto siger, om det sidste svar var rigtigt, før resultatet vises
+                if (isCorrect)
+                    LayoutState.OttoSay("Rigtigt! Det var det sidste spørgsmål. Lad os se dit resultat!", OttoPose.Waving);
+                else
+                    LayoutState.OttoSay("Ikke helt, men godt forsøgt! Det var det sidste spørgsmål. Lad os se dit resultat!");
+
+                await Task.Delay(LastAnswerDelayMilliseconds);
+
+                // Gæsten kan have forladt siden under pausen (fx "Er du der stadig?")
+                if (isDisposed) return;
+
+                // Skjul dekorationen, når resultatet vises
+                currentIndex++;
+                LayoutState.SetDecoration(false);
+                return;
+            }
+
+            currentIndex++;
+
+            // Otto reagerer på svaret, mens næste spørgsmål vises
+            if (isCorrect)
+                LayoutState.OttoSay("Rigtigt! Godt gået! Her er det næste spørgsmål.", OttoPose.Waving);
+            else
+                LayoutState.OttoSay("Ikke helt, men godt forsøgt! Prøv det næste.");
+        }
+        finally
+        {
+            isAnswering = false;
+        }
+    }
+
+    // Slå dekorationen til igen, når man forlader siden, ellers forbliver den skjult
+    public void Dispose()
+    {
+        isDisposed = true;
+        LayoutState.SetDecoration(true);
     }
 }

@@ -1,0 +1,14 @@
+@page "/hvad-sker-der-med"
+@inject Exhibition.Web.Services.LayoutState LayoutState
+
+<PageTitle>Hvad sker der med...?</PageTitle>
+
+<h1 class="page-title">Hvad sker der med...?</h1>
+
+@* Pladsholder: her kommer en lille animeret rejse, hvor forskellige materialer følges
+   fra skraldespanden til et nyt produkt eller deres endestation *@
+
+@code {
+    protected override void OnInitialized() =>
+        LayoutState.OttoSay("Følg med, når affaldet rejser fra skraldespanden til et nyt produkt!", OttoPose.Walking);
+}

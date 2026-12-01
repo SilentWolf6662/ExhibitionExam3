@@ -72,6 +72,23 @@ main {
 
     .top-row, article {
         padding-left: 2rem !important;
-        padding-right: 1.5rem !important;
+        padding-right: 2rem !important; /* Samme som venstre, så indholdet står præcis i midten */
+    }
+}
+
+/* Knapperne der vises i stedet for siden, når der er sket en fejl (Otto forklarer fejlen) */
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin: 4rem 0;
+}
+
+/* Når Otto står i venstre side, får indholdet lige så meget luft i højre side.
+   Så står indholdet midt på skærmen i stedet for midt i pladsen ved siden af Otto */
+@media (min-width: 641px) {
+    .page.has-otto main {
+        padding-right: var(--otto-width);
     }
 }

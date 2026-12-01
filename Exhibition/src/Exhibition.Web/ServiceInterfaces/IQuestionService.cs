@@ -4,6 +4,6 @@ namespace Exhibition.Web.ServiceInterfaces
 {
     public interface IQuestionService
     {
-        Task<IReadOnlyList<QuestionResponse>> GetQuestionsAsync();
+        Task<IReadOnlyList<QuestionResponse>> GetQuestionsForQuizAsync(Guid quizId);
     }
 }

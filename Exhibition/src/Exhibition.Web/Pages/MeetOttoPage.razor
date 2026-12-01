@@ -1,0 +1,13 @@
+@page "/moed-otto"
+@inject Exhibition.Web.Services.LayoutState LayoutState
+
+<PageTitle>Mød Otto på RCV</PageTitle>
+
+<h1 class="page-title">Mød Otto på RCV</h1>
+
+@* Pladsholder: indholdet om Otto og RCV laves her *@
+
+@code {
+    protected override void OnInitialized() =>
+        LayoutState.OttoSay("Hej! Her kan du lære mig at kende og høre, hvad jeg laver på RCV.", OttoPose.Waving);
+}

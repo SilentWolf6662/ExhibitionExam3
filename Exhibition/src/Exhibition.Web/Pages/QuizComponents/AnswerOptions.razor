@@ -6,7 +6,7 @@
 	@foreach (var option in AnswerOption)
 	{
 		<RadzenButton Click="@(() => OnAnswered.InvokeAsync(option.Id))"
-					  class="rz-border-radius-2"
+					  class="rz-border-radius-2 answer-button"
 					  ButtonStyle="ButtonStyle.Primary">
 			@option.Context
 		</RadzenButton>
