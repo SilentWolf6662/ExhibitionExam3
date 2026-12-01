@@ -19,6 +19,17 @@ public class QuestionController(
     IDeleteQuestionHandler delete,
     IQuestionQueries queries) : ControllerBase
 {
+    [HttpGet]
+    [EndpointSummary("Get all Questions")]
+    [EndpointDescription("Returns every question. The list is empty if no Questions exist.")]
+    [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<QuestionResponse>>> GetAllAsync()
+    {
+        var list = await queries.GetAllAsync();
+
+        return Ok(list);
+    }
+
     [HttpGet("{questionId:Guid}", Name = "GetQuestionById")]
     [EndpointSummary("Get a question by id")]
     [EndpointDescription("Returns the question text and the id of the correct answer option.")]
@@ -34,19 +45,8 @@ public class QuestionController(
         return Ok(question);
     }
 
-    [HttpGet]
-    [EndpointSummary("Get all questions")]
-    [EndpointDescription("Returns every question. The list is empty if no questions exist.")]
-    [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<QuestionResponse>>> GetAllAsync()
-    {
-        var list = await queries.GetAllAsync();
-
-        return Ok(list);
-    }
-
-
-    [HttpPost("~/api/quiz/{quizId:Guid}/question")] // Route tilføjes til quiz, ikke question med "~"
+    // Route tilføjes til quiz, ikke question med "~"
+    [HttpPost("~/api/quiz/{quizId:Guid}/question")] 
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a question to a quiz")]

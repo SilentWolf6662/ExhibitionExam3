@@ -13,7 +13,6 @@ namespace FactService.InfrastructureLib.Extensions;
 /// <summary>
 /// Registrerer Infrastructure-lagets services i DI-containeren
 /// </summary>
-
 public static class InfrastructureDI
 {
     /// <summary>
@@ -57,8 +56,8 @@ public static class InfrastructureDI
         builder.Services.AddScoped<IFactPageQueries, RedisFactPageQueryHandlerImpl>();
         builder.Services.AddScoped<IFactPageRepository, RedisFactPageRepositoryImpl>();
 
-        //builder.Services.AddScoped<IQuestionQueries, RedisQuestionQueryHandlerImpl>();
-        //builder.Services.AddScoped<IQuestionRepository, RedisQuestionRepositoryImpl>();
+        builder.Services.AddScoped<IFactBoxQueries, RedisFactBoxQueryHandlerImpl>();
+        builder.Services.AddScoped<IFactBoxRepository, RedisFactBoxRepositoryImpl>();
 
         //builder.Services.AddScoped<IAnswerOptionQueries, RedisAnswerOptionQueryHandlerImpl>();
 
@@ -77,8 +76,8 @@ public static class InfrastructureDI
         builder.Services.AddScoped<IFactPageQueries, EfFactPageQueryHandlerImpl>();
         builder.Services.AddScoped<IFactPageRepository, EfFactPageRepositoryImpl>();
 
-        //builder.Services.AddScoped<IQuestionQueries, EfQuestionQueryHandlerImpl>();
-        //builder.Services.AddScoped<IQuestionRepository, EfQuestionRepositoryImpl>();
+        builder.Services.AddScoped<IFactBoxQueries, EfFactBoxQueryHandlerImpl>();
+        builder.Services.AddScoped<IFactBoxRepository, EfFactBoxRepositoryImpl>();
 
         //builder.Services.AddScoped<IAnswerOptionQueries, EfAnswerOptionQueryHandlerImpl>();
 

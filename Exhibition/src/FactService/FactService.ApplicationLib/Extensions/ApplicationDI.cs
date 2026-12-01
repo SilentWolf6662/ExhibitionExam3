@@ -22,9 +22,9 @@ namespace FactService.ApplicationLib.Extensions
             //services.AddScoped<IAddFactPageExhibitionHandler, AddFactPageExhibitionHandler>();
             //services.AddScoped<IRemoveFactPageExhibitionHandler, RemoveFactPageExhibitionHandler>();
 
-            //services.AddScoped<ICreateQuestionHandler, CreateQuestionHandler>();
-            //services.AddScoped<IUpdateQuestionHandler, UpdateQuestionHandler>();
-            //services.AddScoped<IDeleteQuestionHandler, DeleteQuestionHandler>();
+            services.AddScoped<ICreateFactBoxHandler, CreateFactBoxHandler>();
+            services.AddScoped<IUpdateFactBoxHandler, UpdateFactBoxHandler>();
+            services.AddScoped<IDeleteFactBoxHandler, DeleteFactBoxHandler>();
 
             //services.AddScoped<ICreateAnswerOptionHandler, CreateAnswerOptionHandler>();
             //services.AddScoped<IUpdateAnswerOptionHandler, UpdateAnswerOptionHandler>();

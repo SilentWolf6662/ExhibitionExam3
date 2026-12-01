@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
-using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
 
 namespace QuizService.Api.Controllers;
@@ -35,9 +34,9 @@ public class QuizController(
     [HttpGet("{quizId:Guid}", Name = "GetQuizById")]
     [EndpointSummary("Get a quiz by id")]
     [EndpointDescription("Returns the id, title and linked exhibition ids of a single quiz.")]
-    [ProducesResponseType<QuizDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<QuizDto>> GetQuizByIdAsync(Guid quizId)
+    public async Task<ActionResult<QuizResponse>> GetQuizByIdAsync(Guid quizId)
     {
         var quiz = await queries.GetQuizByIdAsync(quizId);
 

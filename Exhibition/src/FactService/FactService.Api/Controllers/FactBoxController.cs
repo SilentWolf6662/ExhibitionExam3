@@ -1,4 +1,5 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using FactService.FacadeLib.Commands.DTOs;
 using FactService.FacadeLib.Commands.Interfaces;
@@ -18,12 +19,25 @@ public class FactBoxController(
     IDeleteFactBoxHandler delete,
     IFactBoxQueries queries) : ControllerBase
 {
+    // GET all factboxes
+    [HttpGet]
+    [EndpointSummary("Get all FactBoxes")]
+    [EndpointDescription("Returns every factbox. The list is empty if no FactBoxes exist.")]
+    [ProducesResponseType<IReadOnlyList<FactBoxResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<FactBoxResponse>>> GetAllAsync()
+    {
+        var list = await queries.GetAllAsync();
+
+        return Ok(list);
+    }
+
+    // GET factbox by id
     [HttpGet("{factBoxId:Guid}", Name = "GetFactBoxById")]
     [EndpointSummary("Get a factbox by id")]
     [EndpointDescription("Returns the factbox's title and content.")]
-    [ProducesResponseType<FactBoxDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<FactBoxResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<FactBoxDto>> GetFactBoxByIdAsync(Guid factBoxId)
+    public async Task<ActionResult<FactBoxResponse>> GetFactBoxByIdAsync(Guid factBoxId)
     {
         var factBox = await queries.GetFactBoxByIdAsync(factBoxId);
 
@@ -33,18 +47,9 @@ public class FactBoxController(
         return Ok(factBox);
     }
 
-    [HttpGet]
-    [EndpointSummary("Get all FactBoxes")]
-    [EndpointDescription("Returns every factbox. The list is empty if no FactBoxes exist.")]
-    [ProducesResponseType<IReadOnlyList<FactBoxDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<FactBoxDto>>> GetAllAsync()
-    {
-        var list = await queries.GetAllAsync();
-
-        return Ok(list);
-    }
-
-    [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] // Route tilføjes til fact-page, ikke fact-box med "~"
+    // POST create factbox
+    // Route tilføjes til fact-page, ikke fact-box med "~"
+    [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] 
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a factbox to a fact page")]
@@ -75,5 +80,70 @@ public class FactBoxController(
         {
             return BadRequest(ex.Message);
         }
+    }
+
+    // PUT update factbox
+    [HttpPut("{factBoxId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Update a factbox")]
+    [EndpointDescription("Replaces the title and/or content of an existing factbox. The same rules as create apply.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateFactBox(Guid factBoxId, FactBoxUpdateRequest request)
+    {
+        try
+        {
+            await update.HandleAsync(new FactBoxUpdateCommand(factBoxId, request.Title, request.Context));
+
+            // 204 No Content, ændringen er gemt
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    // DELETE factbox
+    [HttpDelete("{factBoxId:Guid}")]
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Delete a factbox")]
+    [EndpointDescription("Deletes a factbox by id.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteFactBox(Guid factBoxId)
+    {
+        try
+        {
+            await delete.HandleAsync(new FactBoxDeleteCommand(factBoxId));
+
+            // 204 No Content, factboxen er slettet
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex) { return BadRequest(ex.Message); }
     }
 }

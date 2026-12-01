@@ -25,6 +25,6 @@ public class ExhibitionConfiguration : IEntityTypeConfiguration<Exhibition>
         builder.Property(e => e.Version).IsConcurrencyToken();
 
         // Faktabokse er ikke koblet til udstillingen i domænet endnu, så de gemmes ikke her
-        builder.Ignore(e => e.FactBoxes);
+        //builder.Ignore(e => e.FactBoxes);
     }
 }
