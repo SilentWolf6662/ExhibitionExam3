@@ -44,7 +44,7 @@ public class FactBoxController(
         return Ok(list);
     }
 
-    [HttpPost("~/api/quiz/{quizId:Guid}/question")]
+    [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] // Route tilføjes til fact-page, ikke fact-box med "~"
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a factbox to a fact page")]
