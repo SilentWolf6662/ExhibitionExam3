@@ -1,0 +1,78 @@
+﻿@using Exhibition.Web.ServiceInterfaces
+@using Exhibition.ContractsLib.Responses
+@inject IHighscoreService HighscoreService
+
+<section class="highscoreboard">
+    <h2>Highscore</h2>
+
+    @if (highscores == null)
+    {
+        <p class="empty">Henter...</p>
+    }
+    else if (highscores.Count == 0)
+    {
+        <p class="empty">Ingen har gennemført quizzen endnu</p>
+    }
+    else
+    {
+        @* Podiet: 2. plads til venstre, 1. i midten, 3. til højre *@
+        <div class="podium">
+            @foreach (var (rank, h) in Podium)
+            {
+                <div class="podium-place @(rank == 1 ? "first" : "")">
+                    @if (rank == 1)
+                    {
+                        <span class="crown">👑</span>
+                    }
+                    else
+                    {
+                        <span class="rank">@rank</span>
+                    }
+                    @Avatar
+                    <span class="name">Spiller @h.PlayerNumber</span>
+                    <span class="score">@h.ScorePercentage %</span>
+                </div>
+            }
+        </div>
+
+        <ol class="list">
+            @for (var i = 0; i < highscores.Count; i++)
+            {
+                var h = highscores[i];
+                <li class="row @(i == 0 ? "top" : "")">
+                    <span class="rank">@(i + 1)</span>
+                    <div class="bar">
+                        @Avatar
+                        <span class="player">Spiller @h.PlayerNumber</span>
+                        <span class="score">@h.ScorePercentage %</span>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    [Parameter] public Guid QuizId { get; set; }
+
+    private IReadOnlyList<HighscoreResponse>? highscores;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Highscoren gemmes af Core via Dapr lige efter sidste svar, så vi venter et øjeblik
+        await Task.Delay(500);
+        highscores = await HighscoreService.GetTopForQuizAsync(QuizId);
+    }
+
+    // Rækkefølgen på podiet (2, 1, 3). Pladser uden spiller springes over
+    private IEnumerable<(int Rank, HighscoreResponse Score)> Podium =>
+        new[] { 2, 1, 3 }
+            .Where(rank => rank <= highscores!.Count)
+            .Select(rank => (rank, highscores![rank - 1]));
+
+    // Det runde spiller-ikon
+    private RenderFragment Avatar =>
+        @<span class="avatar">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" /></svg>
+        </span>;
+}
