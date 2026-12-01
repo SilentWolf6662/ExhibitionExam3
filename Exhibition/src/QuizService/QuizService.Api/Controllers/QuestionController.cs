@@ -46,7 +46,7 @@ public class QuestionController(
     }
 
 
-    [HttpPost("~/api/quiz/{quizId:Guid}/question")]
+    [HttpPost("~/api/quiz/{quizId:Guid}/question")] // Route tilføjes til quiz, ikke question med "~"
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a question to a quiz")]
