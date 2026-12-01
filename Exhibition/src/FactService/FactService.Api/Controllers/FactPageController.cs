@@ -60,8 +60,8 @@ public class FactPageController(
         try
         {
             var id = await create.HandleAsync(new FactPageCreateCommand(
-                request.Title
-                //(request.Questions ?? []).Select(q => new NewQuestionDto(q.Context, q.AnswerTexts, q.CorrectAnswerIndex))
+                request.Title,
+                (request.FactBoxes ?? []).Select(q => new NewFactBoxDto(q.Title, q.Context))
                 ));
 
             // 201 Created med Location-header til GET api/fact-page/{id}
