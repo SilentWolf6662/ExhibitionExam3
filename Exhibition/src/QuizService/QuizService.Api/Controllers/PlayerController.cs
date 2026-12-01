@@ -18,7 +18,8 @@ public class PlayerController(
     IDeletePlayerHandler delete,
     IPlayerQueries queries) : ControllerBase
 {
-    [HttpGet("{playerId:Guid}", Name = "GetPlayerById")]
+    // GET player by id
+    [HttpGet("{playerId:Guid}", Name = "GetPlayerById")] // api/player/{playerId}
     [EndpointSummary("Get a player by id")]
     [EndpointDescription("Returns the player id and quizId")]
     [ProducesResponseType<PlayerDto>(StatusCodes.Status200OK)]
@@ -33,7 +34,8 @@ public class PlayerController(
         return Ok(player);
     }
 
-    [HttpGet]
+    // GET all players
+    [HttpGet] // api/player
     [EndpointSummary("Get all players")]
     [EndpointDescription("Returns every player. The list is empty if no players exist.")]
     [ProducesResponseType<IReadOnlyList<PlayerDto>>(StatusCodes.Status200OK)]
@@ -44,8 +46,8 @@ public class PlayerController(
         return Ok(list);
     }
 
-
-    [HttpPost]
+    // POST create player
+    [HttpPost] // api/player
     [EndpointSummary("Create a player")]
     [EndpointDescription("Creates a new player. QuizId is required.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -72,7 +74,8 @@ public class PlayerController(
         }
     }
 
-    [HttpPost("{playerId:Guid}/answers")]
+    // POST answer question
+    [HttpPost("{playerId:Guid}/answers")] // api/player/{playerId}/answers
     [EndpointSummary("Answer a question")]
     [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct.")]
     [ProducesResponseType<bool>(StatusCodes.Status200OK)]
@@ -106,7 +109,8 @@ public class PlayerController(
         }
     }
 
-    [HttpPost("{playerId:Guid}/restart")]
+    // POST restart quiz
+    [HttpPost("{playerId:Guid}/restart")] // api/player/{playerId}/restart
     [EndpointSummary("Restart a quiz")]
     [EndpointDescription("Lets the player try the quiz again with the same player number. Only possible after the quiz is finished. The highscore is kept until a better result is achieved.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -133,7 +137,8 @@ public class PlayerController(
         }
     }
 
-    [HttpDelete("{playerId:Guid}")]
+    // DELETE player
+    [HttpDelete("{playerId:Guid}")] // api/player/{playerId}
     [EndpointSummary("Delete a player")]
     [EndpointDescription("Deletes a player by id.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

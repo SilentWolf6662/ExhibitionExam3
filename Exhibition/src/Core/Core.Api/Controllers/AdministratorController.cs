@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
-namespace Core.Api.Controllers;
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 using Exhibition.SharedKernelLib.Exceptions;
 using Shared.Exhibition.ContractsLib.Requests;
+
+namespace Core.Api.Controllers;
 
 [ApiController]
 [Route("api/administrator")]

@@ -17,6 +17,8 @@ public class FactPageController(
     ICreateFactPageHandler create,
     IUpdateFactPageHandler update,
     IDeleteFactPageHandler delete,
+    ILinkFactPageToExhibitionHandler linkToExhibition,
+    IUnlinkFactPageFromExhibitionHandler unlinkFromExhibition,
     IFactPageQueries queries) : ControllerBase
 {
     // GET all factpages
@@ -45,6 +47,22 @@ public class FactPageController(
             return NotFound();
 
         return Ok(factPage);
+    }
+
+    [HttpGet("exhibition/{exhibitionId:Guid}")] // api/fact-page/exhibition/{exhibitionId}
+    [EndpointSummary("Get factpages for an exhibition")]
+    [EndpointDescription("Returns every factpage linked to the exhibition. The list is empty if none are linked.")]
+    [ProducesResponseType<IReadOnlyList<FactPageResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<FactPageResponse>>> GetFactPagesByExhibitionIdAsync(Guid exhibitionId)
+    {
+        var list = await queries.GetFactPagesByExhibitionIdAsync(exhibitionId);
+
+        if (list is null)
+            return NotFound();
+
+        // 200 Også OK med tom liste, hvis ingen factpages er koblet til udstillingen
+        return Ok(list);
     }
 
     // POST create factpage
@@ -122,6 +140,76 @@ public class FactPageController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+    }
+
+    // POST link factpage to exhibition
+    [HttpPost("{factPageId:Guid}/exhibition/{exhibitionId:Guid}")] // api/fact-page/{factPageId}/exhibition/{exhibitionId}
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Link a factpage to an exhibition")]
+    [EndpointDescription("Adds the exhibition to the factpage. A factpage can be linked to several exhibitions, but only once to each.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> LinkFactPageToExhibition(Guid factPageId, Guid exhibitionId)
+    {
+        try
+        {
+            await linkToExhibition.HandleAsync(new LinkFactPageToExhibitionCommand(factPageId, exhibitionId));
+
+            // 204 No Content, koblingen er gemt
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            // 400 fx hvis factpage allerede er koblet til udstillingen
+            return BadRequest(ex.Message);
+        }
+    }
+
+    // DELETE unlink factpage from exhibition
+    [HttpDelete("{factPageId:Guid}/exhibition/{exhibitionId:Guid}")] // api/fact-page/{factPageId}/exhibition/{exhibitionId}
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Unlink a factpage from an exhibition")]
+    [EndpointDescription("Removes the link between the factpage and the exhibition. The exhibition itself is not deleted.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UnlinkFactPageFromExhibition(Guid factPageId, Guid exhibitionId)
+    {
+        try
+        {
+            await unlinkFromExhibition.HandleAsync(new UnlinkFactPageFromExhibitionCommand(factPageId, exhibitionId));
+
+            // 204 No Content, koblingen er fjernet
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            // 400 hvis factpage ikke er koblet til udstillingen
+            return BadRequest(ex.Message);
         }
     }
 }
