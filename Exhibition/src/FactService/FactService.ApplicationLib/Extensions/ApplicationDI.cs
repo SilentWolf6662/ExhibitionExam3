@@ -19,8 +19,8 @@ namespace FactService.ApplicationLib.Extensions
             services.AddScoped<ICreateFactPageHandler, CreateFactPageHandler>();
             services.AddScoped<IUpdateFactPageHandler, UpdateFactPageHandler>();
             services.AddScoped<IDeleteFactPageHandler, DeleteFactPageHandler>();
-            //services.AddScoped<IAddFactPageExhibitionHandler, AddFactPageExhibitionHandler>();
-            //services.AddScoped<IRemoveFactPageExhibitionHandler, RemoveFactPageExhibitionHandler>();
+            services.AddScoped<ILinkFactPageToExhibitionHandler, LinkFactPageToExhibitionHandler>();
+            services.AddScoped<IUnlinkFactPageFromExhibitionHandler, UnlinkFactPageFromExhibitionHandler>();
 
             services.AddScoped<ICreateFactBoxHandler, CreateFactBoxHandler>();
             services.AddScoped<IUpdateFactBoxHandler, UpdateFactBoxHandler>();

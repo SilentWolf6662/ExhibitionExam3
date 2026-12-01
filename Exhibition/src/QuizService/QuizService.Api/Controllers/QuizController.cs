@@ -20,7 +20,8 @@ public class QuizController(
     IUnlinkQuizFromExhibitionHandler unlinkFromExhibition,
     IQuizQueries queries) : ControllerBase
 {
-    [HttpGet]
+    // GET all quizzes
+    [HttpGet] // api/quiz
     [EndpointSummary("Get all quizzes")]
     [EndpointDescription("Returns every quiz. The list is empty if no quizzes exist.")]
     [ProducesResponseType<IReadOnlyList<QuizResponse>>(StatusCodes.Status200OK)]
@@ -31,7 +32,8 @@ public class QuizController(
         return Ok(list);
     }
 
-    [HttpGet("{quizId:Guid}", Name = "GetQuizById")]
+    // GET quiz by id
+    [HttpGet("{quizId:Guid}", Name = "GetQuizById")] // api/quiz/{quizId}
     [EndpointSummary("Get a quiz by id")]
     [EndpointDescription("Returns the id, title and linked exhibition ids of a single quiz.")]
     [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
@@ -46,7 +48,8 @@ public class QuizController(
         return Ok(quiz);
     }
 
-    [HttpGet("exhibition/{exhibitionId:Guid}")]
+    // GET quizzes by exhibition id
+    [HttpGet("exhibition/{exhibitionId:Guid}")] // api/quiz/exhibition/{exhibitionId}
     [EndpointSummary("Get quizzes for an exhibition")]
     [EndpointDescription("Returns every quiz linked to the exhibition. The list is empty if none are linked.")]
     [ProducesResponseType<IReadOnlyList<QuizResponse>>(StatusCodes.Status200OK)]
@@ -55,12 +58,15 @@ public class QuizController(
     {
         var list = await queries.GetQuizzesByExhibitionIdAsync(exhibitionId);
 
+        if (list is null)
+            return NotFound();
+
         // 200 Også OK med tom liste, hvis ingen quizzer er koblet til udstillingen
         return Ok(list);
     }
 
-
-    [HttpPost]
+    // POST create quiz
+    [HttpPost] // api/quiz
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a quiz")]
@@ -85,7 +91,8 @@ public class QuizController(
         }
     }
 
-    [HttpPut("{quizId:Guid}")]
+    // PUT update quiz
+    [HttpPut("{quizId:Guid}")] // api/quiz/{quizId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a quiz")]
@@ -118,7 +125,8 @@ public class QuizController(
         }
     }
 
-    [HttpDelete("{quizId:Guid}")]
+    // DELETE quiz
+    [HttpDelete("{quizId:Guid}")] // api/quiz/{quizId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a quiz")]
@@ -140,7 +148,8 @@ public class QuizController(
         }
     }
 
-    [HttpPost("{quizId:Guid}/exhibition/{exhibitionId:Guid}")]
+    // POST link quiz to exhibition
+    [HttpPost("{quizId:Guid}/exhibition/{exhibitionId:Guid}")] // api/quiz/{quizId}/exhibition/{exhibitionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Link a quiz to an exhibition")]
@@ -174,7 +183,8 @@ public class QuizController(
         }
     }
 
-    [HttpDelete("{quizId:Guid}/exhibition/{exhibitionId:Guid}")]
+    // DELETE unlink quiz from exhibition
+    [HttpDelete("{quizId:Guid}/exhibition/{exhibitionId:Guid}")] // api/quiz/{quizId}/exhibition/{exhibitionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Unlink a quiz from an exhibition")]

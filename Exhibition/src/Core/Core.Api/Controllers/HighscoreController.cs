@@ -15,8 +15,8 @@ public class HighscoreController(
     IResetHighscoresHandler reset,
     IHighscoreQueries queries) : ControllerBase
 {
-    // GET api/highscore/quiz/{quizId}?count=10
-    [HttpGet("quiz/{quizId:Guid}")]
+    // GET top 10 quiz highscores
+    [HttpGet("quiz/{quizId:Guid}")] // api/highscore/quiz/{quizId}?count=10
     [EndpointSummary("Get the top highscores for a quiz")]
     [EndpointDescription("Returns the best results for the quiz, best first. Count is 10 by default (max 100). The list is empty if nobody has finished the quiz yet.")]
     [ProducesResponseType<IReadOnlyList<HighscoreDto>>(StatusCodes.Status200OK)]
@@ -31,8 +31,8 @@ public class HighscoreController(
         return Ok(list);
     }
 
-    // GET api/highscore/{playerId}
-    [HttpGet("{playerId:Guid}")]
+    // GET a player's highscore
+    [HttpGet("{playerId:Guid}")] // api/highscore/{playerId}
     [EndpointSummary("Get a player's highscore")]
     [EndpointDescription("Returns the best result for the player. 404 if the player has not finished a quiz yet.")]
     [ProducesResponseType<HighscoreDto>(StatusCodes.Status200OK)]
@@ -47,8 +47,8 @@ public class HighscoreController(
         return Ok(highscore);
     }
 
-    // DELETE api/highscore/quiz/{quizId}
-    [HttpDelete("quiz/{quizId:Guid}")]
+    // DELETE a quiz's highscores
+    [HttpDelete("quiz/{quizId:Guid}")] // api/highscore/quiz/{quizId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Reset the highscores for a quiz")]

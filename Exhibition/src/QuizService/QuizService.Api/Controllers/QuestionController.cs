@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
-using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
 
 namespace QuizService.Api.Controllers;
@@ -19,7 +18,8 @@ public class QuestionController(
     IDeleteQuestionHandler delete,
     IQuestionQueries queries) : ControllerBase
 {
-    [HttpGet]
+    // GET all questions
+    [HttpGet] // api/question
     [EndpointSummary("Get all Questions")]
     [EndpointDescription("Returns every question. The list is empty if no Questions exist.")]
     [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
@@ -30,7 +30,8 @@ public class QuestionController(
         return Ok(list);
     }
 
-    [HttpGet("{questionId:Guid}", Name = "GetQuestionById")]
+    // GET question by id
+    [HttpGet("{questionId:Guid}", Name = "GetQuestionById")] // api/question/{questionId}
     [EndpointSummary("Get a question by id")]
     [EndpointDescription("Returns the question text and the id of the correct answer option.")]
     [ProducesResponseType<QuestionResponse>(StatusCodes.Status200OK)]
@@ -44,9 +45,10 @@ public class QuestionController(
 
         return Ok(question);
     }
-
+    
+    // POST create question
     // Route tilføjes til quiz, ikke question med "~"
-    [HttpPost("~/api/quiz/{quizId:Guid}/question")] 
+    [HttpPost("~/api/quiz/{quizId:Guid}/question")] // api/quiz/{quizId}/question
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a question to a quiz")]
@@ -79,7 +81,8 @@ public class QuestionController(
         }
     }
 
-    [HttpPut("{questionId:Guid}")]
+    // PUT update question
+    [HttpPut("{questionId:Guid}")] // api/question/{questionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a question")]
@@ -112,7 +115,8 @@ public class QuestionController(
         }
     }
 
-    [HttpDelete("{questionId:Guid}")]
+    // DELETE question
+    [HttpDelete("{questionId:Guid}")] // api/question/{questionId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a question")]

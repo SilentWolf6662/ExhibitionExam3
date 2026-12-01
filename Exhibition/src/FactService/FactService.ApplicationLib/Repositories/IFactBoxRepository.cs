@@ -8,6 +8,7 @@ namespace FactService.ApplicationLib.Repositories;
 public interface IFactBoxRepository
 {
     Task CreateAsync(FactBox factBox);
+
     // Returnerer null hvis factBox ikke findes
     Task<FactBox?> GetByIdAsync(Guid Id);
 

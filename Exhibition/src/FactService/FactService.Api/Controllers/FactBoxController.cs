@@ -3,7 +3,6 @@ using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using FactService.FacadeLib.Commands.DTOs;
 using FactService.FacadeLib.Commands.Interfaces;
-using FactService.FacadeLib.Queries.DTOs;
 using FactService.FacadeLib.Queries.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +19,7 @@ public class FactBoxController(
     IFactBoxQueries queries) : ControllerBase
 {
     // GET all factboxes
-    [HttpGet]
+    [HttpGet] // api/fact-box
     [EndpointSummary("Get all FactBoxes")]
     [EndpointDescription("Returns every factbox. The list is empty if no FactBoxes exist.")]
     [ProducesResponseType<IReadOnlyList<FactBoxResponse>>(StatusCodes.Status200OK)]
@@ -32,7 +31,7 @@ public class FactBoxController(
     }
 
     // GET factbox by id
-    [HttpGet("{factBoxId:Guid}", Name = "GetFactBoxById")]
+    [HttpGet("{factBoxId:Guid}", Name = "GetFactBoxById")] // api/fact-box/{factBoxId}
     [EndpointSummary("Get a factbox by id")]
     [EndpointDescription("Returns the factbox's title and content.")]
     [ProducesResponseType<FactBoxResponse>(StatusCodes.Status200OK)]
@@ -49,7 +48,7 @@ public class FactBoxController(
 
     // POST create factbox
     // Route tilføjes til fact-page, ikke fact-box med "~"
-    [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] 
+    [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] // api/fact-page/{factPageId}/fact-box
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a factbox to a fact page")]
@@ -83,7 +82,7 @@ public class FactBoxController(
     }
 
     // PUT update factbox
-    [HttpPut("{factBoxId:Guid}")]
+    [HttpPut("{factBoxId:Guid}")] // api/fact-box/{factBoxId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a factbox")]
@@ -117,7 +116,7 @@ public class FactBoxController(
     }
 
     // DELETE factbox
-    [HttpDelete("{factBoxId:Guid}")]
+    [HttpDelete("{factBoxId:Guid}")] // api/fact-box/{factBoxId}
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a factbox")]
