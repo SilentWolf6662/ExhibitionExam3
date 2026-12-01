@@ -8,13 +8,11 @@ namespace Exhibition.Web.Services
 {
     public class QuestionService(HttpClient httpClient) : IQuestionService
     {
-        private readonly string baseUrl = "https://localhost:7124";
         // Hent Questions efter QuizID
-        async Task<IReadOnlyList<QuestionResponse>> IQuestionService.GetQuestionsAsync()
+        async Task<IReadOnlyList<QuestionResponse>> IQuestionService.GetQuestionsForQuizAsync(Guid quizId)
         {
-
-            // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: https://localhost:7124/api/exhibition/{exhibitionId})
-            var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/question");
+            // Opretter en HttpRequestMessage med GET-metoden og URL'en til API-endpointet (URL: api/quiz/{quizId}/question)
+            var request = new HttpRequestMessage(HttpMethod.Get, $"api/quiz/{quizId}/question");
 
             // Anmodningen skal inkludere legitimationsoplysninger (cookies, autorisation osv) i browseren
             request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
@@ -27,7 +25,7 @@ namespace Exhibition.Web.Services
 
             // Læser og deserialiserer 'response' indholdet som JSON, til et 'QuestionResponse' objekt
             var list = await response.Content.ReadFromJsonAsync<IReadOnlyList<QuestionResponse>>()
-                ?? throw new InvalidOperationException("Could not deserialize exhibitions");
+                ?? throw new InvalidOperationException("Could not deserialize questions for quiz");
             return list;
         }
     }

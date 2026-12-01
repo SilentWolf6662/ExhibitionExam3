@@ -1,0 +1,112 @@
+@using Radzen
+@using Radzen.Blazor
+@implements IHandleEvent
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
+
+@* Når ingen har rørt skærmen i Kiosk:IdleSeconds sekunder, spørges der "Er du der stadig?".
+   Svarer ingen inden for Kiosk:PromptSeconds sekunder, eller trykkes "Nej", går skærmen tilbage til udstillingen.
+   Tryk inde i siden "bobler" op til denne div, så ét event fanger alle tryk *@
+<div class="idle-reset" @onpointerdown="RegisterActivity" @onkeydown="RegisterActivity">
+    @ChildContent
+
+    @if (promptDeadline != null)
+    {
+        @* Tryk ved siden af boksen tæller som "Ja" *@
+        <div class="idle-backdrop" @onclick="StillHere">
+            <div class="idle-dialog" role="alertdialog" aria-modal="true" aria-labelledby="idle-title"
+                 @onclick:stopPropagation="true">
+                <h2 id="idle-title">Er du der stadig?</h2>
+                <p>Ellers starter skærmen forfra om <strong>@SecondsLeft</strong> sekunder.</p>
+                <div class="idle-actions">
+                    <RadzenButton Text="Nej, gå til startskærm" Size="ButtonSize.Large"
+                                  ButtonStyle="ButtonStyle.Secondary" Click="ResetNow" />
+                    <RadzenButton Text="Ja, jeg er her" Size="ButtonSize.Large"
+                                  ButtonStyle="ButtonStyle.Primary" Click="StillHere" />
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private DateTime lastActivity = DateTime.UtcNow;
+    private Timer? timer;
+
+    // Tidspunktet hvor skærmen nulstilles, hvis ingen svarer. null = popup'en er skjult
+    private DateTime? promptDeadline;
+
+    private int SecondsLeft => promptDeadline is { } deadline
+        ? Math.Max(0, (int)Math.Ceiling((deadline - DateTime.UtcNow).TotalSeconds))
+        : 0;
+
+    protected override void OnInitialized()
+    {
+        // Tjekker hvert sekund, så nedtællingen i popup'en kan opdateres
+        timer = new Timer(_ => InvokeAsync(Tick), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    // Gemmer kun tidspunktet. Popup'en lukkes af knapperne, ellers ville den forsvinde, før "Nej" når at blive trykket
+    private void RegisterActivity() => lastActivity = DateTime.UtcNow;
+
+    private void Tick()
+    {
+        // Popup'en er åben: opdater nedtællingen, og nulstil når tiden er gået
+        if (promptDeadline is { } deadline)
+        {
+            if (DateTime.UtcNow >= deadline)
+                ResetNow();
+            else
+                StateHasChanged();
+            return;
+        }
+
+        if (DateTime.UtcNow - lastActivity < TimeSpan.FromSeconds(Kiosk.IdleSeconds))
+            return;
+
+        // Står skærmen allerede på udstillingen, er der intet at nulstille
+        if (IsOnExhibitionPage())
+        {
+            lastActivity = DateTime.UtcNow;
+            return;
+        }
+
+        promptDeadline = DateTime.UtcNow.AddSeconds(Kiosk.PromptSeconds);
+        StateHasChanged();
+    }
+
+    // "Ja": popup'en lukkes, og gæsten fortsætter hvor de var
+    private void StillHere()
+    {
+        promptDeadline = null;
+        lastActivity = DateTime.UtcNow;
+        StateHasChanged();
+    }
+
+    // "Nej" eller ingen reaktion: tilbage til udstillingen
+    private void ResetNow()
+    {
+        promptDeadline = null;
+        lastActivity = DateTime.UtcNow;
+        StateHasChanged();
+
+        if (!IsOnExhibitionPage())
+            NavigationManager.NavigateTo(Kiosk.ExhibitionUrl);
+    }
+
+    private bool IsOnExhibitionPage()
+    {
+        var path = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        return path.Equals(Kiosk.ExhibitionUrl, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Normalt gentegner Blazor komponenten efter hvert event. Her skal et tryk kun gemme tidspunktet,
+    // så hele siden ikke gentegnes ved hvert tryk. Metoderne der ændrer popup'en kalder selv StateHasChanged
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg) => callback.InvokeAsync(arg);
+
+    public void Dispose() => timer?.Dispose();
+}

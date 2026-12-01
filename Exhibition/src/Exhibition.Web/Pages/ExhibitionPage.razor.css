@@ -1,3 +1,14 @@
+/* Startsidens blobs: 2 kolonner, så fire blobs står i 2 rækker og 2 kolonner.
+   Hver blob står midt i sin celle, så rækkerne ser lige ud, selvom teksterne er forskellig længde */
+.blob-grid {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    justify-items: center;
+    align-items: center;
+    gap: 2rem 3rem;
+}
+
 /* Blob-knapper til touchskærm: knappen klippes til en blob med clip-path.
    clip-path skærer også box-shadow væk, så kant og skygge ligger på wrapperen som filter: drop-shadow,
    der følger den klippede form.

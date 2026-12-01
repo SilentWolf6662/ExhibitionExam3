@@ -1,3 +1,8 @@
+/* Bredden på Ottos kolonne. Bruges både af OttoGuide og af layoutet, så indholdet kan centreres på skærmen */
+:root {
+    --otto-width: 300px;
+}
+
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
@@ -160,4 +165,25 @@ a.rz-link.rz-button:visited {
     .sidebar:has(.nav-scrollable.collapse) .navbar-brand {
         display: none;
     }
+}
+
+/* "Frostet glas": boksen er halvgennemsigtig og slører det, der ligger bag den (fx Otto),
+   så han ses igennem, men teksten stadig er let at læse. Brug class="glass-box" på en boks */
+.glass-box {
+    background-color: rgb(255 255 255 / 50%);
+    -webkit-backdrop-filter: blur(6px); /* Safari */
+    backdrop-filter: blur(6px);
+}
+
+/* Overskrift på de simple sider (fx "Mød Otto på RCV"), midt på skærmen som resten af kiosken */
+.page-title {
+    text-align: center;
+    margin: 50px;
+}
+
+/* Svarknapperne i quizzen: teksten vises som den er skrevet (fx "Glas") i stedet for med store bogstaver.
+   Radzens tema gør knaptekst til STORE BOGSTAVER, derfor .rz-button med i selectoren, så denne regel vinder */
+.rz-button.answer-button {
+    text-transform: none;
+    font-size: 1.1rem;
 }

@@ -7,12 +7,11 @@ namespace Exhibition.Web.Services
 {
     public class PlayerService(HttpClient httpClient) : IPlayerService
     {
-        private readonly string baseUrl = "https://localhost:7124";
 
         // Opretter en spiller: POST api/player
         async Task<Guid> IPlayerService.CreatePlayerAsync(Guid quizId)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/player")
+            var request = new HttpRequestMessage(HttpMethod.Post, $"api/player")
             {
                 // Laver PlayerCreateRequest om til JSON i body'en
                 Content = JsonContent.Create(new PlayerCreateRequest(quizId))
@@ -29,7 +28,7 @@ namespace Exhibition.Web.Services
         // Sender et svar: POST api/player/{playerId}/answers
         async Task<bool> IPlayerService.AnswerAsync(Guid playerId, Guid questionId, Guid answerOptionId)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/player/{playerId}/answers")
+            var request = new HttpRequestMessage(HttpMethod.Post, $"api/player/{playerId}/answers")
             {
                 Content = JsonContent.Create(new PlayerAnswerCreateRequest(questionId, answerOptionId))
             };

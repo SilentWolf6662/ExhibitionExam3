@@ -1,5 +1,6 @@
 ﻿@page "/fact-page"
 @using Exhibition.Web.Pages.FactPageComponents
+@inject Exhibition.Web.Services.LayoutState LayoutState
 
 <PageTitle>Fact Page</PageTitle>
 
@@ -8,5 +9,6 @@
 <FactBox />
 
 @code {
-
+    protected override void OnInitialized() =>
+        LayoutState.OttoSay("Her kan du læse mere om udstillingen.");
 }

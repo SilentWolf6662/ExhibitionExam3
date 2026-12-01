@@ -11,3 +11,25 @@
         grid-template-columns: 1fr;
     }
 }
+/* Knapperne under resultatet */
+.result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin: 2rem 0;
+}
+
+.center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+/* Titel og "Spørgsmål X af Y" midt på skærmen */
+.quiz-header {
+    text-align: center;
+}
+
+    .quiz-header p {
+        font-size: 1.2rem;
+    }
