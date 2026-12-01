@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using QuizService.FacadeLib.Commands.DTOs;
+﻿using QuizService.FacadeLib.Commands.DTOs;
 
 namespace QuizService.FacadeLib.Commands.Interfaces
 {

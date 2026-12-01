@@ -11,12 +11,6 @@ public class Exhibition
     public string Title { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
 
-    private readonly List<FactBox> _factBoxes = new();
-    // Udefra kan listen læses, men ikke ændres
-    public IReadOnlyList<FactBox> FactBoxes => _factBoxes.AsReadOnly();
-
-    // Quizzer kobles på i QuizService (Quiz.ExhibitionIds), ikke her
-
     private Exhibition() { } // Til EF Core
 
     private Exhibition(string title, string? description = null)
@@ -40,8 +34,4 @@ public class Exhibition
         Title = title.Trim();
         Description = description?.Trim() ?? string.Empty;
     }
-
-    public FactBox GetFactBox(Guid factBoxId) =>
-        _factBoxes.FirstOrDefault(f => f.Id == factBoxId)
-        ?? throw new DomainException("Faktaboksen findes ikke i udstillingen");
 }

@@ -1,9 +1,6 @@
-﻿using QuizService.FacadeLib.Queries.DTOs;
+﻿using Microsoft.EntityFrameworkCore;
+using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
 using QuizService.InfrastructureLib.Persistence;
 
 namespace QuizService.InfrastructureLib.QueryHandlers;
@@ -12,7 +9,6 @@ namespace QuizService.InfrastructureLib.QueryHandlers;
 /// EF Core-implementering af IQuizQueries (MySQL/MariaDB).
 /// Læser kun, så AsNoTracking og projektion direkte til DTO (henter kun de kolonner der skal bruges).
 /// </summary>
-
 public class EfQuizQueryHandlerImpl(QuizServiceDbContext db) : IQuizQueries
 {
     public async Task<IReadOnlyList<QuizDto>> GetAllAsync() =>

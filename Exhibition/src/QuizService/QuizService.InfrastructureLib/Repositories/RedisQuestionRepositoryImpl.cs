@@ -16,7 +16,7 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
 {
     private readonly IDatabase _db = redis.GetDatabase();
 
-    public async Task AddAsync(Question question)
+    public async Task CreateAsync(Question question)
     {
         // Transaktion, så hash, id-set og svarmulighed-opslag altid gemmes sammen
         var transaction = _db.CreateTransaction();

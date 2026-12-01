@@ -1,8 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace QuizService.FacadeLib.Commands.DTOs;
 
-namespace QuizService.FacadeLib.Commands.DTOs
-{
-    public record QuestionCreateCommand(Guid QuizId, string Context, IEnumerable<string> AnswerTexts, int CorrectAnswerIndex);
-}
+public record QuestionCreateCommand(Guid QuizId, string Context, IEnumerable<string> AnswerTexts, int CorrectAnswerIndex);

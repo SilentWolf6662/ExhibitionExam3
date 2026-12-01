@@ -1,11 +1,7 @@
-﻿using QuizService.ApplicationLib.Repositories;
-using QuizService.DomainLib.Entities;
+﻿using Exhibition.SharedKernelLib.Exceptions;
+using QuizService.ApplicationLib.Repositories;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Exhibition.SharedKernelLib.Exceptions;
 
 namespace QuizService.ApplicationLib.Handlers
 {

@@ -11,7 +11,7 @@ public class PlayerAnswerTest
     public void Create_PlayerAnswer()
     {
         var quiz = CreateQuiz();
-        var question = quiz.questions[0];
+        var question = quiz.Questions[0];
         var player = new Player(quiz);
         var chosen = question.AnswerOptions[1].Id;
         var before = DateTime.UtcNow;
@@ -30,7 +30,7 @@ public class PlayerAnswerTest
     public void PlayerAnswer_Keeps_Result_When_Question_Is_Changed()
     {
         var quiz = CreateQuiz();
-        var question = quiz.questions[0];
+        var question = quiz.Questions[0];
         var player = new Player(quiz);
         var answer = player.Answer(quiz, question.Id, question.AnswerOptions[0].Id);
 

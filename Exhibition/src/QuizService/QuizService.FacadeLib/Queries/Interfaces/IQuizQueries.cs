@@ -1,7 +1,6 @@
 using QuizService.FacadeLib.Queries.DTOs;
 
 namespace QuizService.FacadeLib.Queries.Interfaces
-
 {
     public interface IQuizQueries
     {

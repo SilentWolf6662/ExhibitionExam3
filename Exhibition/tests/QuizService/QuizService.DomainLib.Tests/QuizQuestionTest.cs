@@ -15,7 +15,7 @@ public class QuizQuestionTest
 
         var question = quiz.AddQuestion(NewQuestionData("Hvor skal metal hen?", "Metal", "Rest"));
 
-        Assert.Contains(question, quiz.questions);
+        Assert.Contains(question, quiz.Questions);
         Assert.Equal(quiz.Id, question.QuizId);
     }
 
@@ -25,7 +25,7 @@ public class QuizQuestionTest
     {
         var quiz = Quiz.Create("Sortering", [NewQuestionData(), NewQuestionData("Hvor skal glas hen?", "Glas", "Plast")]);
 
-        Assert.Equal(["Hvor skal pap hen?", "Hvor skal glas hen?"], quiz.questions.Select(q => q.Context));
+        Assert.Equal(["Hvor skal pap hen?", "Hvor skal glas hen?"], quiz.Questions.Select(q => q.Context));
     }
 
     // Når et spørgsmål fjernes, fjernes det fra quizzen
@@ -37,7 +37,7 @@ public class QuizQuestionTest
 
         quiz.RemoveQuestion(extra.Id);
 
-        Assert.DoesNotContain(extra, quiz.questions);
+        Assert.DoesNotContain(extra, quiz.Questions);
     }
 
     // Samlingen kan ikke ændres udefra
@@ -46,6 +46,6 @@ public class QuizQuestionTest
     {
         var quiz = CreateQuiz();
 
-        Assert.IsType<ReadOnlyCollection<Question>>(quiz.questions);
+        Assert.IsType<ReadOnlyCollection<Question>>(quiz.Questions);
     }
 }

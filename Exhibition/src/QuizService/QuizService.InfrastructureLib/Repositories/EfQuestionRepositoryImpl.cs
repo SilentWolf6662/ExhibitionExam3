@@ -11,7 +11,7 @@ namespace QuizService.InfrastructureLib.Repositories;
 /// </summary>
 public class EfQuestionRepositoryImpl(QuizServiceDbContext db) : IQuestionRepository
 {
-    public async Task AddAsync(Question question)
+    public async Task CreateAsync(Question question)
     {
         db.Questions.Add(question);
         await db.SaveChangesAsync();

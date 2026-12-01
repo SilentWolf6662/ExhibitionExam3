@@ -1,0 +1,37 @@
+﻿using Exhibition.SharedKernelLib.Exceptions;
+
+namespace FactService.DomainLib.Entities;
+
+// En faktaboks med tekst, ejet af en udstilling
+public class FactBox
+{
+    public Guid Id { get; private set; }
+    public Guid FactPageId { get; private set; } // Faktaboksen hører kun til denne faktaside
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string Content { get; private set; } = string.Empty;
+
+    private FactBox() { } // Til EF Core
+
+    // Så kun factbox kan oprette sig selv
+    internal FactBox(Guid factPageId, string title, string content)
+    {
+        Id = Guid.NewGuid();
+        FactPageId = factPageId;
+        Update(title, content);
+    }
+
+    // Bruges både ved oprettelse og når admin retter teksten
+    public void Update(string title, string content)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("En faktaboks skal have en titel");
+
+        if (string.IsNullOrWhiteSpace(content))
+            throw new DomainException("En faktaboks skal have en tekst");
+
+        Title = title.Trim();
+        Content = content.Trim();
+    }
+}

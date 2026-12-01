@@ -1,0 +1,81 @@
+﻿using FactService.ApplicationLib.Repositories;
+using FactService.DomainLib.Entities;
+using FactService.InfrastructureLib.Persistence.Redis;
+using StackExchange.Redis;
+
+namespace FactService.InfrastructureLib.Repositories;
+
+/// <summary>
+/// Midlertidig Redis-implementering af IFactBoxRepository.
+/// Vælges med "Database:Provider": "Redis" i AppHost, ellers bruges EF Core-versionen.
+/// </summary>
+public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBoxRepository
+{
+    private readonly IDatabase _db = redis.GetDatabase();
+
+    public async Task CreateAsync(FactBox factBox)
+    {
+        var transaction = _db.CreateTransaction();
+
+        _ = transaction.HashSetAsync(RedisKeys.FactBox(factBox.Id), ToHash(factBox));
+        _ = transaction.SetAddAsync(RedisKeys.FactBoxIds, factBox.Id.ToString());
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("FactBox kunne ikke gemmes i Redis");
+    }
+
+    public async Task<FactBox?> GetByIdAsync(Guid Id)
+    {
+        var hash = await _db.HashGetAllAsync(RedisKeys.FactBox(Id));
+        if (hash.Length == 0)
+            return null;
+
+        var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
+
+        return Restore(
+            Id,
+            fields[RedisKeys.FactBoxFields.Title],
+            fields[RedisKeys.FactBoxFields.Content]);
+    }
+
+    public async Task UpdateAsync(FactBox factBox)
+    {
+        var transaction = _db.CreateTransaction();
+
+        _ = transaction.HashSetAsync(RedisKeys.FactBox(factBox.Id), ToHash(factBox));
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("FactBox kunne ikke opdateres i Redis");
+    }
+
+    public async Task DeleteAsync(FactBox factBox)
+    {
+        var transaction = _db.CreateTransaction();
+
+        _ = transaction.KeyDeleteAsync(RedisKeys.FactBox(factBox.Id));
+        _ = transaction.SetRemoveAsync(RedisKeys.FactBoxIds, factBox.Id.ToString());
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("FactBox kunne ikke slettes i Redis");
+    }
+
+    private static HashEntry[] ToHash(FactBox factBox) =>
+    [
+        new HashEntry(RedisKeys.FactBoxFields.Id, factBox.Id.ToString()),
+        new HashEntry(RedisKeys.FactBoxFields.Title, factBox.Title),
+        new HashEntry(RedisKeys.FactBoxFields.Content, factBox.Content),
+    ];
+
+
+    // Genskaber en gemt factBox på samme måde som EF Core gør: via private constructors og private setters.
+    // FactBox.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
+    // så CorrectAnswerId ikke længere ville passe
+    private static FactBox Restore(Guid id, string title, string content)
+    {
+        var factBox = (FactBox)Activator.CreateInstance(typeof(FactBox), nonPublic: true)!;
+        typeof(FactBox).GetProperty(nameof(FactBox.Id))!.SetValue(factBox, id);
+        factBox.Update(title, content);
+
+        return factBox;
+    }
+}

@@ -1,18 +1,20 @@
 ﻿using Exhibition.SharedKernelLib.Exceptions;
 
-namespace Core.DomainLib.Entities;
+namespace FactService.DomainLib.Entities;
 
 // Ekstra tekst og/eller billede under en faktaboks
-public class SubFactBox
+public class MediaBox
 {
     public Guid Id { get; private set; }
+    // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
+    public int Version { get; private set; }
     public string? Context { get; private set; }
     public string? MediaUrl { get; private set; } // Sti til billede eller video
 
-    private SubFactBox() { } // Til EF Core
+    private MediaBox() { } // Til EF Core
 
     // Kun FactBox må oprette sub-faktabokse
-    internal SubFactBox(string? context, string? mediaUrl)
+    internal MediaBox(string? context, string? mediaUrl)
     {
         Id = Guid.NewGuid();
         Update(context, mediaUrl);
@@ -22,7 +24,7 @@ public class SubFactBox
     public void Update(string? context, string? mediaUrl)
     {
         if (string.IsNullOrWhiteSpace(context) && string.IsNullOrWhiteSpace(mediaUrl))
-            throw new DomainException("En sub-faktaboks skal have tekst eller medie");
+            throw new DomainException("En medie-faktaboks skal have tekst eller medie");
 
         Context = string.IsNullOrWhiteSpace(context) ? null : context.Trim();
         MediaUrl = string.IsNullOrWhiteSpace(mediaUrl) ? null : mediaUrl.Trim();

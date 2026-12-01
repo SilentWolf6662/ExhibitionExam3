@@ -1,12 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\QuizService.ApplicationLib\QuizService.ApplicationLib.csproj" />
     <ProjectReference Include="..\QuizService.DomainLib\QuizService.DomainLib.csproj" />
     <ProjectReference Include="..\QuizService.FacadeLib\QuizService.FacadeLib.csproj" />
-    <ProjectReference Include="..\QuizService.ApplicationLib\QuizService.ApplicationLib.csproj" />
-    <ProjectReference Include="..\..\Shared\Exhibition.SharedKernelLib\Exhibition.SharedKernelLib.csproj" />
     <ProjectReference Include="..\..\Shared\Exhibition.BuildingBlocksLib\Exhibition.BuildingBlocksLib.csproj" />
     <ProjectReference Include="..\..\Shared\Exhibition.ContractsLib\Exhibition.ContractsLib.csproj" />
+    <ProjectReference Include="..\..\Shared\Exhibition.SharedKernelLib\Exhibition.SharedKernelLib.csproj" />
   </ItemGroup>
 
   <ItemGroup>

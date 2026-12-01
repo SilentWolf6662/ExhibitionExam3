@@ -16,6 +16,13 @@
     <Project Path="src/Core/Core.FacadeLib/Core.FacadeLib.csproj" />
     <Project Path="src/Core/Core.InfrastructureLib/Core.InfrastructureLib.csproj" />
   </Folder>
+  <Folder Name="/src/FactService/">
+    <Project Path="src/FactService/FactService.Api/FactService.Api.csproj" />
+    <Project Path="src/FactService/FactService.ApplicationLib/FactService.ApplicationLib.csproj" />
+    <Project Path="src/FactService/FactService.DomainLib/FactService.DomainLib.csproj" />
+    <Project Path="src/FactService/FactService.FacadeLib/FactService.FacadeLib.csproj" />
+    <Project Path="src/FactService/FactService.InfrastructureLib/FactService.InfrastructureLib.csproj" />
+  </Folder>
   <Folder Name="/src/Proxy/">
     <Project Path="src/Proxy/Exhibition.Yarp/Exhibition.Yarp.csproj" />
   </Folder>

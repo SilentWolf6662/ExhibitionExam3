@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
-using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
 
 namespace QuizService.Api.Controllers;
@@ -35,9 +34,9 @@ public class QuizController(
     [HttpGet("{quizId:Guid}", Name = "GetQuizById")]
     [EndpointSummary("Get a quiz by id")]
     [EndpointDescription("Returns the id, title and linked exhibition ids of a single quiz.")]
-    [ProducesResponseType<QuizDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<QuizResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<QuizDto>> GetQuizByIdAsync(Guid quizId)
+    public async Task<ActionResult<QuizResponse>> GetQuizByIdAsync(Guid quizId)
     {
         var quiz = await queries.GetQuizByIdAsync(quizId);
 
@@ -65,7 +64,7 @@ public class QuizController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a quiz")]
-    [EndpointDescription("Creates a new quiz with at least 2 questions. Title is required. Returns the new id and a Location header to the quiz.")]
+    [EndpointDescription("Creates a new quiz with at least 2 Questions. Title is required. Returns the new id and a Location header to the quiz.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Guid>> CreateQuiz(QuizCreateRequest request)
@@ -123,7 +122,7 @@ public class QuizController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a quiz")]
-    [EndpointDescription("Deletes a quiz by id. Its questions are deleted too.")]
+    [EndpointDescription("Deletes a quiz by id. Its Questions are deleted too.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteQuiz(Guid quizId)

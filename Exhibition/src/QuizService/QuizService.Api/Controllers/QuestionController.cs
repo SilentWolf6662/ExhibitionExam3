@@ -19,6 +19,17 @@ public class QuestionController(
     IDeleteQuestionHandler delete,
     IQuestionQueries queries) : ControllerBase
 {
+    [HttpGet]
+    [EndpointSummary("Get all Questions")]
+    [EndpointDescription("Returns every question. The list is empty if no Questions exist.")]
+    [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<QuestionResponse>>> GetAllAsync()
+    {
+        var list = await queries.GetAllAsync();
+
+        return Ok(list);
+    }
+
     [HttpGet("{questionId:Guid}", Name = "GetQuestionById")]
     [EndpointSummary("Get a question by id")]
     [EndpointDescription("Returns the question text and the id of the correct answer option.")]
@@ -32,17 +43,6 @@ public class QuestionController(
             return NotFound();
 
         return Ok(question);
-    }
-
-    [HttpGet]
-    [EndpointSummary("Get all questions")]
-    [EndpointDescription("Returns every question. The list is empty if no questions exist.")]
-    [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<QuestionResponse>>> GetAllAsync()
-    {
-        var list = await queries.GetAllAsync();
-
-        return Ok(list);
     }
 
     [HttpGet("~/api/quiz/{quizId:Guid}/question")]
@@ -62,7 +62,8 @@ public class QuestionController(
         return Ok(response);
     }
 
-    [HttpPost("~/api/quiz/{quizId:Guid}/question")]
+    // Route tilføjes til quiz, ikke question med "~"
+    [HttpPost("~/api/quiz/{quizId:Guid}/question")] 
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a question to a quiz")]
@@ -132,7 +133,7 @@ public class QuestionController(
     [Authorize] // Kun administratorer med gyldig JWT
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a question")]
-    [EndpointDescription("Deletes a question by id. Fails with 400 if the quiz would have fewer than 2 questions.")]
+    [EndpointDescription("Deletes a question by id. Fails with 400 if the quiz would have fewer than 2 Questions.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

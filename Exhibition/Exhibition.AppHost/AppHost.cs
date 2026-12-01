@@ -74,6 +74,16 @@ var quizApi = builder.AddProject<Projects.QuizService_Api>("quizapi")
     })
     .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
 
+var factApi = builder.AddProject<Projects.FactService_Api>("fact-api")
+    .WithReference(db) // Projekt kan refererer til databasen
+    .WaitFor(db) // Venter på at databasen er klar, før coreApi startes
+    .WithEnvironment("Database__Provider", coreDbProvider) // Fortæller coreApi hvilken database den skal bruge
+    .WithEnvironment("Jwt__Key", jwtKey) // Validerer JWT'er fra Core.Api
+    .WithEnvironment("Jwt__Issuer", jwtIssuer)
+    .WithEnvironment("Jwt__Audience", jwtAudience)
+    .WithDaprSidecar(new DaprSidecarOptions { AppId = "fact-api" }) // Kan kommunikere med andre microservices via Dapr
+    .WithContainerRegistry(registry); // Tilføjer container registry til coreApi, så registry kan hente coreApi container image
+
 
 // MySQL startes kun når den bruges (altid, medmindre "Redis" er valgt som Provider i appsettings.json)
 IResourceBuilder<MySqlDatabaseResource> coreDb;
@@ -92,14 +102,20 @@ if (!coreDbProvider.Equals("Redis", StringComparison.OrdinalIgnoreCase))
     quizApi
         .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
         .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
+
+    factApi
+        .WithReference(coreDb) // Projekt kan refererer til MySQL-databasen
+        .WaitFor(coreDb); // Venter på at MySQL er klar, før coreApi startes
 }
 
 // - API gateway (YARP) in front of the microservices -
 var gateway = builder.AddProject<Projects.Exhibition_Yarp>("gateway")
     .WithReference(coreApi) // Projekt kan refererer til coreApi
     .WithReference(quizApi) // Projekt kan refererer til quizApi
+    .WithReference(factApi) // Projekt kan refererer til factApi
     .WaitFor(coreApi) // Venter på at coreApi er klar, før gateway startes
     .WaitFor(quizApi) // Venter på at quizApi er klar, før gateway startes
+    .WaitFor(factApi) // Venter på at factApi er klar, før gateway startes
     .WithExternalHttpEndpoints() // Markere HTTP endpoints som tilgængeligt eksternt, så den kan tilgås udefra
     .WithContainerRegistry(registry); // Tilføjer container registry til gateway, så registry kan hente gateway container image
 

@@ -33,6 +33,10 @@ public class RedisQuizQueryHandlerImpl(IConnectionMultiplexer redis) : IQuizQuer
             .Select(ToDto)
             .ToList();
 
+
+
+
+
     private async Task<HashEntry[][]> GetAllHashesAsync()
     {
         var ids = await _db.SetMembersAsync(RedisKeys.QuizIds);

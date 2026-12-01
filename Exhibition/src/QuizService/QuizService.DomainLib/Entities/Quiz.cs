@@ -14,7 +14,7 @@ namespace QuizService.DomainLib.Entities
         private readonly List<Question> _questions = new();
 
         // Quizzens spørgsmål. Quizzen ejer dem, og de ligger i tabellen Questions med QuizId
-        public IReadOnlyList<Question> questions => _questions.AsReadOnly();
+        public IReadOnlyList<Question> Questions => _questions.AsReadOnly();
 
         private readonly List<QuizExhibition> _quizExhibitions = new();
 
@@ -84,21 +84,20 @@ namespace QuizService.DomainLib.Entities
 
             Title = title.Trim();
         }
+        public void Rename(string title)
+        {
+            // Samme regel som ved oprettelse
+            if (string.IsNullOrWhiteSpace(title))
+                throw new DomainException("En quiz skal have en titel");
+
+            Title = title.Trim();
+        }
 
         
 
        
 
         public bool ContainsQuestion(Guid questionId) => _questions.Any(q => q.Id == questionId);
-
-        // Samme regel som ved oprettelse
-        public void Rename(string title)
-        {
-            if (string.IsNullOrWhiteSpace(title))
-                throw new DomainException("En quiz skal have en titel");
-
-            Title = title.Trim();
-        }
 
         // En quiz uden spørgsmål kan ikke spilles
         public bool CanBePlayed => _questions.Count > 0;

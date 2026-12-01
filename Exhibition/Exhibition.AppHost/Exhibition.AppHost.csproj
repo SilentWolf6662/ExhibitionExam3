@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\src\Core\Core.Api\Core.Api.csproj" />
+    <ProjectReference Include="..\src\FactService\FactService.Api\FactService.Api.csproj" />
     <ProjectReference Include="..\src\QuizService\QuizService.Api\QuizService.Api.csproj" />
     <ProjectReference Include="..\src\Proxy\Exhibition.Yarp\Exhibition.Yarp.csproj" />
     <ProjectReference Include="..\src\Exhibition.Web\Exhibition.Web.csproj" />

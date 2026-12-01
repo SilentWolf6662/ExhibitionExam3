@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using QuizService.DomainLib.Entities;
+﻿using QuizService.DomainLib.Entities;
 
 namespace QuizService.ApplicationLib.Repositories;
 

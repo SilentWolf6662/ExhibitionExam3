@@ -1,9 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using QuizService.DomainLib.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.InfrastructureLib.Persistence.Configurations;
 
@@ -35,13 +32,13 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
         });
 
         // En quiz ejer sine spørgsmål: slettes quizzen, slettes spørgsmålene også
-        builder.HasMany(q => q.questions)
+        builder.HasMany(q => q.Questions)
             .WithOne()
             .HasForeignKey(q => q.QuizId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // EF skal bruge den private liste _questions
-        builder.Navigation(q => q.questions)
+        builder.Navigation(q => q.Questions)
             .HasField("_questions")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
