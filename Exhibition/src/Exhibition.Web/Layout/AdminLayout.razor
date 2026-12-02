@@ -1,0 +1,73 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@using Exhibition.Web.Services
+@using Exhibition.Web.ServiceInterfaces
+@using Radzen
+@using Radzen.Blazor
+@inject AdminSession Session
+@inject IAdminAuthService Auth
+@inject NavigationManager NavigationManager
+
+@* Layout til admin-siderne (/admin). Uden Otto og uden nulstilling ved inaktivitet, så en administrator
+   ikke bliver sendt tilbage til startsiden midt i en rettelse *@
+<RadzenComponents />
+
+<div class="admin">
+    <header class="admin-header">
+        <span class="brand">Økolariet <span class="brand-sub">Admin</span></span>
+
+        @if (Session.IsLoggedIn)
+        {
+            <nav class="admin-nav">
+                <NavLink href="admin" Match="NavLinkMatch.All">Udstillinger</NavLink>
+                <NavLink href="admin/quizzer">Quizzer</NavLink>
+                <NavLink href="admin/administratorer">Administratorer</NavLink>
+            </nav>
+
+            <div class="admin-user">
+                <RadzenIcon Icon="person" />
+                <span>@Session.Username</span>
+                <RadzenButton Text="Log ud" Icon="logout" Size="ButtonSize.Small"
+                              ButtonStyle="ButtonStyle.Light" Click="LogoutAsync" />
+            </div>
+        }
+    </header>
+
+    <main class="admin-main">
+        @if (Session.IsLoggedIn)
+        {
+            <ErrorBoundary @ref="errorBoundary">
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent>
+                    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+                        Der skete en uventet fejl. Prøv at genindlæse siden.
+                    </RadzenAlert>
+                </ErrorContent>
+            </ErrorBoundary>
+        }
+        else
+        {
+            <AdminLogin />
+        }
+    </main>
+</div>
+
+@code {
+    private ErrorBoundary? errorBoundary;
+
+    protected override void OnInitialized() => Session.Changed += OnSessionChanged;
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+
+    private void OnSessionChanged() => InvokeAsync(StateHasChanged);
+
+    // Ny side: en tidligere fejl nulstilles
+    protected override void OnParametersSet() => errorBoundary?.Recover();
+
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        NavigationManager.NavigateTo("admin");
+    }
+}

@@ -1,0 +1,422 @@
+@page "/admin/quizzer/{QuizId:guid}"
+@inject IAdminQuizService AdminQuizzes
+@inject IExhibitionService ExhibitionService
+@inject IHighscoreService HighscoreService
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+
+<PageTitle>@(quiz?.Title ?? "Quiz") · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>@(quiz?.Title ?? "Quiz")</h1>
+    <RadzenButton Text="Alle quizzer" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                  Click="@(() => NavigationManager.NavigateTo("admin/quizzer"))" />
+</div>
+
+@if (loadError is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+    <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+}
+else if (quiz is null || questions is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+}
+else
+{
+    @* ---------- Titel ---------- *@
+    <div class="admin-card">
+        <h2>Titel</h2>
+        <form @onsubmit="SaveTitleAsync" class="d-flex flex-wrap gap-2 align-items-start">
+            <RadzenTextBox @bind-Value="title" MaxLength="100" Style="flex: 1; min-width: 240px" aria-label="Titel" />
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Gem titel" Icon="save" IsBusy="isSavingTitle"
+                          Disabled="@(title.Trim() == quiz.Title)" />
+        </form>
+        <p class="muted mt-2 mb-0">
+            Adressen for gæster bliver <code>/quiz/@Slug.From(string.IsNullOrWhiteSpace(title) ? quiz.Title : title)</code>.
+        </p>
+    </div>
+
+    @* ---------- Udstillinger ---------- *@
+    <div class="admin-card">
+        <h2>Vises på udstillinger</h2>
+        @if (exhibitions.Count == 0)
+        {
+            <p class="muted mb-0">Der er ingen udstillinger. Opret en under "Udstillinger".</p>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3">
+                @foreach (var exhibition in exhibitions)
+                {
+                    var id = exhibition.Id;
+                    <label class="d-flex align-items-center gap-2">
+                        <RadzenCheckBox TValue="bool" Value="@quiz.ExhibitionIds.Contains(id)"
+                                        Disabled="@(busyExhibition is not null)"
+                                        Change="@(on => ToggleExhibitionAsync(exhibition, on))" />
+                        @exhibition.Title
+                    </label>
+                }
+            </div>
+            <p class="muted mt-2 mb-0">Ændringer gemmes med det samme.</p>
+        }
+    </div>
+
+    @* ---------- Spørgsmål ---------- *@
+    <div class="admin-card">
+        <h2>Spørgsmål (@questions.Count)</h2>
+
+        <ol class="question-list">
+            @foreach (var question in questions)
+            {
+                <li @key="question.Id">
+                    @if (editingId == question.Id && editForm is not null)
+                    {
+                        <QuestionEditor Form="editForm" />
+                        @if (editError is not null)
+                        {
+                            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@editError</RadzenAlert>
+                        }
+                        <div class="actions mt-2">
+                            <RadzenButton Text="Gem spørgsmål" Icon="save" IsBusy="isSavingQuestion" Click="SaveQuestionAsync" />
+                            <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSavingQuestion" Click="CancelEdit" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="question-view">
+                            <div class="flex-grow-1">
+                                <strong>@question.Context</strong>
+                                <ul class="answer-view">
+                                    @foreach (var option in question.AnswerOptions)
+                                    {
+                                        var correct = option.Id == question.CorrectAnswerId;
+                                        <li class="@(correct ? "correct" : "")">
+                                            @option.Context
+                                            @if (correct)
+                                            {
+                                                <span class="correct-mark" aria-label="Rigtigt svar">✓</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                            <div class="actions align-items-start">
+                                <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                              Disabled="@(editingId is not null)" Click="() => StartEdit(question)" />
+                                <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                              Size="ButtonSize.Small" Disabled="@(questions.Count <= MinQuestions || editingId is not null)"
+                                              title="@(questions.Count <= MinQuestions ? $"En quiz skal have mindst {MinQuestions} spørgsmål" : null)"
+                                              Click="() => DeleteQuestionAsync(question)" />
+                            </div>
+                        </div>
+                    }
+                </li>
+            }
+
+            @if (editingId == NewQuestionId && editForm is not null)
+            {
+                <li>
+                    <QuestionEditor Form="editForm" />
+                    @if (editError is not null)
+                    {
+                        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@editError</RadzenAlert>
+                    }
+                    <div class="actions mt-2">
+                        <RadzenButton Text="Tilføj spørgsmål" Icon="save" IsBusy="isSavingQuestion" Click="SaveQuestionAsync" />
+                        <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSavingQuestion" Click="CancelEdit" />
+                    </div>
+                </li>
+            }
+        </ol>
+
+        @if (editingId is null)
+        {
+            <RadzenButton Text="Nyt spørgsmål" Icon="add" ButtonStyle="ButtonStyle.Light" Click="StartNew" />
+        }
+    </div>
+
+    @* ---------- Highscore ---------- *@
+    <div class="admin-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="m-0">Highscore (top 10)</h2>
+            <RadzenButton Text="Nulstil highscore" Icon="restart_alt" ButtonStyle="ButtonStyle.Warning"
+                          Disabled="@(highscores.Count == 0)" Click="ResetHighscoreAsync" />
+        </div>
+        @if (highscores.Count == 0)
+        {
+            <p class="muted mb-0">Ingen har gennemført quizzen endnu.</p>
+        }
+        else
+        {
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr><th>#</th><th>Spiller</th><th>Rigtige</th><th>Procent</th><th>Tidspunkt</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < highscores.Count; i++)
+                    {
+                        var score = highscores[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td>@score.PlayerNumber</td>
+                            <td>@score.CorrectAnswers / @score.TotalQuestions</td>
+                            <td>@score.ScorePercentage %</td>
+                            <td>@score.AchievedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    @* ---------- Slet ---------- *@
+    <div class="admin-card">
+        <h2>Slet quiz</h2>
+        <p class="muted">Sletter quizzen med alle spørgsmål. Det kan ikke fortrydes.</p>
+        <RadzenButton Text="Slet quiz" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeleteQuizAsync" />
+    </div>
+}
+
+@code {
+    [Parameter] public Guid QuizId { get; set; }
+
+    private const int MinQuestions = 2;
+    // Bruges som "id" for et spørgsmål, der er ved at blive oprettet
+    private static readonly Guid NewQuestionId = Guid.Empty;
+
+    private QuizResponse? quiz;
+    private IReadOnlyList<QuestionAdminResponse>? questions;
+    private IReadOnlyList<ExhibitionResponse> exhibitions = [];
+    private IReadOnlyList<HighscoreResponse> highscores = [];
+    private string? loadError;
+
+    private string title = "";
+    private bool isSavingTitle;
+    private Guid? busyExhibition;
+
+    private Guid? editingId;
+    private QuestionForm? editForm;
+    private string? editError;
+    private bool isSavingQuestion;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        try
+        {
+            var quizzes = await AdminQuizzes.GetAllQuizzesAsync();
+            quiz = quizzes.FirstOrDefault(q => q.Id == QuizId);
+            if (quiz is null)
+            {
+                loadError = "Quizzen findes ikke. Den kan være slettet.";
+                return;
+            }
+
+            title = quiz.Title;
+            var questionsTask = AdminQuizzes.GetQuestionsAsync(QuizId);
+            var exhibitionsTask = ExhibitionService.GetAllExhibitionsAsync();
+            var highscoresTask = HighscoreService.GetTopForQuizAsync(QuizId);
+
+            questions = await questionsTask;
+            exhibitions = (await exhibitionsTask).OrderBy(e => e.Title).ToList();
+            highscores = await highscoresTask;
+        }
+        catch (AdminApiException ex)
+        {
+            loadError = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "Quizzen kunne ikke hentes. Kører API'et?";
+        }
+    }
+
+    // Henter kun quizzen igen (titel og udstillinger), så åbne felter ikke nulstilles
+    private async Task ReloadQuizAsync()
+    {
+        quiz = (await AdminQuizzes.GetAllQuizzesAsync()).FirstOrDefault(q => q.Id == QuizId) ?? quiz;
+        title = quiz?.Title ?? title;
+    }
+
+    // ---------- Titel ----------
+
+    private async Task SaveTitleAsync()
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Mangler titel", "Quizzen skal have en titel.");
+            return;
+        }
+
+        isSavingTitle = true;
+        try
+        {
+            await AdminQuizzes.UpdateQuizAsync(QuizId, title.Trim());
+            await ReloadQuizAsync();
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", "Titlen er gemt.");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            isSavingTitle = false;
+        }
+    }
+
+    // ---------- Udstillinger ----------
+
+    private async Task ToggleExhibitionAsync(ExhibitionResponse exhibition, bool on)
+    {
+        busyExhibition = exhibition.Id;
+        try
+        {
+            if (on)
+                await AdminQuizzes.LinkToExhibitionAsync(QuizId, exhibition.Id);
+            else
+                await AdminQuizzes.UnlinkFromExhibitionAsync(QuizId, exhibition.Id);
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt",
+                on ? $"Quizzen vises nu på \"{exhibition.Title}\"." : $"Quizzen vises ikke længere på \"{exhibition.Title}\".");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            busyExhibition = null;
+            // Afkrydsningen skal altid vise det, der faktisk er gemt
+            await ReloadQuizAsync();
+        }
+    }
+
+    // ---------- Spørgsmål ----------
+
+    private void StartEdit(QuestionAdminResponse question)
+    {
+        editingId = question.Id;
+        editForm = QuestionForm.From(question);
+        editError = null;
+    }
+
+    private void StartNew()
+    {
+        editingId = NewQuestionId;
+        editForm = QuestionForm.Empty();
+        editError = null;
+    }
+
+    private void CancelEdit()
+    {
+        editingId = null;
+        editForm = null;
+        editError = null;
+    }
+
+    private async Task SaveQuestionAsync()
+    {
+        if (editForm is null || editingId is not { } id)
+            return;
+
+        editError = editForm.Validate();
+        if (editError is not null)
+            return;
+
+        isSavingQuestion = true;
+        try
+        {
+            if (id == NewQuestionId)
+                await AdminQuizzes.CreateQuestionAsync(QuizId, editForm.ToCreateRequest());
+            else
+                await AdminQuizzes.UpdateQuestionAsync(id, editForm.ToUpdateRequest());
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", "Spørgsmålet er gemt.");
+            CancelEdit();
+            questions = await AdminQuizzes.GetQuestionsAsync(QuizId);
+        }
+        catch (AdminApiException ex)
+        {
+            editError = ex.Message;
+        }
+        finally
+        {
+            isSavingQuestion = false;
+        }
+    }
+
+    private async Task DeleteQuestionAsync(QuestionAdminResponse question)
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette spørgsmålet \"{question.Context}\"?",
+            "Slet spørgsmål",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminQuizzes.DeleteQuestionAsync(question.Id);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", "Spørgsmålet er slettet.");
+            questions = await AdminQuizzes.GetQuestionsAsync(QuizId);
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+
+    // ---------- Highscore ----------
+
+    private async Task ResetHighscoreAsync()
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du nulstille highscoren for \"{quiz?.Title}\"? Alle resultater slettes.",
+            "Nulstil highscore",
+            new ConfirmOptions { OkButtonText = "Nulstil", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminQuizzes.ResetHighscoreAsync(QuizId);
+            highscores = await HighscoreService.GetTopForQuizAsync(QuizId);
+            Notifications.Notify(NotificationSeverity.Success, "Nulstillet", "Highscoren er nulstillet.");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke nulstille", ex.Message);
+        }
+    }
+
+    // ---------- Slet quiz ----------
+
+    private async Task DeleteQuizAsync()
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette \"{quiz?.Title}\" med alle spørgsmål? Det kan ikke fortrydes.",
+            "Slet quiz",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminQuizzes.DeleteQuizAsync(QuizId);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{quiz?.Title}\" er slettet.");
+            NavigationManager.NavigateTo("admin/quizzer");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+}

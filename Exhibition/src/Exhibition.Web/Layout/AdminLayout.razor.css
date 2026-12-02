@@ -1,0 +1,140 @@
+/* Admin-siderne bruger hele bredden og almindelig skriftstørrelse (ikke kiosk-størrelse) */
+.admin {
+    min-height: 100vh;
+    background: #f4f6f4;
+}
+
+.admin-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    padding: 0.75rem 1.5rem;
+    background: #1f5f3a;
+    color: #fff;
+}
+
+.brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.brand-sub {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.admin-nav {
+    display: flex;
+    gap: 0.25rem;
+    flex: 1;
+}
+
+.admin-nav ::deep a {
+    color: #fff;
+    text-decoration: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+}
+
+.admin-nav ::deep a:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.admin-nav ::deep a.active {
+    background: #fff;
+    color: #1f5f3a;
+    font-weight: 600;
+}
+
+.admin-user {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin-main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+/* Fælles byggeklodser til siderne under /admin */
+.admin-main ::deep .admin-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.admin-main ::deep .admin-card h2 {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.admin-main ::deep .admin-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.admin-main ::deep .admin-title h1 {
+    font-size: 1.75rem;
+    margin: 0;
+}
+
+.admin-main ::deep .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 0.9rem;
+}
+
+.admin-main ::deep .field label {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.admin-main ::deep .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-main ::deep .muted {
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.admin-main ::deep .tag {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    margin: 0.1rem 0.25rem 0.1rem 0;
+    border-radius: 999px;
+    background: #e6f2ea;
+    color: #1f5f3a;
+    font-size: 0.85rem;
+}
+
+.admin-main ::deep .tag.kiosk {
+    background: #fff3d6;
+    color: #8a5a00;
+}
+
+.admin-main ::deep .table td,
+.admin-main ::deep .table th {
+    vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+    .admin-main {
+        padding: 1rem;
+    }
+}
