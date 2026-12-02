@@ -5,17 +5,21 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AspireUseCliBundle>true</AspireUseCliBundle>
+    <!-- CL bundlen (AspireUseCliBundle) er slået fra: den startede AppHost igennem "aspire run" uden build, som ødelagde hot reload -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     <UserSecretsId>485f1e85-b07d-46d0-96d5-66c73d3c1800</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.MySql" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.Redis" Version="13.6.5" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Dapr" Version="13.0.0" />
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\src\Core\Core.Api\Core.Api.csproj" />
+    <ProjectReference Include="..\src\FactService\FactService.Api\FactService.Api.csproj" />
     <ProjectReference Include="..\src\QuizService\QuizService.Api\QuizService.Api.csproj" />
     <ProjectReference Include="..\src\Proxy\Exhibition.Yarp\Exhibition.Yarp.csproj" />
     <ProjectReference Include="..\src\Exhibition.Web\Exhibition.Web.csproj" />

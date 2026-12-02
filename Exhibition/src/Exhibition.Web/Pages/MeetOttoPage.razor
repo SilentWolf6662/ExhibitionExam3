@@ -1,0 +1,15 @@
+@page "/moed-otto"
+@inject Exhibition.Web.Services.LayoutState LayoutState
+
+@* Standard-siden bag startsidens Fakta-knap 1 ("Mød Otto på RCV"), når ingen faktaside er valgt til knappen i admin.
+   Tidligere lå siden også som "/fact-page" ("Mød mig"), som ingen knap pegede på *@
+<PageTitle>Mød mig</PageTitle>
+
+<h1 class="page-title">Mød mig</h1>
+
+@* Pladsholder: indholdet om Otto og hvor han befinder sig på RCV laves her *@
+
+@code {
+    protected override void OnInitialized() =>
+        LayoutState.OttoSay("Her kan du finde ud af, hvor jeg befinder mig på RCV!", OttoPose.Waving);
+}

@@ -1,0 +1,126 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@using Exhibition.Web.Services
+@using Exhibition.Web.ServiceInterfaces
+@using Radzen
+@using Radzen.Blazor
+@inject AdminSession Session
+@inject IAdminAuthService Auth
+@inject NavigationManager NavigationManager
+@inject NotificationService Notifications
+@inject AdminPreview AdminPreview
+
+@* Layout til admin-siderne (/admin). Uden Otto og uden nulstilling ved inaktivitet, så en administrator
+   ikke bliver sendt tilbage til startsiden midt i en rettelse *@
+<RadzenComponents />
+
+<div class="admin">
+    <header class="admin-header">
+        <span class="brand">Økolariet <span class="brand-sub">Admin</span></span>
+
+        @if (Session.HasUser)
+        {
+            <nav class="admin-nav">
+                <NavLink href="admin" Match="NavLinkMatch.All">Udstillinger</NavLink>
+                <NavLink href="admin/quizzer">Quizzer</NavLink>
+                <NavLink href="admin/fakta">Fakta</NavLink>
+                <NavLink href="admin/administratorer">Administratorer</NavLink>
+            </nav>
+
+            <div class="admin-user">
+                <RadzenIcon Icon="person" />
+                <span>@Session.Username</span>
+                <RadzenButton Text="Log ud" Icon="logout" Size="ButtonSize.Small"
+                              ButtonStyle="ButtonStyle.Light" Click="LogoutAsync" />
+            </div>
+        }
+    </header>
+
+    <main class="admin-main">
+        @* Også når login er udløbet, så siden og det der er skrevet bliver stående (login vises ovenpå) *@
+        @if (Session.HasUser)
+        {
+            <ErrorBoundary @ref="errorBoundary">
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent>
+                    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+                        Der skete en uventet fejl. Prøv at genindlæse siden.
+                    </RadzenAlert>
+                </ErrorContent>
+            </ErrorBoundary>
+        }
+        else
+        {
+            <AdminLogin />
+        }
+    </main>
+</div>
+
+@if (Session.NeedsReLogin)
+{
+    <div class="relogin-overlay" role="dialog" aria-modal="true" aria-labelledby="relogin-title">
+        <AdminLogin IsReLogin="true" InitialUsername="@Session.Username" />
+    </div>
+}
+
+@code {
+    private ErrorBoundary? errorBoundary;
+
+    // Tjekker jævnligt, om tokenet snart udløber eller er udløbet
+    private Timer? expiryTimer;
+    private DateTime warnedFor;
+
+    protected override void OnInitialized()
+    {
+        Session.Changed += OnSessionChanged;
+        AdminPreview.Stop(); // Tilbage i admin: gæstesidernes "Tilbage til admin"-bar skal ikke vises mere
+        expiryTimer = new Timer(_ => InvokeAsync(CheckExpiry), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= OnSessionChanged;
+        expiryTimer?.Dispose();
+    }
+
+    private void CheckExpiry()
+    {
+        if (Session.Token is null)
+            return;
+
+        var left = Session.ExpiresAt - DateTime.UtcNow;
+
+        // Udløbet: login vises ovenpå siden, uden at noget går tabt
+        if (left <= TimeSpan.Zero)
+        {
+            Session.Expire();
+            return;
+        }
+
+        // Én advarsel pr. login, 5 minutter før
+        if (left <= TimeSpan.FromMinutes(5) && warnedFor != Session.ExpiresAt)
+        {
+            warnedFor = Session.ExpiresAt;
+            Notifications.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Warning,
+                Summary = "Du bliver snart logget ud",
+                Detail = $"Om ca. {Math.Max(1, (int)Math.Ceiling(left.TotalMinutes))} minutter. Gem det, du arbejder på. Du kan logge ind igen bagefter uden at miste noget.",
+                Duration = 20000,
+            });
+        }
+    }
+
+    private void OnSessionChanged() => InvokeAsync(StateHasChanged);
+
+    // Ny side: en tidligere fejl nulstilles
+    protected override void OnParametersSet() => errorBoundary?.Recover();
+
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        NavigationManager.NavigateTo("admin");
+    }
+}

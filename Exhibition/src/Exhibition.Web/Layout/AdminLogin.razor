@@ -1,0 +1,84 @@
+﻿@using Exhibition.Web.Services
+@using Exhibition.Web.ServiceInterfaces
+@using Radzen
+@using Radzen.Blazor
+@inject IAdminAuthService Auth
+
+@* Vises af AdminLayout, når ingen er logget ind, og ovenpå siden, når login er udløbet (IsReLogin) *@
+<div class="login">
+    @if (IsReLogin)
+    {
+        <h1 id="relogin-title">Log ind igen</h1>
+        <p class="muted">
+            Du er blevet logget ud, fordi der er gået et stykke tid. Det, du har skrevet, står stadig på siden,
+            men er ikke gemt. Log ind igen, og tryk så gem igen.
+        </p>
+    }
+    else
+    {
+        <h1>Log ind</h1>
+        <p class="muted">Admin-siderne er kun for Økolariets medarbejdere.</p>
+    }
+
+    <form @onsubmit="LoginAsync">
+        <div class="field">
+            <label for="username">Brugernavn</label>
+            <RadzenTextBox id="username" @bind-Value="username" autocomplete="username" Style="width: 100%" />
+        </div>
+        <div class="field">
+            <label for="password">Adgangskode</label>
+            <RadzenPassword id="password" @bind-Value="password" autocomplete="current-password" Style="width: 100%" />
+        </div>
+
+        @if (error is not null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+                @error
+            </RadzenAlert>
+        }
+
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Log ind" Icon="login" IsBusy="isBusy"
+                      BusyText="Logger ind..." Style="width: 100%" />
+    </form>
+</div>
+
+@code {
+    // Login ovenpå siden efter udløb
+    [Parameter] public bool IsReLogin { get; set; }
+
+    // Brugernavnet fra før udløbet
+    [Parameter] public string? InitialUsername { get; set; }
+
+    private string username = "";
+
+    protected override void OnInitialized() => username = InitialUsername ?? "";
+    private string password = "";
+    private string? error;
+    private bool isBusy;
+
+    private async Task LoginAsync()
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            error = "Udfyld brugernavn og adgangskode.";
+            return;
+        }
+
+        isBusy = true;
+        error = null;
+        try
+        {
+            if (!await Auth.LoginAsync(username, password))
+                error = "Forkert brugernavn eller adgangskode.";
+        }
+        catch (AdminApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isBusy = false;
+            password = "";
+        }
+    }
+}

@@ -1,0 +1,670 @@
+﻿@page "/admin/fakta/{FactPageId:guid}"
+@inject IAdminFactService AdminFacts
+@inject IExhibitionService ExhibitionService
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
+
+<PageTitle>@(factPage?.Title ?? "Faktaside") · Admin</PageTitle>
+
+<UnsavedChangesGuard HasChanges="() => IsTitleChanged || IsBoxChanged || IsMediaChanged || buttonForms.Values.Any(f => f.IsChanged)" />
+
+<div class="admin-title">
+    <h1>@(factPage?.Title ?? "Faktaside")</h1>
+    <div class="actions">
+        @if (factPage is not null)
+        {
+            <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => AdminPreview.Open($"fakta/{Slug.From(factPage.Title)}"))" />
+        }
+        <RadzenButton Text="Alle faktasider" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                      Click="@(() => NavigationManager.NavigateTo("admin/fakta"))" />
+    </div>
+</div>
+
+@if (loadError is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+    <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+}
+else if (factPage is null || factBoxes is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+}
+else
+{
+    @* ---------- Titel ---------- *@
+    <div class="admin-card">
+        <h2>Titel</h2>
+        <form @onsubmit="SaveTitleAsync" class="d-flex flex-wrap gap-2 align-items-start">
+            <RadzenTextBox @bind-Value="title" Immediate="true" MaxLength="100" Style="flex: 1; min-width: 240px" aria-label="Titel" />
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Gem titel" Icon="save" IsBusy="isSavingTitle"
+                          Disabled="@(!IsTitleChanged)" />
+            @if (IsTitleChanged)
+            {
+                <span class="tag unsaved align-self-center">Ikke gemt</span>
+            }
+        </form>
+    </div>
+
+    @* ---------- Udstillinger ---------- *@
+    <div class="admin-card">
+        <h2>Udstillinger og knapper</h2>
+        @if (exhibitions.Count == 0)
+        {
+            <p class="muted mb-0">Der er ingen udstillinger. Opret en under "Udstillinger".</p>
+        }
+        else
+        {
+            <ol class="muted steps">
+                <li>Sæt flueben ved udstillingen for at koble faktasiden til den (gemmes med det samme).</li>
+                <li>Vælg hvilken af startsidens to fakta-knapper der åbner siden, skriv knappens tekst og tryk "Gem knap".</li>
+            </ol>
+            <p class="muted">
+                <strong>Gæsterne ser først faktasiden, når den har en knap.</strong>
+                Har en anden faktaside allerede knappen, flyttes den hertil.
+            </p>
+            <div class="exhibition-rows">
+                @foreach (var exhibition in exhibitions)
+                {
+                    var linked = factPage.ExhibitionIds.Contains(exhibition.Id);
+                    <div class="exhibition-row">
+                        <label class="d-flex align-items-center gap-2 exhibition-name">
+                            <RadzenCheckBox TValue="bool" Value="@linked"
+                                            Disabled="isLinking"
+                                            Change="@(on => ToggleExhibitionAsync(exhibition, on))" />
+                            @exhibition.Title
+                        </label>
+
+                        @if (linked && buttonForms.TryGetValue(exhibition.Id, out var form))
+                        {
+                            <form class="button-setup" @onsubmit="() => SaveButtonAsync(exhibition, form)">
+                                <select class="form-select form-select-sm" @bind="form.Slot" aria-label="Knap på startsiden">
+                                    <option value="0">Ingen knap</option>
+                                    <option value="1">Fakta-knap 1 (standard: Mød Otto på RCV)</option>
+                                    <option value="2">Fakta-knap 2 (standard: Hvad sker der med...?)</option>
+                                </select>
+                                <RadzenTextBox @bind-Value="form.Text" Immediate="true" MaxLength="40" Placeholder="Knappens tekst"
+                                               Disabled="@(form.Slot == 0)" aria-label="Knappens tekst" Style="min-width: 200px" />
+                                <RadzenButton ButtonType="ButtonType.Submit" Text="Gem knap" Icon="save" Size="ButtonSize.Small"
+                                              IsBusy="form.IsSaving" Disabled="@(!form.IsChanged)" />
+                                @if (form.IsChanged)
+                                {
+                                    <span class="tag unsaved">Ikke gemt</span>
+                                }
+                                else if (form.SavedSlot == 0)
+                                {
+                                    <span class="tag warning" title="Faktasiden er koblet til udstillingen, men ingen knap åbner den">Vises ikke for gæster</span>
+                                }
+                                else
+                                {
+                                    <span class="tag">Vises som fakta-knap @form.SavedSlot</span>
+                                }
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @* ---------- Tekstbokse (faktabokse) ---------- *@
+    <div class="admin-card">
+        <h2>Tekstbokse (@factBoxes.Count)</h2>
+        <p class="muted">En tekstboks har en overskrift og/eller en tekst. Gæsterne ser tekstboksene først og derefter billeder og videoer.</p>
+
+        <ol class="box-list">
+            @foreach (var box in factBoxes)
+            {
+                <li @key="box.Id">
+                    @if (editingId == box.Id)
+                    {
+                        <FactBoxEditor @bind-Title="editTitle" @bind-Content="editContent" />
+                        @if (editError is not null)
+                        {
+                            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@editError</RadzenAlert>
+                        }
+                        <div class="actions">
+                            <RadzenButton Text="Gem tekstboks" Icon="save" IsBusy="isSavingBox" Click="SaveBoxAsync" />
+                            <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSavingBox" Click="CancelEdit" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="box-view">
+                            <div class="flex-grow-1">
+                                @if (!string.IsNullOrWhiteSpace(box.Title))
+                                {
+                                    <strong>@box.Title</strong>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(box.Content))
+                                {
+                                    <p class="box-content">@box.Content</p>
+                                }
+                            </div>
+                            <div class="actions align-items-start">
+                                <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                              Disabled="@IsEditingAnything" Click="() => StartEdit(box)" />
+                                <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                              Size="ButtonSize.Small" Disabled="@IsEditingAnything"
+                                              Click="() => DeleteBoxAsync(box)" />
+                            </div>
+                        </div>
+                    }
+                </li>
+            }
+
+            @if (editingId == NewBoxId)
+            {
+                <li>
+                    <FactBoxEditor @bind-Title="editTitle" @bind-Content="editContent" />
+                    @if (editError is not null)
+                    {
+                        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@editError</RadzenAlert>
+                    }
+                    <div class="actions">
+                        <RadzenButton Text="Tilføj tekstboks" Icon="save" IsBusy="isSavingBox" Click="SaveBoxAsync" />
+                        <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSavingBox" Click="CancelEdit" />
+                    </div>
+                </li>
+            }
+        </ol>
+
+        @if (factBoxes.Count == 0 && editingId is null)
+        {
+            <p class="muted">Siden har ingen tekstbokse endnu.</p>
+        }
+
+        @if (editingId is null)
+        {
+            <RadzenButton Text="Ny tekstboks" Icon="add" ButtonStyle="ButtonStyle.Light" Disabled="@(mediaEditingId is not null)" Click="StartNew" />
+        }
+    </div>
+
+    @* ---------- Billeder og videoer (mediebokse) ---------- *@
+    <div class="admin-card">
+        <h2>Billeder og videoer (@mediaBoxes.Count)</h2>
+        <p class="muted">Vælg et billede fra computeren, eller indsæt et link til et billede, en video eller en YouTube-video. Teksten under er valgfri.</p>
+
+        <ol class="box-list">
+            @foreach (var media in mediaBoxes)
+            {
+                <li @key="media.Id">
+                    @if (mediaEditingId == media.Id)
+                    {
+                        <MediaBoxEditor @bind-MediaUrl="mediaUrl" @bind-Caption="mediaCaption" />
+                        @if (mediaError is not null)
+                        {
+                            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@mediaError</RadzenAlert>
+                        }
+                        <div class="actions mt-2">
+                            <RadzenButton Text="Gem billede/video" Icon="save" IsBusy="isSavingMedia" Click="SaveMediaAsync" />
+                            <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSavingMedia" Click="CancelMediaEdit" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="box-view">
+                            <div class="media-thumb">
+                                <MediaView Url="@media.MediaUrl" Caption="@media.Context" ErrorText="Kan ikke vises. Tryk Ret og tjek linket." />
+                            </div>
+                            <div class="flex-grow-1">
+                                <span class="tag">@MediaLabel(media.MediaUrl)</span>
+                                @if (!string.IsNullOrWhiteSpace(media.Context))
+                                {
+                                    <p class="box-content">@media.Context</p>
+                                }
+                            </div>
+                            <div class="actions align-items-start">
+                                <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                              Disabled="@IsEditingAnything" Click="() => StartMediaEdit(media)" />
+                                <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                              Size="ButtonSize.Small" Disabled="@IsEditingAnything" Click="() => DeleteMediaAsync(media)" />
+                            </div>
+                        </div>
+                    }
+                </li>
+            }
+
+            @if (mediaEditingId == NewBoxId)
+            {
+                <li>
+                    <MediaBoxEditor @bind-MediaUrl="mediaUrl" @bind-Caption="mediaCaption" />
+                    @if (mediaError is not null)
+                    {
+                        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@mediaError</RadzenAlert>
+                    }
+                    <div class="actions mt-2">
+                        <RadzenButton Text="Tilføj billede/video" Icon="save" IsBusy="isSavingMedia" Click="SaveMediaAsync" />
+                        <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSavingMedia" Click="CancelMediaEdit" />
+                    </div>
+                </li>
+            }
+        </ol>
+
+        @if (mediaBoxes.Count == 0 && mediaEditingId is null)
+        {
+            <p class="muted">Siden har ingen billeder eller videoer endnu.</p>
+        }
+
+        @if (mediaEditingId is null)
+        {
+            <RadzenButton Text="Nyt billede eller video" Icon="add_photo_alternate" ButtonStyle="ButtonStyle.Light"
+                          Disabled="@(editingId is not null)" Click="StartNewMedia" />
+        }
+    </div>
+
+    @* ---------- Slet ---------- *@
+    <div class="admin-card">
+        <h2>Slet faktaside</h2>
+        <p class="muted">Sletter faktasiden med alle faktabokse. Det kan ikke fortrydes.</p>
+        <RadzenButton Text="Slet faktaside" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeletePageAsync" />
+    </div>
+}
+
+@code {
+    [Parameter] public Guid FactPageId { get; set; }
+
+    // Bruges som "id" for en faktaboks, der er ved at blive oprettet
+    private static readonly Guid NewBoxId = Guid.Empty;
+
+    private FactPageResponse? factPage;
+    private IReadOnlyList<FactBoxResponse>? factBoxes;
+    private IReadOnlyList<MediaBoxResponse> mediaBoxes = [];
+    private IReadOnlyList<ExhibitionResponse> exhibitions = [];
+    private string? loadError;
+
+    private string title = "";
+    private bool isSavingTitle;
+    private bool isLinking;
+
+    // Titlen i feltet er ændret, men ikke gemt
+    private bool IsTitleChanged => factPage is not null && title.Trim() != factPage.Title;
+
+    // Fakta-knappen pr. udstilling, som den står i felterne (Slot/Text) og som den er gemt (Saved...). Slot 0 = ingen knap
+    private class ButtonEdit
+    {
+        public int Slot { get; set; }
+        public string Text { get; set; } = "";
+        public int SavedSlot { get; set; }
+        public string SavedText { get; set; } = "";
+        public bool IsSaving { get; set; }
+
+        // Teksten tæller kun, når der er valgt en knap
+        public bool IsChanged => Slot != SavedSlot || (Slot != 0 && Text.Trim() != SavedText);
+    }
+
+    private Dictionary<Guid, ButtonEdit> buttonForms = [];
+
+    // Felterne fyldes ud fra det gemte. Uden knap foreslås faktasidens titel som tekst.
+    // Felter med ændringer, der ikke er gemt, beholder det, der er skrevet, så intet går tabt ved genindlæsning
+    private void FillButtonForms()
+    {
+        if (factPage is null)
+            return;
+
+        buttonForms = factPage.ExhibitionIds.ToDictionary(id => id, id =>
+        {
+            var saved = factPage.Buttons?.FirstOrDefault(b => b.ExhibitionId == id);
+            var savedSlot = saved?.Slot ?? 0;
+            var savedText = saved?.Text ?? "";
+
+            if (buttonForms.TryGetValue(id, out var existing) && existing.IsChanged)
+            {
+                existing.SavedSlot = savedSlot;
+                existing.SavedText = savedText;
+                return existing;
+            }
+
+            return new ButtonEdit
+            {
+                Slot = savedSlot,
+                Text = saved?.Text ?? factPage.Title,
+                SavedSlot = savedSlot,
+                SavedText = savedText,
+            };
+        });
+    }
+
+    private async Task SaveButtonAsync(ExhibitionResponse exhibition, ButtonEdit form)
+    {
+        if (form.Slot != 0 && string.IsNullOrWhiteSpace(form.Text))
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Mangler tekst", "Knappen skal have en tekst.");
+            return;
+        }
+
+        form.IsSaving = true;
+        try
+        {
+            await AdminFacts.SetButtonAsync(FactPageId, exhibition.Id, form.Slot == 0 ? null : form.Slot, form.Text.Trim());
+
+            // Gemt: feltet er ikke længere ændret, så det opdateres fra serveren ved genindlæsningen
+            form.SavedSlot = form.Slot;
+            form.SavedText = form.Text.Trim();
+            Notifications.Notify(NotificationSeverity.Success, "Gemt",
+                form.Slot == 0
+                    ? $"Faktasiden har ikke længere en knap på \"{exhibition.Title}\"."
+                    : $"Fakta-knap {form.Slot} på \"{exhibition.Title}\" åbner nu denne side.");
+            await ReloadPageAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            form.IsSaving = false;
+        }
+    }
+
+    private Guid? editingId;
+    private string editTitle = "";
+    private string editContent = "";
+
+    // Faktaboksen, som den så ud, da redigeringen startede. Kun rigtige ændringer giver advarsel ved navigation
+    private string originalTitle = "";
+    private string originalContent = "";
+    private bool IsBoxChanged => editingId is not null &&
+        (editTitle.Trim() != originalTitle || editContent.Trim() != originalContent);
+    private string? editError;
+    private bool isSavingBox;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        try
+        {
+            factPage = (await AdminFacts.GetAllFactPagesAsync()).FirstOrDefault(p => p.Id == FactPageId);
+            if (factPage is null)
+            {
+                loadError = "Faktasiden findes ikke. Den kan være slettet.";
+                return;
+            }
+
+            title = factPage.Title;
+            FillButtonForms();
+            var boxesTask = AdminFacts.GetFactBoxesAsync(FactPageId);
+            var mediaTask = AdminFacts.GetMediaBoxesAsync(FactPageId);
+            var exhibitionsTask = ExhibitionService.GetAllExhibitionsAsync();
+            factBoxes = await boxesTask;
+            mediaBoxes = await mediaTask;
+            exhibitions = (await exhibitionsTask).OrderBy(e => e.Title).ToList();
+        }
+        catch (AdminApiException ex)
+        {
+            loadError = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "Faktasiden kunne ikke hentes. Kører FactService?";
+        }
+    }
+
+    // Henter kun faktasiden igen (titel og udstillinger). Felter med ændringer, der ikke er gemt, bliver stående
+    private async Task ReloadPageAsync()
+    {
+        var titleWasChanged = IsTitleChanged;
+        factPage = (await AdminFacts.GetAllFactPagesAsync()).FirstOrDefault(p => p.Id == FactPageId) ?? factPage;
+
+        if (!titleWasChanged)
+            title = factPage?.Title ?? title;
+
+        FillButtonForms();
+    }
+
+    // ---------- Titel ----------
+
+    private async Task SaveTitleAsync()
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Mangler titel", "Faktasiden skal have en titel.");
+            return;
+        }
+
+        isSavingTitle = true;
+        try
+        {
+            await AdminFacts.UpdateFactPageAsync(FactPageId, title.Trim());
+            await ReloadPageAsync();
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", "Titlen er gemt.");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            isSavingTitle = false;
+        }
+    }
+
+    // ---------- Udstillinger ----------
+
+    private async Task ToggleExhibitionAsync(ExhibitionResponse exhibition, bool on)
+    {
+        isLinking = true;
+        try
+        {
+            if (on)
+                await AdminFacts.LinkToExhibitionAsync(FactPageId, exhibition.Id);
+            else
+                await AdminFacts.UnlinkFromExhibitionAsync(FactPageId, exhibition.Id);
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt",
+                on ? $"Faktasiden vises nu på \"{exhibition.Title}\"." : $"Faktasiden vises ikke længere på \"{exhibition.Title}\".");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            isLinking = false;
+            // Afkrydsningen skal altid vise det, der faktisk er gemt
+            await ReloadPageAsync();
+        }
+    }
+
+    // ---------- Billeder og videoer (mediebokse) ----------
+
+    private Guid? mediaEditingId;
+    private string mediaUrl = "";
+    private string mediaCaption = "";
+    private string originalMediaUrl = "";
+    private string originalMediaCaption = "";
+    private string? mediaError;
+    private bool isSavingMedia;
+
+    // Kun én tekstboks eller ét billede rettes ad gangen
+    private bool IsEditingAnything => editingId is not null || mediaEditingId is not null;
+
+    private bool IsMediaChanged => mediaEditingId is not null &&
+        (mediaUrl.Trim() != originalMediaUrl || mediaCaption.Trim() != originalMediaCaption);
+
+    private static string MediaLabel(string? url) => MediaLink.KindOf(url) switch
+    {
+        MediaKind.YouTube => "YouTube-video",
+        MediaKind.Video => "Video",
+        _ when MediaLink.IsUploaded(url) => "Billede fra computeren",
+        _ => "Billede fra nettet",
+    };
+
+    private void StartMediaEdit(MediaBoxResponse media)
+    {
+        mediaEditingId = media.Id;
+        mediaUrl = originalMediaUrl = media.MediaUrl ?? "";
+        mediaCaption = originalMediaCaption = media.Context ?? "";
+        mediaError = null;
+    }
+
+    private void StartNewMedia()
+    {
+        mediaEditingId = NewBoxId;
+        mediaUrl = mediaCaption = originalMediaUrl = originalMediaCaption = "";
+        mediaError = null;
+    }
+
+    private void CancelMediaEdit()
+    {
+        mediaEditingId = null;
+        mediaError = null;
+    }
+
+    private async Task SaveMediaAsync()
+    {
+        if (mediaEditingId is not { } id)
+            return;
+
+        mediaError = MediaBoxEditor.Validate(mediaUrl);
+        if (mediaError is not null)
+            return;
+
+        isSavingMedia = true;
+        try
+        {
+            if (id == NewBoxId)
+                await AdminFacts.CreateMediaBoxAsync(FactPageId, mediaCaption.Trim(), mediaUrl.Trim());
+            else
+                await AdminFacts.UpdateMediaBoxAsync(id, mediaCaption.Trim(), mediaUrl.Trim());
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", "Billedet/videoen er gemt.");
+            CancelMediaEdit();
+            mediaBoxes = await AdminFacts.GetMediaBoxesAsync(FactPageId);
+        }
+        catch (AdminApiException ex)
+        {
+            mediaError = ex.Message;
+        }
+        finally
+        {
+            isSavingMedia = false;
+        }
+    }
+
+    private async Task DeleteMediaAsync(MediaBoxResponse media)
+    {
+        var confirmed = await Dialogs.Confirm(
+            "Vil du slette dette billede/denne video fra faktasiden?",
+            "Slet billede/video",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminFacts.DeleteMediaBoxAsync(media.Id);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", "Billedet/videoen er slettet.");
+            mediaBoxes = await AdminFacts.GetMediaBoxesAsync(FactPageId);
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+
+    // ---------- Tekstbokse (faktabokse) ----------
+
+    private void StartEdit(FactBoxResponse box)
+    {
+        editingId = box.Id;
+        editTitle = originalTitle = box.Title;
+        editContent = originalContent = box.Content;
+        editError = null;
+    }
+
+    private void StartNew()
+    {
+        editingId = NewBoxId;
+        editTitle = editContent = originalTitle = originalContent = "";
+        editError = null;
+    }
+
+    private void CancelEdit()
+    {
+        editingId = null;
+        editError = null;
+    }
+
+    private async Task SaveBoxAsync()
+    {
+        if (editingId is not { } id)
+            return;
+
+        editError = FactBoxEditor.Validate(editTitle, editContent);
+        if (editError is not null)
+            return;
+
+        isSavingBox = true;
+        try
+        {
+            if (id == NewBoxId)
+                await AdminFacts.CreateFactBoxAsync(FactPageId, editTitle.Trim(), editContent.Trim());
+            else
+                await AdminFacts.UpdateFactBoxAsync(id, editTitle.Trim(), editContent.Trim());
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", "Tekstboksen er gemt.");
+            CancelEdit();
+            factBoxes = await AdminFacts.GetFactBoxesAsync(FactPageId);
+        }
+        catch (AdminApiException ex)
+        {
+            editError = ex.Message;
+        }
+        finally
+        {
+            isSavingBox = false;
+        }
+    }
+
+    private async Task DeleteBoxAsync(FactBoxResponse box)
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette tekstboksen \"{(string.IsNullOrWhiteSpace(box.Title) ? box.Content : box.Title)}\"?",
+            "Slet tekstboks",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminFacts.DeleteFactBoxAsync(box.Id);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", "Tekstboksen er slettet.");
+            factBoxes = await AdminFacts.GetFactBoxesAsync(FactPageId);
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+
+    // ---------- Slet faktaside ----------
+
+    private async Task DeletePageAsync()
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette \"{factPage?.Title}\" med alle faktabokse? Det kan ikke fortrydes.",
+            "Slet faktaside",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminFacts.DeleteFactPageAsync(FactPageId);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{factPage?.Title}\" er slettet.");
+            NavigationManager.NavigateTo("admin/fakta");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+}

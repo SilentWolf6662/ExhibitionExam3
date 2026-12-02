@@ -1,0 +1,272 @@
+﻿/* Startsidens blobs: 2 kolonner, så fire blobs står i 2 rækker og 2 kolonner.
+   Hver blob står midt i sin celle, så rækkerne ser lige ud, selvom teksterne er forskellig længde */
+.blob-grid {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    justify-items: center;
+    align-items: center;
+    gap: 2rem 3rem;
+    margin: 20px auto;
+}
+
+/* Blob-knapper til touchskærm: knappen klippes til en blob med clip-path.
+   clip-path skærer også box-shadow væk, så kant og skygge ligger på wrapperen som filter: drop-shadow,
+   der følger den klippede form.
+   Kant og skygge er delt i to variabler, så klasserne kan kombineres:
+     blob-shadow          = kant + stor skygge (blobben svæver)
+     blob-shadow-subtle   = kant + lille skygge (blobben ligger på siden)
+     + no-outline         = uden kant, fx class="blob-shadow-subtle no-outline" */
+.blob-shadow,
+.blob-shadow-subtle {
+    /* Kant: fire skarpe drop-shadows (uden blur) i hver retning, så blobbens form tegnes op */
+    --blob-outline: drop-shadow(2px 0 0 var(--blob-edge))
+                    drop-shadow(-2px 0 0 var(--blob-edge))
+                    drop-shadow(0 2px 0 var(--blob-edge))
+                    drop-shadow(0 -2px 0 var(--blob-edge));
+    /* Filtre køres i rækkefølge: først kanten, så skyggen bag blob + kant */
+    filter: var(--blob-outline) var(--blob-shadow);
+    transition: transform 120ms ease-out;
+}
+
+/* Samme tre lag som Material-skyggen. drop-shadow har ingen spread, så den er udeladt */
+.blob-shadow {
+    --blob-shadow: drop-shadow(0 11px 8px rgb(0 0 0 / 20%))
+                   drop-shadow(0 24px 19px rgb(0 0 0 / 14%))
+                   drop-shadow(0 9px 23px rgb(0 0 0 / 12%));
+}
+
+/* Roligere udgave: kun en lille skygge tæt på blobben, så den ligger på siden i stedet for at svæve */
+.blob-shadow-subtle {
+    --blob-shadow: drop-shadow(0 2px 2px rgb(0 0 0 / 20%))
+                   drop-shadow(0 4px 6px rgb(0 0 0 / 14%));
+}
+
+/* Uden kant. "none" kan ikke stå i en filter-liste, så kanten erstattes af en usynlig drop-shadow */
+.no-outline {
+    --blob-outline: drop-shadow(0 0 0 transparent);
+}
+
+/* ---------- Farvetemaer ----------
+   Sæt en tema-klasse på wrapperen, fx class="blob-shadow blob-theme-sand".
+   Uden tema-klasse bruges grøn. Farverne er taget fra Økolariets hjemmeside.
+   --blob-from/--blob-to: gradienten (øverst til venstre -> nederst til højre)
+   --blob-edge: kanten, --blob-text: tekstfarven */
+.blob-shadow,
+.blob-shadow-subtle,
+.blob-theme-green {
+    --blob-from: #4b7331;
+    --blob-to: #579538;
+    --blob-edge: #46642e;
+    --blob-text: #fff;
+}
+
+/* Mørkere grøn */
+.blob-theme-moss {
+    --blob-from: #2f4a22;
+    --blob-to: #46642e;
+    --blob-edge: #243a1a;
+    --blob-text: #fff;
+}
+
+/* Sand/orange som Økolariets "Tilmeld"-knap */
+.blob-theme-sand {
+    --blob-from: #f9d79a;
+    --blob-to: #f2c172;
+    --blob-edge: #d9a650;
+    --blob-text: #3b3b37;
+}
+
+/* Lys gul som Økolariets baggrund */
+.blob-theme-lime {
+    --blob-from: #eef0b8;
+    --blob-to: #dfe59a;
+    --blob-edge: #b9c26a;
+    --blob-text: #3b3b37;
+}
+
+/* Mørk grå som Økolariets mørke flader */
+.blob-theme-charcoal {
+    --blob-from: #3b3b37;
+    --blob-to: #4d4d48;
+    --blob-edge: #2a2a27;
+    --blob-text: #eef0b8;
+}
+
+/* Petrol, bygget på #004d52: den mørke ende af gradienten, en lysere udgave i den anden ende og en mørkere kant */
+.blob-theme-petrol {
+    --blob-from: #004d52;
+    --blob-to: #0b6e73;
+    --blob-edge: #00363a;
+    --blob-text: #fff;
+}
+
+/* Touch: når fingeren trykker, bliver blobben trykket lidt ned i siden (skygge og kant følger med).
+   :active rammer også wrapperen, når knappen indeni trykkes */
+.blob-shadow:active,
+.blob-shadow-subtle:active {
+    transform: scale(0.95);
+}
+
+/* Klik-animation: blobben "popper" (trykkes sammen, svulmer op med et lille vip og falder på plads),
+   før siden skifter. Klassen sættes fra koden, som venter til animationen er færdig */
+.blob-pop {
+    animation: blob-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none; /* Ingen dobbelttryk, mens den animerer */
+}
+
+@keyframes blob-pop {
+    0%   { transform: scale(0.95); }
+    35%  { transform: scale(0.88) rotate(-3deg); }
+    70%  { transform: scale(1.12) rotate(2deg); }
+    100% { transform: scale(1.06) rotate(0deg); }
+}
+
+/* Respekterer "reducer bevægelse" i styresystemet */
+@media (prefers-reduced-motion: reduce) {
+    .blob-pop {
+        animation: none;
+    }
+}
+
+.blob {
+    aspect-ratio: 1.17; /* Samme proportioner som Økolariets blob: 17 % bredere end høj */
+    border: none;
+    /* Mørkere grøn øverst til venstre, lysere nederst til højre, som Økolariets blob */
+    background: linear-gradient(135deg, var(--blob-from), var(--blob-to)); /* Farverne kommer fra temaet */
+    color: var(--blob-text);
+    /* Størrelsen følger indholdet: bredden er teksten + padding (lange titler brydes ved max-width),
+       og aspect-ratio giver højden ud fra bredden. Bliver teksten højere end bredden, vokser blobben i højden.
+       Blob-formen er i procent, så den følger med */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: max-content;
+    min-width: 12rem; /* Store trykflader til fingre på touchskærmen */
+    max-width: 18rem;
+    /* Stor tekst i overskrifternes serif, så knappen kan læses på afstand */
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 1.75rem; /* Holder teksten inden for blobbens kant (formen går ind til ~12% fra kanten) */
+    overflow-wrap: anywhere; /* Meget lange ord brydes i stedet for at stikke ud */
+    /* Touch: */
+    -webkit-tap-highlight-color: transparent; /* Ingen blå firkant ved tryk (Chromium/Brave) */
+    touch-action: manipulation; /* Ingen dobbelttryk-zoom, så trykket reagerer med det samme */
+    user-select: none; /* Langt tryk markerer ikke teksten */
+    -webkit-touch-callout: none; /* Langt tryk åbner ikke en menu */
+}
+
+/* Tryk: svag mørkning oven på gradienten */
+.blob:active {
+    background: linear-gradient(rgb(0 0 0 / 12%), rgb(0 0 0 / 12%)), linear-gradient(135deg, var(--blob-from), var(--blob-to));
+}
+
+/* Hover findes ikke på touch (den "hænger fast" efter et tryk), så den gælder kun med mus, fx under udvikling */
+@media (hover: hover) and (pointer: fine) {
+    .blob:hover:not(:active) {
+        background: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%)), linear-gradient(135deg, var(--blob-from), var(--blob-to));
+    }
+}
+
+/* Varianter i Økolariets blob-stil: formen er sporet fra Økolariets hjemmeside (variant 1),
+   de andre er spejlet/drejet udgaver. Punkterne er i procent, så formen skalerer med knappens størrelse */
+.blob-1 {
+    clip-path: polygon(
+        96.6% 49.9%, 97.8% 55.2%, 98.0% 60.6%, 96.9% 65.7%,
+        94.7% 70.4%, 91.9% 74.6%, 88.9% 78.5%, 85.8% 82.0%,
+        82.7% 85.4%, 79.4% 88.5%, 76.0% 91.3%, 72.3% 93.7%,
+        68.5% 95.6%, 64.6% 97.1%, 60.5% 98.0%, 56.4% 98.0%,
+        52.3% 97.2%, 48.4% 95.8%, 44.8% 93.9%, 41.5% 91.4%,
+        38.6% 88.7%, 35.8% 86.1%, 32.8% 84.0%, 29.5% 82.4%,
+        25.6% 81.1%, 21.2% 79.7%, 16.3% 78.0%, 11.4% 75.5%,
+        7.1% 71.8%, 4.1% 67.0%, 2.4% 61.5%, 2.0% 55.7%,
+        2.6% 49.9%, 4.3% 44.4%, 7.0% 39.4%, 10.3% 35.0%,
+        13.7% 31.3%, 17.2% 28.0%, 20.5% 25.1%, 23.6% 22.4%,
+        26.7% 20.0%, 29.6% 17.6%, 32.5% 15.3%, 35.4% 13.1%,
+        38.5% 11.0%, 41.7% 9.0%, 45.0% 7.1%, 48.6% 5.4%,
+        52.3% 3.9%, 56.3% 2.7%, 60.5% 2.0%, 64.8% 2.0%,
+        69.1% 2.7%, 73.3% 4.2%, 77.2% 6.5%, 80.6% 9.6%,
+        83.6% 13.4%, 86.2% 17.5%, 88.3% 21.9%, 90.0% 26.4%,
+        91.4% 31.0%, 92.6% 35.7%, 93.7% 40.3%, 95.0% 45.0%
+    );
+}
+
+.blob-2 {
+    clip-path: polygon(
+        3.4% 49.9%, 2.2% 55.2%, 2.0% 60.6%, 3.1% 65.7%,
+        5.3% 70.4%, 8.1% 74.6%, 11.1% 78.5%, 14.2% 82.0%,
+        17.3% 85.4%, 20.6% 88.5%, 24.0% 91.3%, 27.7% 93.7%,
+        31.5% 95.6%, 35.4% 97.1%, 39.5% 98.0%, 43.6% 98.0%,
+        47.7% 97.2%, 51.6% 95.8%, 55.2% 93.9%, 58.5% 91.4%,
+        61.4% 88.7%, 64.2% 86.1%, 67.2% 84.0%, 70.5% 82.4%,
+        74.4% 81.1%, 78.8% 79.7%, 83.7% 78.0%, 88.6% 75.5%,
+        92.9% 71.8%, 95.9% 67.0%, 97.6% 61.5%, 98.0% 55.7%,
+        97.4% 49.9%, 95.7% 44.4%, 93.0% 39.4%, 89.7% 35.0%,
+        86.3% 31.3%, 82.8% 28.0%, 79.5% 25.1%, 76.4% 22.4%,
+        73.3% 20.0%, 70.4% 17.6%, 67.5% 15.3%, 64.6% 13.1%,
+        61.5% 11.0%, 58.3% 9.0%, 55.0% 7.1%, 51.4% 5.4%,
+        47.7% 3.9%, 43.7% 2.7%, 39.5% 2.0%, 35.2% 2.0%,
+        30.9% 2.7%, 26.7% 4.2%, 22.8% 6.5%, 19.4% 9.6%,
+        16.4% 13.4%, 13.8% 17.5%, 11.7% 21.9%, 10.0% 26.4%,
+        8.6% 31.0%, 7.4% 35.7%, 6.3% 40.3%, 5.0% 45.0%
+    );
+}
+
+.blob-3 {
+    clip-path: polygon(
+        13.4% 80.3%, 9.0% 77.5%, 5.5% 73.7%, 3.3% 69.2%,
+        2.2% 64.3%, 2.0% 59.4%, 2.2% 54.5%, 2.7% 49.8%,
+        3.3% 45.2%, 4.2% 40.7%, 5.5% 36.3%, 7.1% 32.0%,
+        9.2% 28.0%, 11.7% 24.1%, 14.7% 20.7%, 18.3% 17.8%,
+        22.3% 15.5%, 26.6% 13.7%, 31.0% 12.6%, 35.4% 12.1%,
+        39.7% 11.9%, 43.7% 11.8%, 47.6% 11.3%, 51.5% 10.1%,
+        55.7% 8.3%, 60.4% 6.2%, 65.7% 4.0%, 71.6% 2.4%,
+        77.6% 2.0%, 83.3% 3.3%, 88.2% 6.0%, 92.2% 9.9%,
+        95.2% 14.5%, 97.2% 19.6%, 98.0% 25.1%, 97.9% 30.5%,
+        97.3% 35.6%, 96.3% 40.4%, 95.2% 44.8%, 94.2% 48.9%,
+        93.1% 52.8%, 92.0% 56.5%, 90.9% 60.2%, 89.7% 63.9%,
+        88.4% 67.5%, 86.8% 71.1%, 85.1% 74.8%, 83.1% 78.6%,
+        80.8% 82.3%, 78.1% 85.9%, 74.8% 89.3%, 71.1% 92.3%,
+        66.9% 94.8%, 62.3% 96.7%, 57.5% 97.8%, 52.5% 98.0%,
+        47.6% 97.4%, 42.8% 96.3%, 38.2% 94.6%, 33.8% 92.5%,
+        29.7% 90.2%, 25.8% 87.8%, 21.9% 85.2%, 17.8% 82.8%
+    );
+}
+
+.blob-4 {
+    clip-path: polygon(
+        64.3% 7.0%, 59.9% 4.2%, 54.9% 2.4%, 49.6% 2.0%,
+        44.3% 2.7%, 39.3% 4.1%, 34.5% 5.9%, 29.9% 7.8%,
+        25.5% 9.8%, 21.3% 12.0%, 17.3% 14.5%, 13.6% 17.3%,
+        10.2% 20.4%, 7.3% 23.8%, 4.8% 27.5%, 3.1% 31.5%,
+        2.2% 35.6%, 2.0% 39.8%, 2.4% 43.9%, 3.4% 47.8%,
+        4.7% 51.5%, 6.1% 55.0%, 6.9% 58.5%, 7.1% 62.2%,
+        6.8% 66.3%, 6.3% 71.0%, 5.9% 76.3%, 6.4% 81.8%,
+        8.1% 87.0%, 11.4% 91.4%, 15.9% 94.7%, 21.1% 96.9%,
+        26.8% 98.0%, 32.7% 98.0%, 38.5% 96.9%, 43.9% 95.1%,
+        48.8% 92.9%, 53.2% 90.5%, 57.3% 88.2%, 61.1% 86.0%,
+        64.6% 83.8%, 68.0% 81.7%, 71.3% 79.6%, 74.6% 77.3%,
+        77.7% 75.0%, 80.9% 72.5%, 84.0% 69.9%, 87.0% 67.0%,
+        90.0% 63.8%, 92.7% 60.3%, 95.0% 56.4%, 96.7% 52.3%,
+        97.7% 47.9%, 98.0% 43.4%, 97.4% 38.9%, 95.8% 34.6%,
+        93.5% 30.6%, 90.7% 26.9%, 87.4% 23.5%, 83.8% 20.5%,
+        80.0% 17.8%, 76.2% 15.2%, 72.2% 12.7%, 68.3% 10.0%
+    );
+}
+
+/* Beskrivelsen står øverst, da titlen er i baren. Lidt luft under baren.
+   Højst to linjer (resten afkortes med "..."), så en lang beskrivelse fra admin ikke skubber knapperne ned */
+.exhibition-description {
+    margin-top: 1.25rem;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}

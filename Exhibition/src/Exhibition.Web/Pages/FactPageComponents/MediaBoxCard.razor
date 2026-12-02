@@ -1,0 +1,14 @@
+@using Exhibition.ContractsLib.Responses
+
+@* Én medieboks på faktasiden: billede/video med en tekst under *@
+<figure class="media-box">
+    <MediaView Url="@Box.MediaUrl" Caption="@Box.Context" ErrorText="Billedet kunne ikke vises lige nu." />
+    @if (!string.IsNullOrWhiteSpace(Box.Context))
+    {
+        <figcaption>@Box.Context</figcaption>
+    }
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public MediaBoxResponse Box { get; set; } = default!;
+}

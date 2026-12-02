@@ -1,0 +1,36 @@
+﻿@using Exhibition.ContractsLib.Responses;
+
+<div class="result-question">
+    <div class="result-header">Spørgsmål @Number af @Total</div>
+    <h3>@Question.Context</h3>
+
+    @for (var i = 0; i < Question.AnswerOptions.Count; i++)
+    {
+        AnswerOptionResponse? option = Question.AnswerOptions[i];
+        bool isChosen = option.Id == ChosenAnswerId;
+
+        @* Kun det valgte svar farves. Det rigtige svar vises ikke *@
+        <div class="option @(isChosen ? (IsCorrect ? "correct" : "wrong") : "")">
+            <div class="letter">@((char)('A' + i))</div>
+            <div class="text">@option.Context</div>
+            @if (isChosen)
+            {
+                <div class="icon">@(IsCorrect ? "✓" : "✗")</div>
+            }
+        </div>
+    }
+
+    <div class="feedback @(IsCorrect ? "correct" : "wrong")">
+        @(IsCorrect ? "Dit svar er rigtigt." : "Dit svar er forkert.")
+    </div>
+</div>
+
+@code {
+    [EditorRequired, Parameter] public QuestionResponse Question { get; set; } = default!;
+    [EditorRequired, Parameter] public Guid ChosenAnswerId { get; set; }
+    [EditorRequired, Parameter] public bool IsCorrect { get; set; }
+
+    // Bruges til "Spørgsmål 1 af 3"
+    [Parameter] public int Number { get; set; }
+    [Parameter] public int Total { get; set; }
+}

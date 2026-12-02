@@ -1,0 +1,252 @@
+﻿@page "/admin/administratorer"
+@inject IAdminAuthService Auth
+@inject AdminSession Session
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+
+<PageTitle>Administratorer · Admin</PageTitle>
+
+<UnsavedChangesGuard HasChanges="() => !string.IsNullOrWhiteSpace(username) || password.Length > 0 || newPassword.Length > 0" />
+
+<div class="admin-title">
+    <h1>Administratorer</h1>
+</div>
+
+@* ---------- Liste ---------- *@
+<div class="admin-card" style="max-width: 720px">
+    <h2>Alle administratorer</h2>
+    @if (loadError is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+        <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+    }
+    else if (administrators is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+    }
+    else
+    {
+        <table class="table mb-0">
+            <tbody>
+                @foreach (var administrator in administrators)
+                {
+                    var isMe = administrator.Username == Session.Username;
+                    <tr>
+                        <td>
+                            <strong>@administrator.Username</strong>
+                            @if (isMe)
+                            {
+                                <span class="tag ms-1">Dig</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="actions justify-content-end">
+                                <RadzenButton Text="Ny adgangskode" Icon="key" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                              Click="() => StartPasswordChange(administrator)" />
+                                <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                              Size="ButtonSize.Small" Disabled="@(isMe || administrators.Count <= 1)"
+                                              title="@(isMe ? "Du kan ikke slette dig selv" : administrators.Count <= 1 ? "Den sidste administrator kan ikke slettes" : null)"
+                                              Click="() => DeleteAsync(administrator)" />
+                            </div>
+                        </td>
+                    </tr>
+
+                    @if (passwordFor?.Id == administrator.Id)
+                    {
+                        <tr>
+                            <td colspan="2">
+                                <form class="d-flex flex-wrap gap-2 align-items-center" @onsubmit="ChangePasswordAsync">
+                                    <RadzenPassword @bind-Value="newPassword" Immediate="true" autocomplete="new-password"
+                                                    Placeholder="@($"Ny adgangskode (mindst {MinPasswordLength} tegn)")"
+                                                    aria-label="Ny adgangskode" Style="min-width: 240px" />
+                                    <RadzenButton ButtonType="ButtonType.Submit" Text="Gem adgangskode" Icon="save" Size="ButtonSize.Small"
+                                                  IsBusy="isChangingPassword" />
+                                    <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  Click="CancelPasswordChange" />
+                                </form>
+                                @if (passwordError is not null)
+                                {
+                                    <div class="text-danger small mt-1">@passwordError</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        <p class="muted mt-2 mb-0">
+            Administratoren fra opsætningen (<code>Admin:Username</code>) oprettes igen ved næste opstart, hvis den slettes.
+        </p>
+    }
+</div>
+
+@* ---------- Opret ---------- *@
+<div class="admin-card" style="max-width: 520px">
+    <h2>Ny administrator</h2>
+    <p class="muted">Den nye administrator kan logge ind med det samme. Brugernavnet gemmes med små bogstaver.</p>
+
+    <form @onsubmit="CreateAsync">
+        <div class="field">
+            <label for="new-username">Brugernavn</label>
+            <RadzenTextBox id="new-username" @bind-Value="username" Immediate="true" MaxLength="50" autocomplete="off" Style="width: 100%" />
+        </div>
+        <div class="field">
+            <label for="new-password">Adgangskode <span class="muted">(mindst @MinPasswordLength tegn)</span></label>
+            <RadzenPassword id="new-password" @bind-Value="password" Immediate="true" autocomplete="new-password" Style="width: 100%" />
+        </div>
+        <div class="field">
+            <label for="repeat-password">Gentag adgangskode</label>
+            <RadzenPassword id="repeat-password" @bind-Value="repeatPassword" autocomplete="new-password" Style="width: 100%" />
+        </div>
+
+        @if (error is not null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@error</RadzenAlert>
+        }
+
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Opret administrator" Icon="person_add" IsBusy="isSaving" BusyText="Opretter..." />
+    </form>
+</div>
+
+@code {
+    // Samme regel som API'et (CreateAdministratorHandler.MinPasswordLength)
+    private const int MinPasswordLength = 8;
+
+    private IReadOnlyList<AdministratorResponse>? administrators;
+    private string? loadError;
+
+    private string username = "";
+    private string password = "";
+    private string repeatPassword = "";
+    private string? error;
+    private bool isSaving;
+
+    private AdministratorResponse? passwordFor;
+    private string newPassword = "";
+    private string? passwordError;
+    private bool isChangingPassword;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        try
+        {
+            administrators = await Auth.GetAdministratorsAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            loadError = ex.Message;
+        }
+    }
+
+    // ---------- Opret ----------
+
+    private async Task CreateAsync()
+    {
+        error = Validate();
+        if (error is not null)
+            return;
+
+        isSaving = true;
+        try
+        {
+            await Auth.CreateAdministratorAsync(username.Trim(), password);
+            Notifications.Notify(NotificationSeverity.Success, "Oprettet",
+                $"\"{username.Trim().ToLowerInvariant()}\" kan nu logge ind.");
+            username = password = repeatPassword = "";
+            await LoadAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            return "Skriv et brugernavn.";
+
+        if (password.Length < MinPasswordLength)
+            return $"Adgangskoden skal være mindst {MinPasswordLength} tegn.";
+
+        if (password != repeatPassword)
+            return "De to adgangskoder er ikke ens.";
+
+        return null;
+    }
+
+    // ---------- Ny adgangskode ----------
+
+    private void StartPasswordChange(AdministratorResponse administrator)
+    {
+        passwordFor = administrator;
+        newPassword = "";
+        passwordError = null;
+    }
+
+    private void CancelPasswordChange()
+    {
+        passwordFor = null;
+        newPassword = "";
+        passwordError = null;
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        if (passwordFor is null)
+            return;
+
+        if (newPassword.Length < MinPasswordLength)
+        {
+            passwordError = $"Adgangskoden skal være mindst {MinPasswordLength} tegn.";
+            return;
+        }
+
+        isChangingPassword = true;
+        try
+        {
+            await Auth.ChangePasswordAsync(passwordFor.Id, newPassword);
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", $"\"{passwordFor.Username}\" har fået en ny adgangskode.");
+            CancelPasswordChange();
+        }
+        catch (AdminApiException ex)
+        {
+            passwordError = ex.Message;
+        }
+        finally
+        {
+            isChangingPassword = false;
+        }
+    }
+
+    // ---------- Slet ----------
+
+    private async Task DeleteAsync(AdministratorResponse administrator)
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette administratoren \"{administrator.Username}\"? Vedkommende kan ikke længere logge ind.",
+            "Slet administrator",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await Auth.DeleteAdministratorAsync(administrator.Id);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{administrator.Username}\" er slettet.");
+            await LoadAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+}

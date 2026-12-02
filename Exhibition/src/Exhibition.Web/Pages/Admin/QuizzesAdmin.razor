@@ -1,0 +1,121 @@
+@page "/admin/quizzer"
+@inject IAdminQuizService AdminQuizzes
+@inject IExhibitionService ExhibitionService
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+
+<PageTitle>Quizzer · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>Quizzer</h1>
+    <RadzenButton Text="Ny quiz" Icon="add" Click="@(() => NavigationManager.NavigateTo("admin/quizzer/ny"))" />
+</div>
+
+<div class="admin-card">
+    @if (loadError is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+        <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+    }
+    else if (quizzes is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+    }
+    else if (quizzes.Count == 0)
+    {
+        <p class="muted">Der er ingen quizzer endnu.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Titel</th>
+                        <th>Vises på</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var quiz in quizzes)
+                    {
+                        <tr>
+                            <td>
+                                <a href="@($"admin/quizzer/{quiz.Id}")"><strong>@quiz.Title</strong></a>
+                            </td>
+                            <td>
+                                @if (quiz.ExhibitionIds.Count == 0)
+                                {
+                                    <span class="muted">Ingen udstilling (gæster kan ikke se den)</span>
+                                }
+                                @foreach (var exhibitionId in quiz.ExhibitionIds)
+                                {
+                                    <span class="tag">@ExhibitionTitle(exhibitionId)</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="actions justify-content-end">
+                                    <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  Click="@(() => NavigationManager.NavigateTo($"admin/quizzer/{quiz.Id}"))" />
+                                    <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                                  Size="ButtonSize.Small" Click="() => DeleteAsync(quiz)" />
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<QuizResponse>? quizzes;
+    private Dictionary<Guid, string> exhibitionTitles = [];
+    private string? loadError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        quizzes = null;
+        try
+        {
+            var quizzesTask = AdminQuizzes.GetAllQuizzesAsync();
+            var exhibitionsTask = ExhibitionService.GetAllExhibitionsAsync();
+            quizzes = (await quizzesTask).OrderBy(q => q.Title).ToList();
+            exhibitionTitles = (await exhibitionsTask).ToDictionary(e => e.Id, e => e.Title);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or AdminApiException)
+        {
+            loadError = "Quizzerne kunne ikke hentes. Kører API'et?";
+        }
+    }
+
+    // En udstilling kan være slettet, mens quizzen stadig peger på den
+    private string ExhibitionTitle(Guid id) => exhibitionTitles.GetValueOrDefault(id, "Ukendt udstilling");
+
+    private async Task DeleteAsync(QuizResponse quiz)
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette \"{quiz.Title}\" med alle spørgsmål? Det kan ikke fortrydes.",
+            "Slet quiz",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminQuizzes.DeleteQuizAsync(quiz.Id);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{quiz.Title}\" er slettet.");
+            await LoadAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+}

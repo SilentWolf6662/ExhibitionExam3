@@ -1,0 +1,25 @@
+@using Microsoft.AspNetCore.Components.Routing
+@inject DialogService Dialogs
+
+@* Advarer, når man forlader en admin-side med ændringer, der ikke er gemt.
+   Links i admin spørger med en dialog. Genindlæsning/lukning af fanen spørger browseren selv om *@
+<NavigationLock ConfirmExternalNavigation="HasChanges()" OnBeforeInternalNavigation="OnBeforeNavigationAsync" />
+
+@code {
+    // Kaldes ved hver navigation, så den altid giver den aktuelle tilstand
+    [Parameter, EditorRequired] public Func<bool> HasChanges { get; set; } = () => false;
+
+    private async Task OnBeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (!HasChanges())
+            return;
+
+        var leave = await Dialogs.Confirm(
+            "Du har ændringer, der ikke er gemt. Vil du forlade siden og miste dem?",
+            "Ændringer er ikke gemt",
+            new ConfirmOptions { OkButtonText = "Forlad siden", CancelButtonText = "Bliv på siden" });
+
+        if (leave != true)
+            context.PreventNavigation();
+    }
+}

@@ -1,0 +1,45 @@
+@* Viser en medieboks' billede eller video. Bruges både på faktasiden og som forhåndsvisning i admin,
+   så administratoren ser præcis det samme som gæsterne (se MediaLink) *@
+@switch (MediaLink.KindOf(Url))
+{
+    case MediaKind.YouTube:
+        <div class="media-frame">
+            <iframe src="@MediaLink.YouTubeEmbedUrl(Url)" title="@(string.IsNullOrWhiteSpace(Caption) ? "Video" : Caption)"
+                    allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        break;
+
+    case MediaKind.Video:
+        <video class="media" src="@Url" controls playsinline preload="metadata" @onerror="() => failed = true"></video>
+        break;
+
+    case MediaKind.Image:
+        <img class="media" src="@Url" alt="@(Caption ?? "")" loading="lazy" @onerror="() => failed = true" />
+        break;
+}
+
+@if (failed)
+{
+    <p class="media-error">@ErrorText</p>
+}
+
+@code {
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string? Caption { get; set; }
+
+    // Teksten, når billedet/videoen ikke kan vises (fx forkert link)
+    [Parameter] public string ErrorText { get; set; } = "Billedet eller videoen kunne ikke vises.";
+
+    private bool failed;
+    private string? lastUrl;
+
+    // Nyt link: prøv igen
+    protected override void OnParametersSet()
+    {
+        if (Url != lastUrl)
+        {
+            failed = false;
+            lastUrl = Url;
+        }
+    }
+}

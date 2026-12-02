@@ -1,0 +1,256 @@
+﻿@page "/admin"
+@inject IExhibitionService ExhibitionService
+@inject IAdminExhibitionService AdminExhibitions
+@inject IAdminQuizService AdminQuizzes
+@inject KioskSettings Kiosk
+@inject KioskScreenStore KioskScreen
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject AdminPreview AdminPreview
+
+<UnsavedChangesGuard HasChanges="() => IsCreateChanged" />
+
+<PageTitle>Udstillinger · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>Udstillinger</h1>
+    @if (editing is null)
+    {
+        <RadzenButton Text="Ny udstilling" Icon="add" Click="StartCreate" />
+    }
+</div>
+
+@if (editing is not null)
+{
+    <div class="admin-card">
+        <h2>Ny udstilling</h2>
+        <form @onsubmit="SaveAsync">
+            <div class="field">
+                <label for="ex-title">Titel</label>
+                <RadzenTextBox id="ex-title" @bind-Value="editing.Title" Immediate="true" MaxLength="100" Style="width: 100%" />
+            </div>
+            <div class="field">
+                <label for="ex-description">Beskrivelse</label>
+                <RadzenTextArea id="ex-description" @bind-Value="editing.Description" Immediate="true" Rows="3" Style="width: 100%" />
+            </div>
+
+            @if (formError is not null)
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@formError</RadzenAlert>
+            }
+
+            <div class="actions">
+                <RadzenButton ButtonType="ButtonType.Submit" Text="Gem" Icon="save" IsBusy="isSaving" BusyText="Gemmer..." />
+                <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Click="CancelEdit" Disabled="isSaving" />
+            </div>
+        </form>
+    </div>
+}
+
+<div class="admin-card">
+    @if (loadError is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+        <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+    }
+    else if (exhibitions is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+    }
+    else if (exhibitions.Count == 0)
+    {
+        <p class="muted">Der er ingen udstillinger endnu.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Titel</th>
+                        <th>Beskrivelse</th>
+                        <th>Quizzer</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var exhibition in exhibitions)
+                    {
+                        var quizTitles = QuizTitlesFor(exhibition.Id);
+                        <tr>
+                            <td>
+                                <a href="@($"admin/udstillinger/{exhibition.Id}")"><strong>@exhibition.Title</strong></a>
+                                @if (exhibition.Id == Kiosk.ExhibitionId)
+                                {
+                                    <br /><span class="tag kiosk" title="Denne skærm viser udstillingen">Vises på skærmen</span>
+                                }
+                            </td>
+                            <td class="muted">@exhibition.Description</td>
+                            <td>
+                                @if (quizTitles.Count == 0)
+                                {
+                                    <span class="muted">Ingen</span>
+                                }
+                                @foreach (var title in quizTitles)
+                                {
+                                    <span class="tag">@title</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="actions justify-content-end">
+                                    <RadzenButton Icon="visibility" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  title="Se som gæst (skifter ikke skærmen)" Click="() => Preview(exhibition)" />
+                                    <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  title="Startside, titel og sletning"
+                                                  Click="@(() => NavigationManager.NavigateTo($"admin/udstillinger/{exhibition.Id}"))" />
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@* Skærmindstillingen gemmes i browseren og gælder kun den skærm (browser), admin-siden er åbnet på.
+   Den står nederst, da den kun er relevant, når admin åbnes på selve skærmen *@
+<div class="admin-card screen-card">
+    <h2 class="mb-1">Skærmindstilling <span class="muted fw-normal">(kun denne browser)</span></h2>
+    <p class="muted">
+        Bruges kun, når admin er åbnet på selve skærmen i udstillingen. På en kontor-PC kan du se bort fra den.
+    </p>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            Denne browser viser: <strong>@ScreenExhibitionTitle</strong>
+            @if (Kiosk.IsChangedOnThisScreen)
+            {
+                <span class="tag kiosk ms-1">Valgt her</span>
+            }
+            else
+            {
+                <span class="tag ms-1">Standard</span>
+            }
+        </div>
+        @if (Kiosk.IsChangedOnThisScreen)
+        {
+            <RadzenButton Text="Brug standard" Icon="undo" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                          Click="ResetScreenAsync" title="Tilbage til udstillingen i appsettings.json" />
+        }
+    </div>
+    <p class="muted mt-2 mb-0">Skift udstilling med "Vis på denne skærm" på udstillingens side.</p>
+</div>
+
+@code {
+    private IReadOnlyList<ExhibitionResponse>? exhibitions;
+    private IReadOnlyList<QuizResponse> quizzes = [];
+    private string? loadError;
+
+    private ExhibitionEdit? editing;
+    private string? formError;
+    private bool isSaving;
+
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+
+    private class ExhibitionEdit
+    {
+        public string Title { get; set; } = "";
+        public string Description { get; set; } = "";
+    }
+
+    // Der er skrevet noget i "Ny udstilling", som ikke er gemt
+    private bool IsCreateChanged => editing is not null &&
+        (!string.IsNullOrWhiteSpace(editing.Title) || !string.IsNullOrWhiteSpace(editing.Description));
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        exhibitions = null;
+        try
+        {
+            // Quizzerne hentes for at vise, hvilke der hører til hver udstilling
+            var exhibitionsTask = ExhibitionService.GetAllExhibitionsAsync();
+            var quizzesTask = AdminQuizzes.GetAllQuizzesAsync();
+            exhibitions = (await exhibitionsTask).OrderBy(e => e.Title).ToList();
+            quizzes = await quizzesTask;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or AdminApiException)
+        {
+            loadError = "Udstillingerne kunne ikke hentes. Kører API'et?";
+        }
+    }
+
+    // Titlen på skærmens udstilling. Den kan være slettet, mens skærmen stadig peger på den
+    private string ScreenExhibitionTitle =>
+        exhibitions?.FirstOrDefault(e => e.Id == Kiosk.ExhibitionId)?.Title
+        ?? (exhibitions is null ? "Henter..." : "Ukendt udstilling (findes ikke længere)");
+
+    private async Task ResetScreenAsync()
+    {
+        try
+        {
+            await KioskScreen.ResetAsync();
+            Notifications.Notify(NotificationSeverity.Success, "Skærmen er skiftet",
+                $"Denne skærm viser nu standard-udstillingen \"{ScreenExhibitionTitle}\".");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke skifte", ex.Message);
+        }
+    }
+
+    private List<string> QuizTitlesFor(Guid exhibitionId) =>
+        quizzes.Where(q => q.ExhibitionIds.Contains(exhibitionId)).Select(q => q.Title).ToList();
+
+    private void StartCreate()
+    {
+        editing = new ExhibitionEdit();
+        formError = null;
+    }
+
+    private void CancelEdit()
+    {
+        editing = null;
+        formError = null;
+    }
+
+    // Forhåndsvisning: skærmens udstilling skifter ikke (se ExhibitionPage)
+    private void Preview(ExhibitionResponse exhibition) =>
+        AdminPreview.Open($"exhibition/{Slug.From(exhibition.Title)}?preview=true");
+
+    private async Task SaveAsync()
+    {
+        if (editing is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(editing.Title))
+        {
+            formError = "Udstillingen skal have en titel.";
+            return;
+        }
+
+        isSaving = true;
+        formError = null;
+        try
+        {
+            var description = string.IsNullOrWhiteSpace(editing.Description) ? null : editing.Description.Trim();
+            var id = await AdminExhibitions.CreateAsync(editing.Title.Trim(), description);
+
+            Notifications.Notify(NotificationSeverity.Success, "Oprettet", $"\"{editing.Title.Trim()}\" er oprettet.");
+            editing = null;
+
+            // Videre til udstillingen, hvor startsiden kan sættes op
+            NavigationManager.NavigateTo($"admin/udstillinger/{id}");
+        }
+        catch (AdminApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

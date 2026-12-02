@@ -1,0 +1,157 @@
+﻿@page "/exhibition/{exhibitionId:guid}"
+@page "/exhibition/{ExhibitionSlug}"
+@using Exhibition.Web.ServiceInterfaces
+@using Radzen.Blazor
+@using Exhibition.ContractsLib.Responses;
+@inject IExhibitionService ExhibitionService
+@inject IQuizService QuizService
+@inject IFactPageService FactPageService
+@inject NavigationManager NavigationManager
+@inject Exhibition.Web.Services.LayoutState LayoutState
+@inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.KioskScreenStore KioskScreen
+
+<PageTitle>@(Exhibition?.Title ?? "Udstilling")</PageTitle>
+@if (Exhibition == null)
+{
+	<p class="loading-text">Indlæser...</p>
+}
+else
+{
+	@* Udstillingens titel står i baren øverst (MainLayout), så her vises kun beskrivelsen *@
+	<h3 class="page-subtitle exhibition-description">@Exhibition.Description</h3>
+
+	@* Startsidens fire blobs i 2 rækker og 2 kolonner (se .blob-grid i CSS'en). Se StartButtons i koden *@
+	<div class="blob-grid">
+		@for (var i = 0; i < StartButtons.Count; i++)
+		{
+			var button = StartButtons[i];
+			<div class="blob-shadow no-outline @blobTheme @(poppingUrl == PreviewUrl(button) ? "blob-pop" : "")">
+				<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(PreviewUrl(button))">@button.Text</button>
+			</div>
+		}
+	</div>
+}
+
+
+@code {
+	[Parameter]
+	public Guid exhibitionId { get; set; }
+
+	// Titlen fra URL'en, fx "/exhibition/genbrugsbyen". Bruges i stedet for id'et, når den er sat
+	[Parameter]
+	public string? ExhibitionSlug { get; set; }
+
+	public ExhibitionResponse? Exhibition { get; set; } = null;
+	public IReadOnlyList<QuizResponse> ExhibitionQuizzes { get; set; } = new List<QuizResponse>();
+
+	// Startsidens knapper (se StartPage). Knapper der ikke vises for gæster (fx ingen quiz) er sorteret fra
+	private IReadOnlyList<StartPageButton> StartButtons { get; set; } = [];
+
+	// "?preview=true" bruges af admin-siden ("Se som gæst"), så skærmens udstilling ikke skifter
+	[SupplyParameterFromQuery(Name = "preview")]
+	public bool IsPreview { get; set; }
+
+	// Ved forhåndsvisning fra admin-siden er quizzen også en forhåndsvisning, så resultatet ikke kommer på highscoren
+	private string PreviewUrl(StartPageButton button) =>
+		IsPreview && button.Kind == StartPageButtonKind.Quiz ? $"{button.Url}?preview=true" : button.Url;
+
+	// Svarer FactService ikke, vises standard-knapperne i stedet for en fejl
+	private async Task<IReadOnlyList<FactPageResponse>> GetFactPagesOrEmptyAsync(Guid exhibitionId)
+	{
+		try
+		{
+			return await FactPageService.GetFactPagesForExhibitionAsync(exhibitionId);
+		}
+		catch (HttpRequestException)
+		{
+			return [];
+		}
+	}
+
+	protected override async Task OnInitializedAsync()
+	{
+		LayoutState.OttoSay("Et øjeblik, jeg henter udstillingen...", OttoPose.Walking);
+
+		// Ventetiden startes samtidig med hentningen, så den kun gør siden langsommere, hvis API'et er hurtigere
+		var minimumLoading = Task.Delay(Kiosk.MinLoadingMilliseconds);
+
+		// Hentes ind i lokale variabler og vises først, når ventetiden er gået
+		// URL'en viser titlen, men API'et skal bruge id'et, så udstillingen slås op først
+		var exhibition = ExhibitionSlug != null
+			? await ExhibitionService.GetExhibitionBySlugAsync(ExhibitionSlug)
+			: await ExhibitionService.GetExhibitionByIdAsync(exhibitionId);
+
+		if (exhibition == null)
+		{
+			NavigationManager.NavigateTo("/not-found", replace: true);
+			return;
+		}
+
+		var quizzesTask = QuizService.GetQuizzesForExhibitionByExIdAsync(exhibition.Id);
+		var factPagesTask = GetFactPagesOrEmptyAsync(exhibition.Id);
+		var quizzes = await quizzesTask;
+		var factPages = await factPagesTask;
+
+		await minimumLoading;
+		Exhibition = exhibition;
+		ExhibitionQuizzes = quizzes;
+		LayoutState.SetExhibition(exhibition.Title, exhibition.Theme);
+
+		StartButtons = StartPage.Build(quizzes, factPages, exhibition.Id).Where(b => b.IsShown).ToList();
+
+		// Den udstilling man går ind på, bliver skærmens udstilling, så "Startside" og nulstilling går hertil
+		var slug = Slug.From(exhibition.Title);
+		// Ikke ved forhåndsvisning fra admin-siden
+		if (!IsPreview)
+			await RememberAsScreenExhibitionAsync(exhibition.Id, slug);
+
+		// Kom man ind med id'et, skiftes URL'en til titlen. replace: true, så "tilbage" ikke går til id-URL'en
+		if (ExhibitionSlug == null)
+			NavigationManager.NavigateTo($"/exhibition/{slug}" + (IsPreview ? "?preview=true" : ""), replace: true);
+
+		LayoutState.OttoSay("Hej! Jeg er Otto Odder. Tryk på en boble for at komme i gang!", OttoPose.Waving);
+	}
+
+	// Gemmer udstillingen som skærmens udstilling i browseren (se KioskScreenStore).
+	// Titlen huskes også, så knapper og "Er du der stadig?" bruger titel-URL'en
+	private async Task RememberAsScreenExhibitionAsync(Guid id, string slug)
+	{
+		try
+		{
+			if (id == Kiosk.ExhibitionId)
+			{
+				// Allerede skærmens udstilling: kun titlen opdateres
+			}
+			else if (id == Kiosk.DefaultExhibitionId)
+				await KioskScreen.ResetAsync(); // Standard-udstillingen: intet behov for et gemt valg
+			else
+				await KioskScreen.SaveAsync(id, slug);
+		}
+		catch (Exhibition.Web.Services.AdminApiException)
+		{
+			// Browseren kunne ikke gemme valget. Skærmen bruger det alligevel, indtil siden genindlæses
+		}
+
+		Kiosk.ExhibitionSlug = slug;
+	}
+
+	// Den blob der animerer lige nu (dens url), så kun den får klassen "blob-pop"
+	private string? poppingUrl;
+
+	// Viser "pop"-animationen (se .blob-pop i CSS'en) og skifter side, når den er færdig
+	private async Task OpenWithPopAsync(string url)
+	{
+		if (poppingUrl != null) return; // Et tryk ad gangen
+
+		poppingUrl = url;
+		LayoutState.OttoSay("Så går vi i gang!", OttoPose.Walking);
+		StateHasChanged();
+		await Task.Delay(380); // Samme længde som animationen
+		NavigationManager.NavigateTo(url);
+	}
+
+	// Farvetema på alle blobs (se "Farvetemaer" i ExhibitionPage.razor.css)
+	private string blobTheme = "blob-theme-green";
+
+}

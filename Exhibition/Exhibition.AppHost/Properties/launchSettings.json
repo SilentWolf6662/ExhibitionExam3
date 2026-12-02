@@ -1,6 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
+    "hot reload": {
+      "commandName": "Executable",
+      "executablePath": "dotnet",
+      "commandLineArgs": "watch --project Exhibition.AppHost.csproj --launch-profile https",
+      "workingDirectory": "$(ProjectDir)",
+      "environmentVariables": {
+        "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true"
+      }
+    },
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
@@ -10,7 +19,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DOTNET_ENVIRONMENT": "Development",
         "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21079",
-        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22112"
+        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22113"
       }
     },
     "http": {

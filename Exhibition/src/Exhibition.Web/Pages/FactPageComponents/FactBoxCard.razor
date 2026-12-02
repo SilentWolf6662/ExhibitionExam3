@@ -1,0 +1,17 @@
+@using Exhibition.ContractsLib.Responses
+
+@* Én faktaboks fra FactService. Overskrift og tekst er hver for sig valgfri (men mindst én er udfyldt) *@
+<section class="fact-box">
+    @if (!string.IsNullOrWhiteSpace(Box.Title))
+    {
+        <h2>@Box.Title</h2>
+    }
+    @if (!string.IsNullOrWhiteSpace(Box.Content))
+    {
+        <p>@Box.Content</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public FactBoxResponse Box { get; set; } = default!;
+}

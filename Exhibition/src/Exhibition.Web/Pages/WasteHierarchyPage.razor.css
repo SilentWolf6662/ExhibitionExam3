@@ -1,0 +1,105 @@
+﻿/* To kolonner: trappen til venstre, forklaringen til højre */
+.hierarchy {
+    display: grid;
+    /* Præcis halvdelen hver. Med "1fr 1fr" blev kolonnen så bred som det længste ord i boksen til højre,
+       så trappens knapper skiftede bredde, hver gang man valgte et andet trin */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+.intro {
+    font-size: 1.2rem;
+    margin: 0 0 1rem;
+}
+
+/* ---------- Trappen ---------- */
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.6rem, 1.4vh, 1rem); /* Lidt tættere på lave skærme, så hele trappen kan ses uden at rulle */
+}
+
+.step {
+    width: var(--step-width);
+    /* Stort nok til en finger på touchskærmen: 72 px på høje skærme, aldrig under 56 px på lave */
+    min-height: clamp(56px, 7.5vh, 72px);
+    padding: 0 1.5rem;
+    border: none;
+    border-radius: 18px;
+    background: var(--step-color);
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+    .step:active {
+        transform: scale(0.97);
+    }
+
+    /* Det valgte trin får en ring i sin egen farve */
+    .step.selected {
+        box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--step-color);
+    }
+
+/* ---------- Forklaringsboksen ---------- */
+.details {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: min(420px, 55vh);
+    padding: 3rem 2.5rem;
+    border-radius: 28px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 8%);
+    animation: fade-in 0.25s ease-out;
+}
+
+.icon {
+    font-size: 4rem;
+    line-height: 1;
+}
+
+.details h2 {
+    margin: 0.5rem 0 0.25rem;
+    font-size: 2.1rem; /* Mindre end sidens titel (.page-title), så titlen er det vigtigste */
+    font-weight: 800;
+    /* Lange ord (fx "Energiudnyttelse") brydes i stedet for at gøre boksen bredere */
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+/* "subtitle" og ikke "lead", fordi .lead findes i Bootstrap */
+.subtitle {
+    font-size: 1.4rem;
+    margin-bottom: 2rem;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Smal skærm: boksen under trappen, og alle trin lige brede */
+@media (max-width: 900px) {
+    .hierarchy {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .step {
+        width: 100%;
+    }
+}
