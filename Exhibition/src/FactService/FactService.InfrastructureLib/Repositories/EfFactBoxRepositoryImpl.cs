@@ -21,7 +21,7 @@ public class EfFactBoxRepositoryImpl(FactServiceDbContext db) : IFactBoxReposito
             .FirstOrDefaultAsync();
     }
 
-    // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se QuestionConfiguration)
+    // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se FactBoxConfiguration)
     public async Task UpdateAsync(FactBox factBox)
     {
         db.Entry(factBox).Property(e => e.Version).CurrentValue++;

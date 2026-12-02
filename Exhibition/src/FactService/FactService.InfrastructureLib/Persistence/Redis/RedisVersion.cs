@@ -12,7 +12,7 @@ public static class RedisVersion
 {
     public const string Field = "Version";
 
-    // Læser versionen fra en hentet hash. Mangler feltet, er versionen 0
+    // Læser versionen fra en hentet hash. Mangler version-feltet, er versionen 0
     public static int Read(IReadOnlyDictionary<string, string> fields) =>
         fields.TryGetValue(Field, out var version) ? int.Parse(version) : 0;
 

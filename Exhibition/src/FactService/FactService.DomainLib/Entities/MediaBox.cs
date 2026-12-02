@@ -6,21 +6,23 @@ namespace FactService.DomainLib.Entities;
 public class MediaBox
 {
     public Guid Id { get; private set; }
+    public Guid FactPageId { get; private set; } // Medieboksen hører kun til denne faktaside
     // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
     public int Version { get; private set; }
-    public string? Context { get; private set; }
-    public string? MediaUrl { get; private set; } // Sti til billede eller video
+    public string? Context { get; private set; } = string.Empty;
+    public string? MediaUrl { get; private set; } = string.Empty; // Sti til billede eller video
 
     private MediaBox() { } // Til EF Core
 
-    // Kun FactBox må oprette sub-faktabokse
-    internal MediaBox(string? context, string? mediaUrl)
+    // Kun FactPage må oprette mediebokse
+    internal MediaBox(Guid factpageId, string? context, string? mediaUrl)
     {
         Id = Guid.NewGuid();
+        FactPageId = factpageId;
         Update(context, mediaUrl);
     }
 
-    // Begge felter er valgfrie, men en tom boks giver ikke mening
+    
     public void Update(string? context, string? mediaUrl)
     {
         if (string.IsNullOrWhiteSpace(context) && string.IsNullOrWhiteSpace(mediaUrl))

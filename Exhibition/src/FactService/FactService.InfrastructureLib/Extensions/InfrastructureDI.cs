@@ -58,6 +58,9 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IFactBoxQueries, RedisFactBoxQueryHandlerImpl>();
         builder.Services.AddScoped<IFactBoxRepository, RedisFactBoxRepositoryImpl>();
+        
+        builder.Services.AddScoped<IMediaBoxQueries, RedisMediaBoxQueryHandlerImpl>();
+        builder.Services.AddScoped<IMediaBoxRepository, RedisMediaBoxRepositoryImpl>();
 
         //builder.Services.AddScoped<IAnswerOptionQueries, RedisAnswerOptionQueryHandlerImpl>();
 
@@ -78,6 +81,9 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IFactBoxQueries, EfFactBoxQueryHandlerImpl>();
         builder.Services.AddScoped<IFactBoxRepository, EfFactBoxRepositoryImpl>();
+
+        builder.Services.AddScoped<IMediaBoxQueries, EfMediaBoxQueryHandlerImpl>();
+        builder.Services.AddScoped<IMediaBoxRepository, EfMediaBoxRepositoryImpl>();
 
         //builder.Services.AddScoped<IAnswerOptionQueries, EfAnswerOptionQueryHandlerImpl>();
 

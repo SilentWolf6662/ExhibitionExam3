@@ -11,7 +11,8 @@ public class CreateFactPageHandler(IFactPageRepository _factpages) : ICreateFact
     {
         var factPage = FactPage.Create(
             command.Title,
-            command.FactBoxes.Select(q => new NewFactBox(q.Title, q.Content))
+            command.FactBoxes.Select(q => new NewFactBox(q.Title, q.Content)),
+            command.MediaBoxes.Select(q => new NewMediaBox(q.Context, q.MediaUrl))
             );
 
         await _factpages.CreateAsync(factPage);

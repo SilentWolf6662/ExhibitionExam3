@@ -59,6 +59,10 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
             throw new InvalidOperationException("FactBox kunne ikke slettes i Redis");
     }
 
+
+
+
+
     private static HashEntry[] ToHash(FactBox factBox) =>
     [
         new HashEntry(RedisKeys.FactBoxFields.Id, factBox.Id.ToString()),
