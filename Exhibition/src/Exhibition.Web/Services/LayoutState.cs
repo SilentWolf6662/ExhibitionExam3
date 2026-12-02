@@ -17,6 +17,9 @@ namespace Exhibition.Web.Services
         public string? OttoMessage { get; private set; }
         public OttoPose OttoPose { get; private set; } = OttoPose.Standing;
 
+        // true = Otto vendes om, så han kigger den anden vej (og vinker med den anden hånd)
+        public bool OttoMirrored { get; private set; }
+
         public event Action? Changed;
 
         public void SetDecoration(bool show)
@@ -26,10 +29,12 @@ namespace Exhibition.Web.Services
         }
 
         // Kaldes fra siderne, fx LayoutState.OttoSay("Rigtigt!", OttoPose.Waving)
-        public void OttoSay(string? message, OttoPose pose = OttoPose.Standing)
+        // mirrored er valgfri, så alle de andre sider bliver ved med at virke uændret
+        public void OttoSay(string? message, OttoPose pose = OttoPose.Standing, bool mirrored = false)
         {
             OttoMessage = message;
             OttoPose = pose;
+            OttoMirrored = mirrored;
             Changed?.Invoke();
         }
     }

@@ -164,3 +164,13 @@
         max-width: 120px;
     }
 }
+
+/* Otto vendt om. "scale" i stedet for "transform", da transform allerede bruges af animationerne */
+    .otto-figure {
+    transition: scale 450ms ease-in-out;
+}
+
+    .otto-figure.mirrored {
+    scale: -1 1;
+}
+
