@@ -14,10 +14,10 @@
 @inject Exhibition.Web.Services.LayoutState LayoutState
 @implements IDisposable
 
-<PageTitle>Quiz</PageTitle>
+<PageTitle>@(Quiz?.Title ?? "Quiz")</PageTitle>
 @if (Quiz == null)
 {
-    <p><em>Loading...</em></p>
+    <p class="loading-text">Indlæser...</p>
 }
 else if (currentIndex < Questions.Count)
 {
@@ -53,7 +53,7 @@ else
     <div class="result-actions">
         <RadzenButton Text="Prøv igen" Icon="replay" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Secondary" Click="StartQuizAsync" />
-        <RadzenButton Text="Tilbage til startskærm" Icon="arrow_back" Size="ButtonSize.Large"
+        <RadzenButton Text="Tilbage til startsiden" Icon="arrow_back" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
         @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score *@
         <RadzenButton Text="Se highscore" Icon="emoji_events" Size="ButtonSize.Large"

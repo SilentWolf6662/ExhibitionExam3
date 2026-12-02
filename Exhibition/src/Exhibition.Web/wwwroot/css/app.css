@@ -187,3 +187,25 @@ a.rz-link.rz-button:visited {
     text-transform: none;
     font-size: 1.1rem;
 }
+
+/* Undertitel under .page-title, fx udstillingens beskrivelse */
+.page-subtitle {
+    text-align: center;
+    margin: 20px;
+}
+
+/* "Indlæser..." mens en side henter data (Otto fortæller også, at han henter) */
+.loading-text {
+    text-align: center;
+    margin: 50px;
+    font-style: italic;
+}
+
+/* Knapperne under highscore-listen */
+.highscore-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin: 2rem 0;
+}

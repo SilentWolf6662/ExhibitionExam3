@@ -149,3 +149,11 @@
     outline: 2px solid var(--hs-accent);
 }
 
+
+/* Prikkerne mellem top 10 og gæstens egen linje */
+.own-separator {
+    text-align: center;
+    font-size: 1.5rem;
+    line-height: 1;
+    margin: 0.5rem 0;
+}

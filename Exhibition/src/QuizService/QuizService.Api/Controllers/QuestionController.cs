@@ -20,6 +20,8 @@ public class QuestionController(
 {
     // GET all questions
     [HttpGet] // api/question
+    [Authorize] // Svaret indeholder det rigtige svar, så kun administratorer. Gæster bruger api/quiz/{quizId}/question
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Get all Questions")]
     [EndpointDescription("Returns every question. The list is empty if no Questions exist.")]
     [ProducesResponseType<IReadOnlyList<QuestionResponse>>(StatusCodes.Status200OK)]
@@ -32,6 +34,8 @@ public class QuestionController(
 
     // GET question by id
     [HttpGet("{questionId:Guid}", Name = "GetQuestionById")] // api/question/{questionId}
+    [Authorize] // Svaret indeholder det rigtige svar, så kun administratorer
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Get a question by id")]
     [EndpointDescription("Returns the question text and the id of the correct answer option.")]
     [ProducesResponseType<QuestionResponse>(StatusCodes.Status200OK)]

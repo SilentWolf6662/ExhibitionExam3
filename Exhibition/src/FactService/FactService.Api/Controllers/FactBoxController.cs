@@ -48,7 +48,7 @@ public class FactBoxController(
 
     // GET factboxes by fact page id
     // Route tilføjes til fact-page, ikke fact-box med "~"
-    [HttpGet("~/api/FactPage/{factPageId:Guid}/fact-box")] // api/fact-page/{factPageId}/fact-box
+    [HttpGet("~/api/fact-page/{factPageId:Guid}/fact-box")] // api/fact-page/{factPageId}/fact-box
     [EndpointSummary("Get the factboxes of a fact page")]
     [EndpointDescription("Returns the factboxes of one fact page. The list is empty if the fact page has no factboxes.")]
     [ProducesResponseType<IReadOnlyList<FactBoxResponse>>(StatusCodes.Status200OK)]

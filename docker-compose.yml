@@ -28,10 +28,12 @@ services:
     depends_on:
      - coreapi
      - quizapi
+     - fact-api
     environment:
       # Adresser til microservices, samme som Aspire giver via WithReference
       services__coreapi__http__0: http://coreapi:8080
       services__quizapi__http__0: http://quizapi:8080
+      services__fact-api__http__0: http://fact-api:8080
     labels:
       com.centurylinklabs.watchtower.enable: "true"
 
@@ -98,6 +100,36 @@ services:
     labels:
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.depends-on: exhibition-quizapi # Genstartes når quizapi opdateres
+
+  # Ingen ports, kun tilgængelig inde i docker netværket
+  fact-api:
+    image: ghcr.io/silentwolf6662/exhibitionexam3/fact-api:latest
+    build: { context: ./Exhibition, dockerfile: src/FactService/FactService.Api/Dockerfile } # Bruges kun med --build
+    container_name: exhibition-fact-api # Fast navn, så sidecar kan referere til den
+    restart: unless-stopped
+    depends_on:
+     - redis
+    environment:
+      ConnectionStrings__exhibitiondb: redis:6379
+      Database__Provider: Redis
+      # Validerer tokens fra coreapi, så nøgle, issuer og audience skal være ens
+      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env}
+      Jwt__Issuer: exhibition-core
+      Jwt__Audience: exhibition-apis
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
+  # Dapr sidecar deler netværk med fact-api
+  fact-api-dapr:
+    image: daprio/daprd:1.19.0
+    restart: unless-stopped
+    command: ./daprd --app-id fact-api --app-port 8080
+    network_mode: service:fact-api
+    depends_on:
+     - fact-api
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.depends-on: exhibition-fact-api # Genstartes når fact-api opdateres
 
   # Database delt af alle microservices
   redis:

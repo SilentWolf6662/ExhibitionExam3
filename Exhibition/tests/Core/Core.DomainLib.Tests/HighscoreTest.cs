@@ -36,13 +36,14 @@ public class HighscoreTest
         Assert.Equal(PlayerNumber.From(playerId), highscore.PlayerNumber);
     }
 
-    // Procent rigtige afrundes til én decimal
+    // Procent rigtige afrundes til hele procent (78,5 -> 79, se Highscore.CalculatePercentage)
     [Theory]
-    [InlineData(4, 4, 100.0)]
-    [InlineData(3, 4, 75.0)]
-    [InlineData(1, 3, 33.3)]
-    [InlineData(0, 5, 0.0)]
-    public void ScorePercentage_Is_Correct(int correctAnswers, int totalQuestions, double expected)
+    [InlineData(4, 4, 100)]
+    [InlineData(3, 4, 75)]
+    [InlineData(1, 3, 33)]
+    [InlineData(2, 3, 67)]
+    [InlineData(0, 5, 0)]
+    public void ScorePercentage_Is_Correct(int correctAnswers, int totalQuestions, int expected)
     {
         var highscore = new Highscore(Guid.NewGuid(), Guid.NewGuid(), correctAnswers, totalQuestions, DateTime.UtcNow);
 

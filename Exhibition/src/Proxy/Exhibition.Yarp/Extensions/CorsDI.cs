@@ -18,9 +18,11 @@ public static class CorsDI
             options.AddPolicy(policyName, policy =>
             {
                 // Exhibition.Web (Blazor) - se src/Exhibition.Web/Properties/launchSettings.json
+                // og web-containeren i docker-compose.yml (port 8081)
                 policy.WithOrigins(
                     "https://localhost:7066",
-                    "http://localhost:5271")
+                    "http://localhost:5271",
+                    "http://localhost:8081")
                 .AllowAnyHeader()
                 .AllowAnyMethod()
                 .AllowCredentials();

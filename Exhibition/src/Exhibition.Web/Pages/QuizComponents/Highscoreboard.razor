@@ -39,7 +39,7 @@
             @for (var i = 0; i < highscores.Count; i++)
             {
                 var h = highscores[i];
-                <li class="hs-row @(i == 0 ? "top" : "") @(h.PlayerNumber == HighlightPlayerNumber ? "me" : "")">
+                <li class="hs-row @(i == 0 ? "top" : "") @(h.PlayerNumber == OwnScore?.PlayerNumber ? "me" : "")">
                     <span class="rank">@(i + 1)</span>
                     <div class="bar">
                         @Avatar
@@ -49,14 +49,28 @@
                 </li>
             }
         </ol>
+
+        @* Gæsten er ikke i top 10: egen score vises under listen, så man altid kan se sit resultat *@
+        @if (OwnScore != null && !highscores.Any(h => h.PlayerNumber == OwnScore.PlayerNumber))
+        {
+            <div class="own-separator">⋯</div>
+            <div class="hs-row me">
+                <span class="rank">Dig</span>
+                <div class="bar">
+                    @Avatar
+                    <span class="player">@OwnScore.PlayerNumber</span>
+                    <span class="score">@OwnScore.ScorePercentage %</span>
+                </div>
+            </div>
+        }
     }
 </section>
 
 @code {
     [Parameter] public Guid QuizId { get; set; }
     
-    // Gæstens eget nummer, så linjen kan fremhæves. null = ingen fremhævning
-    [Parameter] public string? HighlightPlayerNumber { get; set; }
+    // Gæstens egen score, så linjen kan fremhæves (eller vises under listen). null = ingen fremhævning
+    [Parameter] public HighscoreResponse? OwnScore { get; set; }
 
     private IReadOnlyList<HighscoreResponse>? highscores;
 

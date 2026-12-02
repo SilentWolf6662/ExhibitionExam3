@@ -3,32 +3,28 @@
 @using Radzen.Blazor
 @using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService Service
-@inject NavigationManager NavigationManager
 @inject Exhibition.Web.Services.LayoutState LayoutState
 @inject KioskSettings Kiosk
 
 <PageTitle>Udstillinger</PageTitle>
-<header>
-	<h1 style="text-align: center; margin: 50px">Økolariets Udstillinger</h1>
-</header>
-<body>
-	<RadzenStack Class="rz-shadow-3 glass-box" Style="padding: 10px; border-radius: 0.5rem" )>
-		<RadzenLabel Style="font-weight: bold; font-size: x-large">List af Udstillinger</RadzenLabel>
-		@foreach (var ex in Exhibitions)
-		{
-			<RadzenLink Path="@($"/exhibition/{Slug.From(ex.Title)}")">
-				<RadzenTableRow Style="font-weight: bold; font-size: large; border-bottom-width: 0.1rem">
-					<RadzenTableCell Style="margin-right: 10px; border-right-width: 0.1rem">
-						@ex.Title
-					</RadzenTableCell>
-					<RadzenTableCell>
-						@ex.Description
-					</RadzenTableCell>
-				</RadzenTableRow>
-			</RadzenLink>
-		}
-	</RadzenStack>
-</body>
+<h1 class="page-title">Økolariets udstillinger</h1>
+
+<RadzenStack class="rz-shadow-3 glass-box" Style="padding: 10px; border-radius: 0.5rem">
+	<RadzenLabel Style="font-weight: bold; font-size: x-large">Liste over udstillinger</RadzenLabel>
+	@foreach (var ex in Exhibitions)
+	{
+		<RadzenLink Path="@($"/exhibition/{Slug.From(ex.Title)}")">
+			<RadzenTableRow Style="font-weight: bold; font-size: large; border-bottom-width: 0.1rem">
+				<RadzenTableCell Style="margin-right: 10px; border-right-width: 0.1rem">
+					@ex.Title
+				</RadzenTableCell>
+				<RadzenTableCell>
+					@ex.Description
+				</RadzenTableCell>
+			</RadzenTableRow>
+		</RadzenLink>
+	}
+</RadzenStack>
 
 
 @code {
@@ -45,10 +41,5 @@
 		await minimumLoading;
 		Exhibitions = exhibitions;
 		LayoutState.OttoSay("Vælg den udstilling, du vil se.");
-	}
-
-	private void ToExhibition(Guid exId)
-	{
-		NavigationManager.NavigateTo($"/exhibition/{exId}");
 	}
 }

@@ -6,24 +6,25 @@
 @inject IQuizService QuizService
 @inject IHighscoreService HighscoreService
 @inject NavigationManager NavigationManager
+@inject Exhibition.Web.Services.LayoutState LayoutState
 @inject KioskSettings Kiosk
 
-<PageTitle>Highscore</PageTitle>
+<PageTitle>Highscore - @(quiz?.Title ?? "Quiz")</PageTitle>
 
 @if (quiz == null)
 {
-    <p><em>Loading...</em></p>
+    <p class="loading-text">Indlæser...</p>
 }
 else
 {
-    <h1 style="text-align: center">@quiz.Title</h1>
+    <h1 class="page-title">@quiz.Title</h1>
 
-    <Highscoreboard QuizId="quiz.Id" HighlightPlayerNumber="@ownScore?.PlayerNumber" />
+    <Highscoreboard QuizId="quiz.Id" OwnScore="ownScore" />
 
-    <div style="display: flex; justify-content: center; gap: 1rem; margin: 2rem 0">
-        <RadzenButton Text="Prøv quizzen igen" Icon="replay" Size="ButtonSize.Large"
+    <div class="highscore-actions">
+        <RadzenButton Text="Prøv igen" Icon="replay" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Secondary" Click="@(() => NavigationManager.NavigateTo($"/quiz/{QuizSlug}?player={PlayerId}"))" />
-        <RadzenButton Text="Tilbage til startskærm" Icon="arrow_back" Size="ButtonSize.Large"
+        <RadzenButton Text="Tilbage til startsiden" Icon="arrow_back" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
     </div>
 }
@@ -38,11 +39,21 @@ else
     private QuizResponse? quiz;
     private HighscoreResponse? ownScore;
 
+    // Highscoren gemmes af Core, når QuizService sender et event, så den kan komme lidt efter.
+    // Så mange gange og så længe imellem prøver siden igen, før den viser listen uden gæstens egen score
+    private const int OwnScoreAttempts = 4;
+    private const int OwnScoreDelayMilliseconds = 500;
+
     protected override async Task OnInitializedAsync()
     {
-        quiz = await QuizService.GetQuizBySlugAsync(QuizSlug);
+        LayoutState.OttoSay("Et øjeblik, jeg henter highscoren...", OttoPose.Walking);
 
-        if (quiz == null)
+        // Ventetiden startes samtidig med hentningen, så den kun gør siden langsommere, hvis API'et er hurtigere
+        var minimumLoading = Task.Delay(Kiosk.MinLoadingMilliseconds);
+
+        var foundQuiz = await QuizService.GetQuizBySlugAsync(QuizSlug);
+
+        if (foundQuiz == null)
         {
             NavigationManager.NavigateTo("/not-found", replace: true);
             return;
@@ -50,6 +61,30 @@ else
 
         // Gæstens egen score, så den kan fremhæves på listen
         if (PlayerId is Guid id)
-            ownScore = await HighscoreService.GetForPlayerAsync(id);
+            ownScore = await GetOwnScoreAsync(id);
+
+        await minimumLoading;
+        quiz = foundQuiz;
+
+        if (ownScore != null)
+            LayoutState.OttoSay($"Du fik {ownScore.ScorePercentage} %. Se hvordan du klarede dig mod de andre!", OttoPose.Waving);
+        else
+            LayoutState.OttoSay("Se hvem der har klaret quizzen bedst!");
+    }
+
+    // Prøver et par gange, hvis highscoren ikke er gemt endnu (eventual consistency)
+    private async Task<HighscoreResponse?> GetOwnScoreAsync(Guid playerId)
+    {
+        for (var attempt = 1; attempt <= OwnScoreAttempts; attempt++)
+        {
+            var score = await HighscoreService.GetForPlayerAsync(playerId);
+            if (score != null)
+                return score;
+
+            if (attempt < OwnScoreAttempts)
+                await Task.Delay(OwnScoreDelayMilliseconds);
+        }
+
+        return null;
     }
 }

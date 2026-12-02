@@ -9,54 +9,26 @@
 @inject Exhibition.Web.Services.LayoutState LayoutState
 @inject KioskSettings Kiosk
 
-<PageTitle>Exhibition</PageTitle>
+<PageTitle>@(Exhibition?.Title ?? "Udstilling")</PageTitle>
 @if (Exhibition == null)
 {
-	<p><em>Loading...</em></p>
+	<p class="loading-text">Indlæser...</p>
 }
 else
 {
-	<header>
-		<h1 style="text-align: center; margin: 50px">@Exhibition.Title</h1>
-		<h3 style="text-align: center; margin: 20px">@Exhibition.Description</h3>
-	</header>
-	<body>
-		
-		<RadzenStack Gap="1rem" style="margin: 20px;" AlignItems="AlignItems.Center">
-			@* Startsidens fire blobs i 2 rækker og 2 kolonner (se .blob-grid i CSS'en). Se StartButtons i koden *@
-			<div class="blob-grid">
-				@for (var i = 0; i < StartButtons.Count; i++)
-				{
-					var button = StartButtons[i];
-					<div class="blob-shadow no-outline @blobTheme @(poppingUrl == button.Url ? "blob-pop" : "")">
-						<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(button.Url)">@button.Text</button>
-					</div>
-				}
+	<h1 class="page-title">@Exhibition.Title</h1>
+	<h3 class="page-subtitle">@Exhibition.Description</h3>
+
+	@* Startsidens fire blobs i 2 rækker og 2 kolonner (se .blob-grid i CSS'en). Se StartButtons i koden *@
+	<div class="blob-grid">
+		@for (var i = 0; i < StartButtons.Count; i++)
+		{
+			var button = StartButtons[i];
+			<div class="blob-shadow no-outline @blobTheme @(poppingUrl == button.Url ? "blob-pop" : "")">
+				<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(button.Url)">@button.Text</button>
 			</div>
-
-			@* MIDLERTIDIG: skifter farvetema på alle blobs *@
-			@* <RadzenSelectBar @bind-Value="blobTheme" TValue="string" style="margin-top: 3rem;">
-				<Items>
-					<RadzenSelectBarItem Text="Grøn" Value="@("blob-theme-green")" />
-					<RadzenSelectBarItem Text="Mos" Value="@("blob-theme-moss")" />
-					<RadzenSelectBarItem Text="Sand" Value="@("blob-theme-sand")" />
-					<RadzenSelectBarItem Text="Lime" Value="@("blob-theme-lime")" />
-					<RadzenSelectBarItem Text="Grå" Value="@("blob-theme-charcoal")" />
-					<RadzenSelectBarItem Text="Petrol" Value="@("blob-theme-petrol")" />
-				</Items>
-			</RadzenSelectBar> *@
-
-			@* MIDLERTIDIG: alle skygge/kant-varianter side om side til sammenligning. Tryk viser pop-animationen uden at skifte side *@
-			@* <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="2rem" Wrap="FlexWrap.Wrap" style="margin-top: 3rem;">
-				@foreach (var (variant, index) in blobVariants.Select((v, i) => (v, i)))
-				{
-					<div class="@variant @blobTheme @(poppingUrl == variant ? "blob-pop" : "")">
-						<button class="blob blob-@(index % 4 + 1)" @onclick="() => PopOnlyAsync(variant)">@variant</button>
-					</div>
-				}
-			</RadzenStack> *@
-		</RadzenStack>
-	</body>
+		}
+	</div>
 }
 
 
@@ -146,25 +118,7 @@ else
 		NavigationManager.NavigateTo(url);
 	}
 
-	// Farvetema på alle blobs (se "Farvetemaer" i ExhibitionPage.razor.css). Skiftes med vælgeren på siden
+	// Farvetema på alle blobs (se "Farvetemaer" i ExhibitionPage.razor.css)
 	private string blobTheme = "blob-theme-green";
 
-	// MIDLERTIDIG: varianterne der vises side om side (klasserne på wrapperen)
-	private readonly string[] blobVariants =
-	[
-		"blob-shadow",
-		"blob-shadow no-outline",
-		"blob-shadow-subtle",
-		"blob-shadow-subtle no-outline",
-	];
-
-	private async Task PopOnlyAsync(string key)
-	{
-		if (poppingUrl != null) return;
-
-		poppingUrl = key;
-		StateHasChanged();
-		await Task.Delay(380);
-		poppingUrl = null;
-	}
 }
