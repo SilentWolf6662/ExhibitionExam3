@@ -293,6 +293,11 @@ a.rz-link.rz-button:visited {
     box-shadow: 0 1px 0 var(--answer-shadow) !important;
 }
 
+/* Efter et svar: det valgte svar bliver grønt (rigtigt) eller rødt (forkert), de andre tones ned */
+.answer-list .rz-button.answer-button.chosen-correct { --answer-color: #2e7d32; --answer-shadow: #1b5e20; }
+.answer-list .rz-button.answer-button.chosen-wrong { --answer-color: #c62828; --answer-shadow: #8e1c1c; }
+.answer-list .rz-button.answer-button.not-chosen { opacity: 0.4; }
+
 /* Svarene glider ind efter hinanden */
 .answer-list .answer-button:nth-child(2) { animation-delay: 0.06s; }
 .answer-list .answer-button:nth-child(3) { animation-delay: 0.12s; }

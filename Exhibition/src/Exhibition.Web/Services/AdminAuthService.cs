@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Exhibition.Web.ServiceInterfaces;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
@@ -35,6 +35,10 @@ namespace Exhibition.Web.Services
                 // API'et svarer ens ved forkert brugernavn og forkert adgangskode
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                     return false;
+
+                // API'et tillader kun 10 forsøg pr. minut
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                    throw new AdminApiException("For mange forsøg. Vent et minut, og prøv igen.");
 
                 if (!response.IsSuccessStatusCode)
                     throw new AdminApiException("Serveren kunne ikke logge dig ind. Prøv igen om lidt.");

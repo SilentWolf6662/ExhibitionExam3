@@ -10,24 +10,25 @@
 		// så bruges i direkte derinde, er den blevet 3, og alle knapper viser "D"
 		var letter = (char)('A' + i);
 		<RadzenButton Click="@(() => OnAnswered.InvokeAsync(option.Id))"
-					  class="rz-border-radius-2 answer-button"
+					  class="@($"rz-border-radius-2 answer-button {StateClass(option.Id)}")"
 					  ButtonStyle="ButtonStyle.Primary">
 			@* Bogstavet A, B, C ... i en lys cirkel (styles i app.css under "Quiz") *@
 			<span class="answer-letter" aria-hidden="true">@letter</span>
 			<span class="answer-text">@option.Context</span>
 		</RadzenButton>
-		@* <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-			<RadzenButton Click=@(args => OnClick("Answer 1")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-			<RadzenButton Click=@(args => OnClick("Answer 2")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-		</RadzenStack>
-		<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
-			<RadzenButton Click=@(args => OnClick("Answer 3")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-			<RadzenButton Click=@(args => OnClick("Answer 4")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>
-		</RadzenStack> *@
 	}
 </RadzenStack>
 
 @code {
+	// Det svar gæsten lige har valgt, og om det var rigtigt. Så farves det grønt/rødt, og de andre tones ned
+	[Parameter] public Guid? ChosenAnswerId { get; set; }
+	[Parameter] public bool? ChosenIsCorrect { get; set; }
+
+	private string StateClass(Guid id) =>
+		ChosenAnswerId is null ? ""
+		: id == ChosenAnswerId ? (ChosenIsCorrect == true ? "chosen-correct" : "chosen-wrong")
+		: "not-chosen";
+
 	[EditorRequired]
 	[Parameter]
 	public IReadOnlyList<AnswerOptionResponse> AnswerOption { get; set; } = [];

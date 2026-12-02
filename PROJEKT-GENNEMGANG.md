@@ -1,7 +1,7 @@
 # Gennemgang af projektet – 2. december 2026 (opdateret)
 
 Gennemgang af projektet sammenholdt med eksamensopgaven og Økolariets ønsker (Kirstines mail).
-Løsningen bygger uden fejl og advarsler. Testene: **alle 213 består**. FactService mangler stadig egne tests (se #13). Alle tre services virker nu både med Redis (standard) og MySQL.
+Løsningen bygger uden fejl og advarsler. Testene: **alle 213 består**. Alle services har nu tests (FactService fik sit testprojekt i dag). Alle tre services virker nu både med Redis (standard) og MySQL.
 
 **Prioritet:** 🔴 Høj · 🟡 Mellem · 🟢 Lav
 
@@ -10,8 +10,6 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 213 består**. FactSer
 | # | Område | Hvad | Type | Prioritet | Hvor |
 |---|---|---|---|---|---|
 | 2 | PO-ønske | Ingen sammenligning med **alle** gæster (fx gennemsnit eller "du klarede dig bedre end X % af gæsterne"). Highscore viser kun top 10 | Mangler | 🔴 | `HighscoreController` + web |
-| 13 | Tests | FactService har ingen testprojekt (domæne og handlers for faktasider, faktabokse, mediebokse og fakta-knapper). `FactboxTest.cs`/`SubFactBoxTest.cs` i `Core.DomainLib.Tests` er gamle, udkommenterede tests fra et tidligere Core-design og kan slettes | Mangler | 🟡 | `tests/` |
-| 3 | PO-ønske | Resultatsiden viser "3 ud af 4", men ikke procent (procenten vises nu på highscore-siden) | Mangler | 🟡 | `QuizPage.razor` |
 | 6 | Sider | Standard-siderne "Mød mig" (`/moed-otto`) og "Hvad sker der med...?" er pladsholdere. De vises, når fakta-knappen ikke har en faktaside i admin | Mangler | 🟢 | `MeetOttoPage`, `MaterialJourneyPage` |
 | 23 | Docker | Tjek efter næste push med GitHub Actions, at FactService-imaget hedder `fact-api` på ghcr.io (som i `docker-compose.yml`). Lokalt virker `docker compose up -d --build` uanset | Tjek | 🟢 | `docker-compose.yml` |
 
@@ -47,11 +45,16 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 213 består**. FactSer
 | 35 | Kiosken var svær at komme væk fra og nem at komme til at zoome/markere på | Grøn bar øverst på alle gæstesider med en stor "Startskærm"-knap til venstre (skjult på startskærmen) og "Økolariet" i midten. Knapper på andre sider hedder nu "Tilbage til startskærmen". "Se som gæst" fra admin viser "Tilbage til admin" i samme bar. Ingen tekstmarkering, kontekstmenu, zoom eller "træk ned for at genindlæse" på gæstesiderne (admin er uændret). Større tekst på resultatsiden. `MinLoadingMilliseconds` er 0 i drift og kun 1500 under udvikling (`wwwroot/appsettings.Development.json`) |
 | 36 | Baren viste altid "Økolariet", og sidetitlerne var tynde | Baren viser udstillingens titel ("Økolariet" mens den hentes). Sidetitler er kraftige og grønne, så de passer til resten af kiosken. "Startskærm" står med små bogstaver |
 | 37 | Ingen fælles testdata | Hver service opretter demo-data ved opstart, hvis dens database er tom (Redis og MySQL): 3 udstillinger (Affaldets rejse, Klima i hverdagen, Vandets kredsløb), 3 quizzer (10, 8 og 8 spørgsmål) og 3 faktasider med fakta-knapper og billeder. Highscore-listerne starter tomme. Faste id'er i `DemoIds` (ContractsLib), og den første udstilling er skærmens standard (`Kiosk:ExhibitionId`). Slås fra med `Seed:DemoData: false` |
+| 38 | Kiosken så generisk ud ("AI-agtig") | Varm papir-baggrund, overskrifter i serif, rolige kort, naturfarver på svarknapperne, Radzens knapper uden STORE BOGSTAVER og pink. Highscore-panelet og blobsene beholder deres oprindelige udseende |
+| 39 | Quizzen | Bogstaver A/B/C på svarene, det valgte svar bliver grønt/rødt et øjeblik, fremdriftslinje der når 100 %, procent på resultatet ("7 ud af 10 rigtige (70 %)") og ingen "Færdig!" |
+| 40 | Farvetema pr. udstilling | Vælges i admin (6 faste temaer). Gemmes på udstillingen i Core (ny migration) og farver bar, titler og Radzens knapper |
+| 41 | Sikkerhed og drift | Højst 10 login-forsøg pr. minut. JWT-nøglen kan ligge i user secrets. Spillere i Redis slettes efter et døgn. README tilføjet. CI accepterer ikke længere testprojekter uden tests |
+| 42 | Oprydning | Udkommenteret kode, ubrugt `AnswerOptionService`, gamle udkommenterede tests og en tom `dapr`-mappe er fjernet. Nullable-advarsler i FactService rettet. Rullebjælker på faktasiderne fjernet |
 
 ## Forslag til fordeling
 
-- **Større opgaver:** #2 sammenligning med alle gæster, #13 tests af FactService
-- **Mindre:** #3 procent på resultatsiden, #6 de to pladsholdersider
+- **Større opgaver:** #2 sammenligning med alle gæster, integrationstests mod Redis/MySQL
+- **Mindre:** #6 de to pladsholdersider
 - **Før fremvisning:** #23
 
 ## Det der virker

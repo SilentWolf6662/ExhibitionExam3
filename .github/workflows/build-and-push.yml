@@ -27,7 +27,7 @@ jobs:
 
       # Exit code 8 = ingen tests fundet, fjern når der er tests
       - name: Test
-        run: dotnet test --solution Exhibition/Exhibition.slnx --no-build -c Release --ignore-exit-code 8
+        run: dotnet test --solution Exhibition/Exhibition.slnx --no-build -c Release
 
   # CD, bygger alle images, men pusher kun til ghcr.io ved pull-request accept til main
   docker-images:

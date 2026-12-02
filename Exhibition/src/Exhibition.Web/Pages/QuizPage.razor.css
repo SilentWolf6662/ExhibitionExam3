@@ -82,3 +82,8 @@
     color: var(--kiosk-theme, #1f5f3a);
     margin: 1rem 1rem 1.5rem;
 }
+
+.result-percent {
+    font-weight: 400;
+    opacity: 0.8;
+}

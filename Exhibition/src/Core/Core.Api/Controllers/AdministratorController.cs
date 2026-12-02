@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 using Exhibition.SharedKernelLib.Exceptions;
@@ -122,6 +123,7 @@ public class AdministratorController(
     // LOGIN
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")] // Højst 10 forsøg pr. minut, se Program.cs
     [EndpointSummary("Log in as administrator")]
     [EndpointDescription("Checks username and password. On success returns a JWT in the body (send it as 'Authorization: Bearer <token>') and also sets it in an HttpOnly 'accessToken' cookie.")]
     [ProducesResponseType<LoginResultDto>(StatusCodes.Status200OK)]

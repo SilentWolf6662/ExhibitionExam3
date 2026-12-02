@@ -4,7 +4,7 @@
 @* Udseendet (kort, farvede svarknapper, animationer) står i wwwroot/css/app.css under "Quiz" *@
 <RadzenStack class="quiz-card">
 	<RadzenLabel class="question-text">@question.Context</RadzenLabel>
-	<AnswerOptions AnswerOption="question.AnswerOptions" OnAnswered="OnAnswered" />
+	<AnswerOptions AnswerOption="question.AnswerOptions" ChosenAnswerId="ChosenAnswerId" ChosenIsCorrect="ChosenIsCorrect" OnAnswered="OnAnswered" />
 </RadzenStack>
 
 @code {
@@ -14,4 +14,8 @@
 
     [Parameter]
     public EventCallback<Guid> OnAnswered { get; set; }
+
+    // Det svar gæsten lige har valgt, og om det var rigtigt (null = intet valgt endnu)
+    [Parameter] public Guid? ChosenAnswerId { get; set; }
+    [Parameter] public bool? ChosenIsCorrect { get; set; }
 }

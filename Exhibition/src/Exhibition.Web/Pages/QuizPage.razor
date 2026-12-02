@@ -37,12 +37,17 @@ else if (currentIndex < Questions.Count)
     @* @key får Blazor til at lave en ny komponent for hvert spørgsmål *@
     <Question @key="Questions[currentIndex].Id"
               question="Questions[currentIndex]"
+              ChosenAnswerId="feedback?.AnswerId"
+              ChosenIsCorrect="feedback?.IsCorrect"
               OnAnswered="HandleAnswer" />
 }
 else
 {
     <div class="center">
-        <h1 class="result-score">Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h1>
+        <h1 class="result-score">
+            Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige
+            <span class="result-percent">(@(results.Count == 0 ? 0 : (int)Math.Round(results.Count(r => r.IsCorrect) * 100.0 / results.Count)) %)</span>
+        </h1>
     </div>
     <div class="results-grid" style="--columns: @ResultColumns">
         @for (var i = 0; i < results.Count; i++)
@@ -152,6 +157,7 @@ else
     {
         results.Clear();
         currentIndex = 0;
+        feedback = null;
 
         // Dekorationen kommer frem igen, når quizzen startes forfra
         LayoutState.SetDecoration(true);
@@ -187,6 +193,13 @@ else
     // Sat når siden forlades, så en ventende pause ikke skjuler Otto på den næste side
     private bool isDisposed;
 
+    // Det svar gæsten lige har valgt, og om det var rigtigt. null = intet vises
+    private record AnswerFeedback(Guid AnswerId, bool IsCorrect);
+    private AnswerFeedback? feedback;
+
+    // Så længe står det valgte svar farvet, før næste spørgsmål vises
+    private const int AnswerFeedbackMilliseconds = 900;
+
     private async Task HandleAnswer(Guid answerOptionId)
     {
         if (isAnswering) return;
@@ -199,6 +212,9 @@ else
             // QuizService bedømmer svaret. Det rigtige svar kendes ikke i browseren
             var isCorrect = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
             results.Add(new AnswerResult(question, answerOptionId, isCorrect));
+
+            // Det valgte svar farves grønt/rødt et øjeblik, før næste spørgsmål (se AnswerOptions)
+            feedback = new AnswerFeedback(answerOptionId, isCorrect);
 
             var isLastQuestion = currentIndex + 1 >= Questions.Count;
 
@@ -223,6 +239,16 @@ else
                 return;
             }
 
+            // Otto reagerer, mens svaret står farvet et øjeblik
+            if (isCorrect)
+                LayoutState.OttoSay("Rigtigt! Godt gået!", OttoPose.Waving);
+            else
+                LayoutState.OttoSay("Ikke helt, men godt forsøgt!");
+            StateHasChanged();
+            await Task.Delay(AnswerFeedbackMilliseconds);
+            if (isDisposed) return;
+
+            feedback = null;
             currentIndex++;
 
             // Otto reagerer på svaret, mens næste spørgsmål vises

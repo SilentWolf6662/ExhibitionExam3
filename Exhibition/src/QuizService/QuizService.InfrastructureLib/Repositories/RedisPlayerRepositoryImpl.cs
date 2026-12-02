@@ -17,12 +17,18 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 {
     private readonly IDatabase _db = redis.GetDatabase();
 
+    // Så længe gemmes en spiller efter seneste svar ("Prøv igen" virker inden for den tid)
+    private static readonly TimeSpan PlayerLifetime = TimeSpan.FromDays(1);
+
     public async Task AddAsync(Player player)
     {
         // Transaktion, så hash og id-set altid gemmes sammen
         var transaction = _db.CreateTransaction();
 
         _ = transaction.HashSetAsync(RedisKeys.Player(player.Id), ToHash(player));
+        // Spillere ryddes selv op efter et døgn, så kiosken ikke samler tusindvis af gamle spillere.
+        // Highscoren ligger i Core og påvirkes ikke
+        _ = transaction.KeyExpireAsync(RedisKeys.Player(player.Id), PlayerLifetime);
         _ = transaction.SetAddAsync(RedisKeys.PlayerIds, player.Id.ToString());
 
         if (!await transaction.ExecuteAsync())
@@ -63,6 +69,7 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 
         _ = transaction.HashSetAsync(key, ToHash(player));
         _ = transaction.HashSetAsync(key, RedisVersion.Field, player.Version + 1);
+        _ = transaction.KeyExpireAsync(key, PlayerLifetime); // Et døgn fra seneste svar
 
         if (!await transaction.ExecuteAsync())
             throw new ConcurrencyException("Spilleren er ændret eller slettet imens. Hent den igen og prøv igen");

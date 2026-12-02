@@ -2,6 +2,7 @@
 using Core.ApplicationLib.Extensions;
 using Core.InfrastructureLib.Extensions;
 using Scalar.AspNetCore;
+using System.Threading.RateLimiting;
 using Shared.Exhibition.BuildingBlocksLib.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +10,18 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers().AddDapr();
+
+// Beskytter login mod gætteri: højst 10 forsøg pr. minut (svarer 429 Too Many Requests)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", _ => RateLimitPartition.GetFixedWindowLimiter("login", _ => new FixedWindowRateLimiterOptions
+    {
+        PermitLimit = 10,
+        Window = TimeSpan.FromMinutes(1),
+        QueueLimit = 0,
+    }));
+});
 builder.Services.AddCoreApplication();
 builder.AddCoreInfrastructure();
 
@@ -54,6 +67,7 @@ if (!app.Environment.IsDevelopment())
 // Dapr sender events pakket ind i "CloudEvents". Den her pakker dem ud, så controlleren får selve eventet
 app.UseCloudEvents();
 
+app.UseRateLimiter();
 app.UseAuthentication();
 
 app.UseAuthorization();

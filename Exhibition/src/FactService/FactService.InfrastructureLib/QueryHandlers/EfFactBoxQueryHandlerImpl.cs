@@ -14,20 +14,20 @@ public class EfFactBoxQueryHandlerImpl(FactServiceDbContext db) : IFactBoxQuerie
     public async Task<IReadOnlyList<FactBoxDto>> GetAllAsync() =>
         await db.FactBoxes
             .AsNoTracking()
-            .Select(f => new FactBoxDto(f.Id, f.Title, f.Content))
+            .Select(f => new FactBoxDto(f.Id, f.Title ?? "", f.Content ?? ""))
             .ToListAsync();
 
     public async Task<FactBoxDto?> GetFactBoxByIdAsync(Guid id) =>
         await db.FactBoxes
             .AsNoTracking()
             .Where(f => f.Id == id)
-            .Select(f => new FactBoxDto(f.Id, f.Title, f.Content))
+            .Select(f => new FactBoxDto(f.Id, f.Title ?? "", f.Content ?? ""))
             .FirstOrDefaultAsync();
 
     public async Task<IReadOnlyList<FactBoxDto>> GetByFactPageIdAsync(Guid factPageId) =>
         await db.FactBoxes
             .AsNoTracking()
             .Where(f => f.FactPageId == factPageId)
-            .Select(f => new FactBoxDto(f.Id, f.Title, f.Content))
+            .Select(f => new FactBoxDto(f.Id, f.Title ?? "", f.Content ?? ""))
             .ToListAsync();
 }
