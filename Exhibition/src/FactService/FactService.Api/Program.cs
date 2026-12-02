@@ -1,3 +1,4 @@
+﻿using FactService.Api.Extensions;
 using FactService.ApplicationLib.Extensions;
 using FactService.InfrastructureLib.Extensions;
 using Scalar.AspNetCore;
@@ -30,6 +31,12 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Opretter/opdaterer tabellerne i MySQL ved opstart (gør intet når Redis bruges), som Core.Api
+await app.ApplyFactServiceMigrationsAsync();
+
+// Demo-data, når databasen er tom (slås fra med Seed:DemoData = false)
+await app.SeedDemoDataAsync();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

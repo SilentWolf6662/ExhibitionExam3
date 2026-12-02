@@ -2,13 +2,19 @@
 @using Radzen.Blazor
 @using Exhibition.ContractsLib.Responses;
 
-<RadzenStack Gap="1rem" style="margin: 10px">
-	@foreach (var option in AnswerOption)
+<RadzenStack Gap="1rem" class="answer-list">
+	@for (var i = 0; i < AnswerOption.Count; i++)
 	{
+		var option = AnswerOption[i];
+		// Bogstavet regnes ud her og gemmes i sin egen variabel. Knappens indhold tegnes først, når løkken er færdig,
+		// så bruges i direkte derinde, er den blevet 3, og alle knapper viser "D"
+		var letter = (char)('A' + i);
 		<RadzenButton Click="@(() => OnAnswered.InvokeAsync(option.Id))"
 					  class="rz-border-radius-2 answer-button"
 					  ButtonStyle="ButtonStyle.Primary">
-			@option.Context
+			@* Bogstavet A, B, C ... i en lys cirkel (styles i app.css under "Quiz") *@
+			<span class="answer-letter" aria-hidden="true">@letter</span>
+			<span class="answer-text">@option.Context</span>
 		</RadzenButton>
 		@* <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
 			<RadzenButton Click=@(args => OnClick("Answer 1")) class="rz-border-radius-2" ButtonStyle="ButtonStyle.Primary">*string.answer*</RadzenButton>

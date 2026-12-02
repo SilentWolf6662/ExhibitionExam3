@@ -1,4 +1,4 @@
-namespace Exhibition.Web.Tests;
+﻿namespace Exhibition.Web.Tests;
 
 // Tester at mediebokse vises som billede, video eller YouTube ud fra deres link
 public class MediaLinkTest
@@ -42,6 +42,8 @@ public class MediaLinkTest
     [InlineData("www.example.com/x.jpg", false)]
     [InlineData("javascript:alert(1)", false)]
     [InlineData("", false)]
+    [InlineData("/ottoOdder/OttoOdderWaving.svg", true)] // Web-appens egne filer (demo-data)
+    [InlineData("//evil.example.com/x.jpg", false)]
     public void Only_Web_Links_Are_Valid(string url, bool expected)
     {
         Assert.Equal(expected, MediaLink.IsValidLink(url));

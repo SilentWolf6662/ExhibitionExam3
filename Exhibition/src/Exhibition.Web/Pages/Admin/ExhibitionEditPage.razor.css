@@ -69,3 +69,69 @@
     flex-wrap: wrap;
     gap: 0.5rem;
 }
+
+/* Farvetemaer: en lille forhåndsvisning af baren, en knap og en overskrift i hvert tema */
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.75rem;
+}
+
+.theme-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 14px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.theme-tile:hover:not(:disabled) {
+    border-color: #9ca3af;
+}
+
+.theme-tile.selected {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+
+.theme-bar {
+    display: block;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.theme-sample {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.theme-button {
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.theme-title {
+    font-weight: 800;
+    font-size: 0.9rem;
+}
+
+.theme-name {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+}

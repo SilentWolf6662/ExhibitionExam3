@@ -1,4 +1,4 @@
-using Core.ApplicationLib.Repositories;
+﻿using Core.ApplicationLib.Repositories;
 using Core.InfrastructureLib.Persistence.Redis;
 using Exhibition.SharedKernelLib.Exceptions;
 using StackExchange.Redis;
@@ -39,6 +39,7 @@ public class RedisExhibitionRepositoryImpl(IConnectionMultiplexer redis) : IExhi
             id,
             fields[RedisKeys.ExhibitionFields.Title],
             fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Description),
+            fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Theme),
             RedisVersion.Read(fields));
     }
 
@@ -73,16 +74,18 @@ public class RedisExhibitionRepositoryImpl(IConnectionMultiplexer redis) : IExhi
         new HashEntry(RedisKeys.ExhibitionFields.Id, exhibition.Id.ToString()),
         new HashEntry(RedisKeys.ExhibitionFields.Title, exhibition.Title),
         new HashEntry(RedisKeys.ExhibitionFields.Description, exhibition.Description),
+        new HashEntry(RedisKeys.ExhibitionFields.Theme, exhibition.Theme),
     ];
 
     // Genskaber en gemt udstilling på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static Exhibition Restore(Guid id, string title, string? description, int version)
+    private static Exhibition Restore(Guid id, string title, string? description, string? theme, int version)
     {
         var exhibition = (Exhibition)Activator.CreateInstance(typeof(Exhibition), nonPublic: true)!;
         typeof(Exhibition).GetProperty(nameof(Exhibition.Id))!.SetValue(exhibition, id);
         typeof(Exhibition).GetProperty(nameof(Exhibition.Version))!.SetValue(exhibition, version);
         exhibition.Update(title, description);
+        exhibition.ChangeTheme(theme); // Ældre udstillinger uden tema får standard-temaet
 
         return exhibition;
     }

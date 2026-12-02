@@ -12,7 +12,8 @@ public class QuizServiceDbContextFactory : IDesignTimeDbContextFactory<QuizServi
     public QuizServiceDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<QuizServiceDbContext>()
-            .UseMySQL("Server=localhost;Database=coredb;User=root;Password=design-time")
+            .UseMySQL("Server=localhost;Database=coredb;User=root;Password=design-time",
+                mysql => mysql.MigrationsHistoryTable("__EFMigrationsHistory_QuizService")) // Samme som i InfrastructureDI
             .Options;
 
         return new QuizServiceDbContext(options);

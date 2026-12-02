@@ -1,3 +1,4 @@
+﻿using QuizService.Api.Extensions;
 using QuizService.InfrastructureLib.Extensions;
 using QuizService.ApplicationLib.Extensions;
 using Scalar.AspNetCore;
@@ -30,6 +31,12 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Opretter/opdaterer tabellerne i MySQL ved opstart (gør intet når Redis bruges), som Core.Api
+await app.ApplyQuizServiceMigrationsAsync();
+
+// Demo-data, når databasen er tom (slås fra med Seed:DemoData = false)
+await app.SeedDemoDataAsync();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

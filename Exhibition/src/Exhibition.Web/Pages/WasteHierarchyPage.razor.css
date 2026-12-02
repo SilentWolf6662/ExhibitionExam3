@@ -1,7 +1,9 @@
 ﻿/* To kolonner: trappen til venstre, forklaringen til højre */
 .hierarchy {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* Præcis halvdelen hver. Med "1fr 1fr" blev kolonnen så bred som det længste ord i boksen til højre,
+       så trappens knapper skiftede bredde, hver gang man valgte et andet trin */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 3rem;
     align-items: start;
     max-width: 1400px;
@@ -18,12 +20,13 @@
 .steps {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: clamp(0.6rem, 1.4vh, 1rem); /* Lidt tættere på lave skærme, så hele trappen kan ses uden at rulle */
 }
 
 .step {
     width: var(--step-width);
-    min-height: 72px; /* stort nok til en finger på touchskærmen */
+    /* Stort nok til en finger på touchskærmen: 72 px på høje skærme, aldrig under 56 px på lave */
+    min-height: clamp(56px, 7.5vh, 72px);
     padding: 0 1.5rem;
     border: none;
     border-radius: 18px;
@@ -50,7 +53,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 420px;
+    min-height: min(420px, 55vh);
     padding: 3rem 2.5rem;
     border-radius: 28px;
     background: #fff;
@@ -65,8 +68,11 @@
 
 .details h2 {
     margin: 0.5rem 0 0.25rem;
-    font-size: 2.6rem;
+    font-size: 2.1rem; /* Mindre end sidens titel (.page-title), så titlen er det vigtigste */
     font-weight: 800;
+    /* Lange ord (fx "Energiudnyttelse") brydes i stedet for at gøre boksen bredere */
+    overflow-wrap: anywhere;
+    hyphens: auto;
 }
 
 /* "subtitle" og ikke "lead", fordi .lead findes i Bootstrap */
@@ -90,7 +96,7 @@
 /* Smal skærm: boksen under trappen, og alle trin lige brede */
 @media (max-width: 900px) {
     .hierarchy {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .step {

@@ -23,6 +23,7 @@ public static class ApplicationDI
         services.AddScoped<ICreateAdministratorHandler, CreateAdministratorHandler>();
         services.AddScoped<ILoginAdministratorHandler, LoginAdministratorHandler>();
         services.AddScoped<IChangeAdministratorPasswordHandler, ChangeAdministratorPasswordHandler>();
+        services.AddScoped<IChangeExhibitionThemeHandler, ChangeExhibitionThemeHandler>();
         services.AddScoped<IDeleteAdministratorHandler, DeleteAdministratorHandler>();
         services.AddScoped<Core.FacadeLib.Queries.Interfaces.IAdministratorQueries, AdministratorQueryHandler>();
 

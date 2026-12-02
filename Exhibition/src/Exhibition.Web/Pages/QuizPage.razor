@@ -7,7 +7,6 @@
 @inject IExhibitionService ExhibitionService
 @inject IQuizService QuizService
 @inject IQuestionService QuestionService
-@inject IAnswerOptionService AnswerOptionService
 @inject IPlayerService PlayerService
 @inject NavigationManager NavigationManager
 @inject KioskSettings Kiosk
@@ -28,6 +27,11 @@ else if (currentIndex < Questions.Count)
     <div class="quiz-header">
         <h1>@Quiz.Title</h1>
         <p>Spørgsmål @(currentIndex + 1) af @Questions.Count</p>
+        @* Fyldes op, efterhånden som gæsten svarer *@
+        <div class="quiz-progress" aria-hidden="true">
+            @* Antal besvarede spørgsmål, så linjen når 100 %, mens Otto kommenterer det sidste svar *@
+            <div class="quiz-progress-fill" style="width: @(Questions.Count == 0 ? 0 : results.Count * 100 / Questions.Count)%"></div>
+        </div>
     </div>
 
     @* @key får Blazor til at lave en ny komponent for hvert spørgsmål *@
@@ -38,8 +42,7 @@ else if (currentIndex < Questions.Count)
 else
 {
     <div class="center">
-        <h1>Færdig!</h1>
-        <h3>Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h3>
+        <h1 class="result-score">Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h1>
     </div>
     <div class="results-grid" style="--columns: @ResultColumns">
         @for (var i = 0; i < results.Count; i++)
@@ -57,7 +60,7 @@ else
     <div class="result-actions">
         <RadzenButton Text="Prøv igen" Icon="replay" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Secondary" Click="StartQuizAsync" />
-        <RadzenButton Text="Tilbage til startsiden" Icon="arrow_back" Size="ButtonSize.Large"
+        <RadzenButton Text="Tilbage til startskærmen" Icon="arrow_back" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
         @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score.
            Ved forhåndsvisning er resultatet ikke på listen, så id'et sendes ikke med *@
@@ -207,6 +210,8 @@ else
                 else
                     LayoutState.OttoSay("Ikke helt, men godt forsøgt! Det var det sidste spørgsmål. Lad os se dit resultat!");
 
+                // Tegn siden igen, så fremdriftslinjen står på 100 % i pausen
+                StateHasChanged();
                 await Task.Delay(LastAnswerDelayMilliseconds);
 
                 // Gæsten kan have forladt siden under pausen (fx "Er du der stadig?")

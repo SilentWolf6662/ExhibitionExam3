@@ -18,8 +18,8 @@
 }
 else
 {
-	<h1 class="page-title">@Exhibition.Title</h1>
-	<h3 class="page-subtitle">@Exhibition.Description</h3>
+	@* Udstillingens titel står i baren øverst (MainLayout), så her vises kun beskrivelsen *@
+	<h3 class="page-subtitle exhibition-description">@Exhibition.Description</h3>
 
 	@* Startsidens fire blobs i 2 rækker og 2 kolonner (se .blob-grid i CSS'en). Se StartButtons i koden *@
 	<div class="blob-grid">
@@ -96,6 +96,7 @@ else
 		await minimumLoading;
 		Exhibition = exhibition;
 		ExhibitionQuizzes = quizzes;
+		LayoutState.SetExhibition(exhibition.Title, exhibition.Theme);
 
 		StartButtons = StartPage.Build(quizzes, factPages, exhibition.Id).Where(b => b.IsShown).ToList();
 

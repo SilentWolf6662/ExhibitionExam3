@@ -7,7 +7,7 @@ namespace FactService.InfrastructureLib.Persistence.Configurations;
 /// <summary>
 /// Tabel-mapping for MediaBox
 /// </summary>
-public class MediaBoxConfiguration
+public class MediaBoxConfiguration : IEntityTypeConfiguration<MediaBox>
 {
     public void Configure(EntityTypeBuilder<MediaBox> builder)
     {

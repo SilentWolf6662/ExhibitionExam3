@@ -1,4 +1,4 @@
-using Exhibition.SharedKernelLib.Exceptions;
+﻿using Exhibition.SharedKernelLib.Exceptions;
 using System.Collections.ObjectModel;
 
 namespace Core.DomainLib.Tests;
@@ -69,5 +69,44 @@ public class ExhibitionTest
         var second = Exhibition.Create("Affald");
 
         Assert.NotEqual(first.Id, second.Id);
+    }
+
+    // ---------- Farvetema ----------
+
+    // En ny udstilling får standard-temaet
+    [Fact]
+    public void New_Exhibition_Has_Default_Theme()
+    {
+        var exhibition = Exhibition.Create("Affaldets rejse");
+
+        Assert.Equal(Exhibition.DefaultTheme, exhibition.Theme);
+    }
+
+    // Temaet gemmes med små bogstaver, og tomt betyder standard
+    [Theory]
+    [InlineData("Hav", "hav")]
+    [InlineData("  solnedgang ", "solnedgang")]
+    [InlineData("", "skov")]
+    [InlineData(null, "skov")]
+    public void ChangeTheme_Normalizes_Value(string? theme, string expected)
+    {
+        var exhibition = Exhibition.Create("Affaldets rejse");
+
+        exhibition.ChangeTheme(theme);
+
+        Assert.Equal(expected, exhibition.Theme);
+    }
+
+    // Navnet bruges som nøgle, så kun bogstaver, tal og bindestreg (og ikke for langt)
+    [Theory]
+    [InlineData("rød<script>")]
+    [InlineData("blå")]
+    [InlineData("et-alt-for-langt-tema-navn-der-ikke-maa-bruges")]
+    public void ChangeTheme_Rejects_Invalid_Value(string theme)
+    {
+        var exhibition = Exhibition.Create("Affaldets rejse");
+
+        Assert.Throws<DomainException>(() => exhibition.ChangeTheme(theme));
+        Assert.Equal(Exhibition.DefaultTheme, exhibition.Theme);
     }
 }

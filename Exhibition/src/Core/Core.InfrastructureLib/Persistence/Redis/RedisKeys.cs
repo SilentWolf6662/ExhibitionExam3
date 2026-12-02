@@ -1,4 +1,4 @@
-namespace Core.InfrastructureLib.Persistence.Redis;
+﻿namespace Core.InfrastructureLib.Persistence.Redis;
 
 /// <summary>
 /// Fælles nøgle-format for Redis, så repository (skriv) og query handler (læs) bruger samme struktur.
@@ -16,6 +16,7 @@ public static class RedisKeys
         public const string Id = "Id";
         public const string Title = "Title";
         public const string Description = "Description";
+        public const string Theme = "Theme";
     }
 
     // En admin gemmes som et hash: "administrator:{id}" med felterne Id, Username og PasswordHash.

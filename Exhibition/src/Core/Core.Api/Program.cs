@@ -1,4 +1,4 @@
-using Core.Api.Extensions;
+﻿using Core.Api.Extensions;
 using Core.ApplicationLib.Extensions;
 using Core.InfrastructureLib.Extensions;
 using Scalar.AspNetCore;
@@ -37,6 +37,9 @@ await app.ApplyCoreMigrationsAsync();
 
 // Opretter den første admin fra konfigurationen, da oprettelse af admins via API'et kræver login
 await app.SeedFirstAdministratorAsync();
+
+// Demo-udstillinger og -highscores, når databasen er tom (slås fra med Seed:DemoData = false)
+await app.SeedDemoDataAsync();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

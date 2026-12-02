@@ -37,6 +37,14 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
             ? Guid.Parse(pageIdText)
             : Guid.Empty;
 
+        // Gammel boks uden feltet: faktasiden findes via dens liste, og feltet gemmes, så det kun sker én gang
+        if (factPageId == Guid.Empty)
+        {
+            factPageId = await RedisFactPageLookup.FindOwnerPageAsync(_db, Id, RedisKeys.FactPageFields.FactBoxIds);
+            if (factPageId != Guid.Empty)
+                await _db.HashSetAsync(RedisKeys.FactBox(Id), RedisKeys.FactBoxFields.FactPageId, factPageId.ToString());
+        }
+
         return Restore(
             Id,
             factPageId,

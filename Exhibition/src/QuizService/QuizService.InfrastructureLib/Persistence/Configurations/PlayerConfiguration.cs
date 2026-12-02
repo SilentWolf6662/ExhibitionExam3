@@ -25,6 +25,8 @@ public class PlayerConfiguration : IEntityTypeConfiguration<Player>
             a.ToTable("PlayerAnswers");
             a.WithOwner().HasForeignKey("PlayerId");
             a.HasKey("PlayerId", nameof(PlayerAnswer.QuestionId));
+            // Id'et kommer fra domænet. Uden denne linje tror EF, at databasen laver det, og gemmer nye rækker som UPDATE i stedet for INSERT
+            a.Property(x => x.QuestionId).ValueGeneratedNever();
         });
 
         builder.Navigation(p => p.Answers)

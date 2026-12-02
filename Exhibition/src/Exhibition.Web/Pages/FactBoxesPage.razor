@@ -1,4 +1,4 @@
-@page "/fakta/{FactPageSlug}"
+﻿@page "/fakta/{FactPageSlug}"
 @using Exhibition.Web.Pages.FactPageComponents
 @using Exhibition.Web.ServiceInterfaces
 @using Exhibition.ContractsLib.Responses
@@ -71,6 +71,7 @@ else
         mediaBoxes = media;
         factPage = page;
 
-        LayoutState.OttoSay($"Her kan du læse om {page.Title}. Bliv klogere med mig!", OttoPose.Waving);
+        // Uden sidens titel, så sætningen giver mening, uanset hvad faktasiden hedder (fx "Mød Otto")
+        LayoutState.OttoSay("Læs med her, og bliv lidt klogere sammen med mig!", OttoPose.Waving);
     }
 }

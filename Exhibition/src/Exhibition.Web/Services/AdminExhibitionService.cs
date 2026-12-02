@@ -1,4 +1,4 @@
-using Exhibition.ContractsLib.Requests;
+﻿using Exhibition.ContractsLib.Requests;
 using Exhibition.Web.ServiceInterfaces;
 
 namespace Exhibition.Web.Services
@@ -13,5 +13,8 @@ namespace Exhibition.Web.Services
 
         public Task DeleteAsync(Guid exhibitionId) =>
             api.SendAsync(HttpMethod.Delete, $"api/exhibition/{exhibitionId}");
+
+        public Task SetThemeAsync(Guid exhibitionId, string theme) =>
+            api.SendAsync(HttpMethod.Put, $"api/exhibition/{exhibitionId}/theme", new ExhibitionThemeRequest(theme));
     }
 }

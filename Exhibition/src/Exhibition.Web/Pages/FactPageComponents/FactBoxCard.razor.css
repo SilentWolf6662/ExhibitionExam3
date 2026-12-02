@@ -1,15 +1,16 @@
+﻿/* Som en lille planche: hvidt kort med tynd kant, overskrift i udstillingens farve */
 .fact-box {
-    background: rgba(255, 255, 255, 0.92);
-    border-radius: 20px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    background: #fff;
+    border: 1px solid var(--kiosk-line, #e2dccd);
+    border-radius: 14px;
     padding: 1.5rem 1.75rem;
-    border-top: 6px solid #2e8b57;
 }
 
 .fact-box h2 {
-    font-size: 1.6rem;
+    font-size: 1.65rem;
     font-weight: 700;
     margin-bottom: 0.75rem;
+    color: var(--kiosk-theme, #1f5f3a);
 }
 
 /* Linjeskift fra admin-siden vises, og teksten er stor nok til at læse stående ved skærmen */

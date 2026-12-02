@@ -1,4 +1,4 @@
-using Core.FacadeLib.Queries.DTOs;
+﻿using Core.FacadeLib.Queries.DTOs;
 using Core.FacadeLib.Queries.Interfaces;
 using Core.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
@@ -47,6 +47,8 @@ public class RedisExhibitionQueryHandlerImpl(IConnectionMultiplexer redis) : IEx
         return new ExhibitionDto(
             Guid.Parse(fields[RedisKeys.ExhibitionFields.Id]),
             fields[RedisKeys.ExhibitionFields.Title],
-            fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Description));
+            fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Description),
+            // Ældre udstillinger i Redis har ikke feltet: standard-temaet
+            fields.GetValueOrDefault(RedisKeys.ExhibitionFields.Theme) ?? Core.DomainLib.Entities.Exhibition.DefaultTheme);
     }
 }

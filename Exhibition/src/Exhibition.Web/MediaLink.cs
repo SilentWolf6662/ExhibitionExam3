@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 
 namespace Exhibition.Web;
 
@@ -60,9 +60,16 @@ public static partial class MediaLink
     public static bool IsUploaded(string? url) =>
         url?.StartsWith("data:", StringComparison.OrdinalIgnoreCase) == true;
 
-    // Links skal starte med http(s), så fx "www.billede.dk/x.jpg" ikke tolkes som en sti på vores egen side
-    public static bool IsValidLink(string? url) =>
-        Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+    // Links skal starte med http(s), så fx "www.billede.dk/x.jpg" ikke tolkes som en sti på vores egen side.
+    // Stier til web-appens egne filer (fx "/ottoOdder/OttoOdderWaving.svg" i demo-data) er også i orden
+    public static bool IsValidLink(string? url)
+    {
+        url = url?.Trim();
+        if (url is not null && url.StartsWith('/') && !url.StartsWith("//"))
+            return true;
+
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+    }
 
     [GeneratedRegex(@"^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)(?<id>[A-Za-z0-9_-]{11})", RegexOptions.IgnoreCase)]
     private static partial Regex YouTubeRegex();

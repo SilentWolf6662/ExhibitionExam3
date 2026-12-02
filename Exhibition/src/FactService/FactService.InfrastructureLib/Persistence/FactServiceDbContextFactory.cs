@@ -12,7 +12,8 @@ public class FactServiceDbContextFactory : IDesignTimeDbContextFactory<FactServi
     public FactServiceDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<FactServiceDbContext>()
-            .UseMySQL("Server=localhost;Database=coredb;User=root;Password=design-time")
+            .UseMySQL("Server=localhost;Database=coredb;User=root;Password=design-time",
+                mysql => mysql.MigrationsHistoryTable("__EFMigrationsHistory_FactService")) // Samme som i InfrastructureDI
             .Options;
 
         return new FactServiceDbContext(options);

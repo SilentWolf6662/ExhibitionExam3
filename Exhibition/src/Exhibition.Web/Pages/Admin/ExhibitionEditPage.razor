@@ -140,6 +140,33 @@ else
         </p>
     </div>
 
+    @* ---------- Farvetema ---------- *@
+    <div class="admin-card">
+        <h2 class="mb-1">Farvetema</h2>
+        <p class="muted">Farven på skærmens bar, overskrifter og knapper for denne udstilling. Tryk på en farve – den gemmes med det samme.</p>
+        <div class="theme-grid">
+            @foreach (var theme in KioskThemes.All)
+            {
+                var selected = theme.Key == KioskThemes.Get(exhibition.Theme).Key;
+                <button type="button" class="theme-tile @(selected ? "selected" : "")" disabled="@isSavingTheme"
+                        aria-pressed="@selected" @onclick="() => SetThemeAsync(theme)">
+                    <span class="theme-bar" style="background: @theme.Main">@exhibition.Title</span>
+                    <span class="theme-sample">
+                        <span class="theme-button" style="background: @theme.Main">Knap</span>
+                        <span class="theme-title" style="color: @theme.Main">Overskrift</span>
+                    </span>
+                    <span class="theme-name">
+                        @if (selected)
+                        {
+                            <RadzenIcon Icon="check_circle" />
+                        }
+                        @theme.Name
+                    </span>
+                </button>
+            }
+        </div>
+    </div>
+
     @* ---------- Titel og beskrivelse ---------- *@
     <div class="admin-card">
         <h2>Titel og beskrivelse</h2>
@@ -151,6 +178,7 @@ else
             <div class="field">
                 <label for="ex-description">Beskrivelse</label>
                 <RadzenTextArea id="ex-description" @bind-Value="description" Immediate="true" Rows="3" Style="width: 100%" />
+                <span class="muted small">Skærmen viser højst to linjer. Hold den kort, fx én eller to sætninger.</span>
             </div>
             <p class="muted">Adressen for gæster bliver <code>/exhibition/@Slug.From(string.IsNullOrWhiteSpace(title) ? exhibition.Title : title)</code>.</p>
 
@@ -258,6 +286,32 @@ else
     }
 
     // Samme navne som på faktasiden ("Fakta-knap 1/2"), så knapperne kun har ét navn
+    // ---------- Farvetema ----------
+
+    private bool isSavingTheme;
+
+    private async Task SetThemeAsync(KioskTheme theme)
+    {
+        if (exhibition is null || theme.Key == KioskThemes.Get(exhibition.Theme).Key)
+            return;
+
+        isSavingTheme = true;
+        try
+        {
+            await AdminExhibitions.SetThemeAsync(exhibition.Id, theme.Key);
+            exhibition = exhibition with { Theme = theme.Key };
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", $"Skærmen bruger nu temaet \"{theme.Name}\" for \"{exhibition.Title}\".");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            isSavingTheme = false;
+        }
+    }
+
     private static string KindLabel(StartPageButton button) => button.Kind switch
     {
         StartPageButtonKind.Quiz => "Quiz-knap",

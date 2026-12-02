@@ -1,7 +1,7 @@
-# Gennemgang af projektet – 1. december 2026 (opdateret)
+# Gennemgang af projektet – 2. december 2026 (opdateret)
 
 Gennemgang af projektet sammenholdt med eksamensopgaven og Økolariets ønsker (Kirstines mail).
-Løsningen bygger uden fejl og advarsler. Testene: **alle 192 består**. Kun FactService mangler tests (se #13).
+Løsningen bygger uden fejl og advarsler. Testene: **alle 213 består**. FactService mangler stadig egne tests (se #13). Alle tre services virker nu både med Redis (standard) og MySQL.
 
 **Prioritet:** 🔴 Høj · 🟡 Mellem · 🟢 Lav
 
@@ -9,14 +9,11 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 192 består**. Kun Fac
 
 | # | Område | Hvad | Type | Prioritet | Hvor |
 |---|---|---|---|---|---|
-| 1 | PO-ønske | Admin-siderne mangler **medieboksene** (MediaBox). Faktasider og faktabokse kan rettes under `/admin/fakta`. Byg dem som faktaboksene (`AdminFactService` + `FactPageEditPage.razor`) | Mangler (senere) | 🟢 | `Exhibition.Web/Pages/Admin` |
 | 2 | PO-ønske | Ingen sammenligning med **alle** gæster (fx gennemsnit eller "du klarede dig bedre end X % af gæsterne"). Highscore viser kun top 10 | Mangler | 🔴 | `HighscoreController` + web |
-| 13 | Tests | FactService har ingen tests (de andre projekter har nu tests af handlers og web-komponenter) | Mangler | 🟡 | `tests/` |
+| 13 | Tests | FactService har ingen testprojekt (domæne og handlers for faktasider, faktabokse, mediebokse og fakta-knapper). `FactboxTest.cs`/`SubFactBoxTest.cs` i `Core.DomainLib.Tests` er gamle, udkommenterede tests fra et tidligere Core-design og kan slettes | Mangler | 🟡 | `tests/` |
 | 3 | PO-ønske | Resultatsiden viser "3 ud af 4", men ikke procent (procenten vises nu på highscore-siden) | Mangler | 🟡 | `QuizPage.razor` |
-| 5 | Fakta | `MediaBoxController` er tom | Mangler | 🟢 | `FactService.Api` |
-| 6 | Sider | Standard-siderne "Mød Otto på RCV" og "Hvad sker der med...?" er pladsholdere (vises når fakta-knappen ikke er valgt i admin) | Mangler | 🟢 | `MeetOttoPage`, `MaterialJourneyPage` |
+| 6 | Sider | Standard-siderne "Mød mig" (`/moed-otto`) og "Hvad sker der med...?" er pladsholdere. De vises, når fakta-knappen ikke har en faktaside i admin | Mangler | 🟢 | `MeetOttoPage`, `MaterialJourneyPage` |
 | 23 | Docker | Tjek efter næste push med GitHub Actions, at FactService-imaget hedder `fact-api` på ghcr.io (som i `docker-compose.yml`). Lokalt virker `docker compose up -d --build` uanset | Tjek | 🟢 | `docker-compose.yml` |
-| 22 | Indstilling | `MinLoadingMilliseconds: 1500` er kun til demo (så man kan se Otto gå). Sæt til 0 før fremvisning | Husk | 🟢 | `wwwroot/appsettings.json` |
 
 ## Rettet
 
@@ -41,12 +38,21 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 192 består**. Kun Fac
 | 26 | Startsidens to fakta-knapper kunne ikke styres | Under `/admin/fakta` vælges pr. udstilling, hvilken fakta-knap (1 eller 2) der åbner faktasiden, og knappens tekst. Gemmes på koblingen faktaside-udstilling i FactService (`PUT api/fact-page/{id}/exhibition/{id}/button`). Uden valg vises standard-knapperne (Mød Otto på RCV, Hvad sker der med...?). Faktasiden vises på `/fakta/{titel}`. EF-modellen har fået `ButtonSlot`/`ButtonText`, så en migration skal med, når FactService får migrationer |
 | 27 | Admin-siderne var svære at overskue (brugervenligheds-gennemgang) | Hver udstilling har sin egen side med en **Startside-oversigt** over de 4 knapper og hvad de åbner (`StartPage` bruges af både admin og skærm). Advarsel ved ændringer, der ikke er gemt, "Ikke gemt"-mærker, login overlever F5 (sessionStorage), "Se som gæst" skifter ikke skærmen (`?preview=true`), sletning af en udstilling kobler quizzer og faktasider fra, og administratorer kan ses, få ny adgangskode og slettes (ikke sig selv eller den sidste) |
 | 28 | Anden brugervenligheds-gennemgang af admin | Udløbet login viser login ovenpå siden (intet tabes) og advarer 5 min før. Knapperne hedder ens overalt (Quiz-knap, Fast knap, Fakta-knap 1/2). Quiz og faktasider vælges direkte på knappen ("Skift") på udstillingens side. Kun rigtige ændringer giver "ikke gemt"-advarsel. Skærmindstillingen er flyttet nederst. "Se som gæst" på en quiz kommer ikke på highscoren (`Player.IsPreview`, ingen `quiz-completed`). Faktasider oprettes på egen side med flere faktabokse. Advarsel ved ny quiz på en udstilling, der allerede har en |
+| 29 | Merge af medieboksene (FactService) | Konflikter løst, så både fakta-knapper og mediebokse virker. Rettet i det flettede: `FactBox.Update` brugte de gamle værdier, mediebokse manglede `FactPageId` i Redis, sletning af medieboks kaldte `RemoveFactBox`, og ruten `~/api/FactPage/...` kunne ikke nås gennem gatewayen |
+| 30 | Mediebokse manglede i web | Admin: "Billeder og videoer" på faktasiden og ved oprettelse. Billede fra computeren (gøres automatisk mindre) eller link (billede, video, YouTube), med forhåndsvisning. Gæster ser tekstbokse og billeder/videoer på `/fakta/{titel}`. Uploadede billeder gemmes som tekst i databasen (ingen fil-lagring endnu) |
+| 31 | "Tilbage til admin" | "Se som gæst" viser en bar på gæstesiderne med vej tilbage til den admin-side, man kom fra (`AdminPreview`) |
+| 32 | MySQL virkede kun for Core | QuizService og FactService har fået migrationer (`InitialCreate`, egne historik-tabeller i den fælles database) og kører dem ved opstart. Core manglede tabellen `Highscores` (ny migration `AddHighscores`). EF-fejl rettet: `MediaBoxConfiguration` blev ikke brugt, og nøgler i ejede lister (svar, udstillingskoblinger) blev gemt som UPDATE i stedet for INSERT. Hele flowet er testet mod MySQL |
+| 33 | Siden `/fact-page` ("Mød mig") kunne ikke nås | Teksten er flyttet til `/moed-otto`, som startsiden peger på. `/fact-page` og pladsholderne `FactBox`/`SubFactBox` er fjernet |
+| 34 | Gamle faktabokse/mediebokse i Redis uden `FactPageId` | Findes via faktasidens liste, vises og kan rettes/slettes. Feltet skrives tilbage første gang (`RedisFactPageLookup`) |
+| 35 | Kiosken var svær at komme væk fra og nem at komme til at zoome/markere på | Grøn bar øverst på alle gæstesider med en stor "Startskærm"-knap til venstre (skjult på startskærmen) og "Økolariet" i midten. Knapper på andre sider hedder nu "Tilbage til startskærmen". "Se som gæst" fra admin viser "Tilbage til admin" i samme bar. Ingen tekstmarkering, kontekstmenu, zoom eller "træk ned for at genindlæse" på gæstesiderne (admin er uændret). Større tekst på resultatsiden. `MinLoadingMilliseconds` er 0 i drift og kun 1500 under udvikling (`wwwroot/appsettings.Development.json`) |
+| 36 | Baren viste altid "Økolariet", og sidetitlerne var tynde | Baren viser udstillingens titel ("Økolariet" mens den hentes). Sidetitler er kraftige og grønne, så de passer til resten af kiosken. "Startskærm" står med små bogstaver |
+| 37 | Ingen fælles testdata | Hver service opretter demo-data ved opstart, hvis dens database er tom (Redis og MySQL): 3 udstillinger (Affaldets rejse, Klima i hverdagen, Vandets kredsløb), 3 quizzer (10, 8 og 8 spørgsmål) og 3 faktasider med fakta-knapper og billeder. Highscore-listerne starter tomme. Faste id'er i `DemoIds` (ContractsLib), og den første udstilling er skærmens standard (`Kiosk:ExhibitionId`). Slås fra med `Seed:DemoData: false` |
 
 ## Forslag til fordeling
 
-- **Større opgaver:** #1 admin-sider, #2 sammenligning med alle gæster, #13 unit tests af handlers, #4 faktasiden
-- **Mindre:** #3 procent på resultatsiden, #5 MediaBox, #6 de to pladsholdersider
-- **Før fremvisning:** #22 og #23
+- **Større opgaver:** #2 sammenligning med alle gæster, #13 tests af FactService
+- **Mindre:** #3 procent på resultatsiden, #6 de to pladsholdersider
+- **Før fremvisning:** #23
 
 ## Det der virker
 
@@ -58,3 +64,5 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 192 består**. Kun Fac
 - Venlig fejlside, hvor Otto forklarer, hvis API'et ikke svarer
 - REST API'er med CRUD, JWT på admin-endpoints, Scalar/OpenAPI, gateway (YARP) og Dapr-events
 - Docker Compose med alle tre API'er, gateway, web og Redis
+- Admin-sider (`/admin`) til udstillinger, quizzer, faktasider (tekst, billeder og videoer), startsidens knapper og administratorer
+- Redis (standard) og MySQL (`Database:Provider`) virker for alle tre services

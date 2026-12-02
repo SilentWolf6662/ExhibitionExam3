@@ -28,6 +28,8 @@ public class FactPageConfiguration : IEntityTypeConfiguration<FactPage>
             e.ToTable("FactPageExhibitions");
             e.WithOwner().HasForeignKey("FactPageId");
             e.HasKey("FactPageId", nameof(FactPageExhibition.ExhibitionId));
+            // Id'et kommer fra domænet. Uden denne linje tror EF, at databasen laver det, og gemmer nye rækker som UPDATE i stedet for INSERT
+            e.Property(x => x.ExhibitionId).ValueGeneratedNever();
             e.HasIndex(x => x.ExhibitionId); // Hurtigt opslag på udstilling
         });
 
@@ -36,6 +38,17 @@ public class FactPageConfiguration : IEntityTypeConfiguration<FactPage>
             .WithOne()
             .HasForeignKey(q => q.FactPageId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Faktasiden ejer også sine mediebokse: slettes faktasiden, slettes medieboksene også
+        builder.HasMany(fb => fb.MediaBoxes)
+            .WithOne()
+            .HasForeignKey(m => m.FactPageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // EF skal bruge den private liste _mediaBoxes
+        builder.Navigation(fb => fb.MediaBoxes)
+            .HasField("_mediaBoxes")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // EF skal bruge den private liste _factBoxes
         builder.Navigation(fb => fb.FactBoxes)

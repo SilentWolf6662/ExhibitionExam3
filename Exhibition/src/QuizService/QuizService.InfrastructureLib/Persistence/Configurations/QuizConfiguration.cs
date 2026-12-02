@@ -28,6 +28,8 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
             e.ToTable("QuizExhibitions");
             e.WithOwner().HasForeignKey("QuizId");
             e.HasKey("QuizId", nameof(QuizExhibition.ExhibitionId));
+            // Id'et kommer fra domænet. Uden denne linje tror EF, at databasen laver det, og gemmer nye rækker som UPDATE i stedet for INSERT
+            e.Property(x => x.ExhibitionId).ValueGeneratedNever();
             e.HasIndex(x => x.ExhibitionId); // Hurtigt opslag på udstilling
         });
 

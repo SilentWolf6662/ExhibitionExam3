@@ -37,6 +37,14 @@ public class RedisMediaBoxRepositoryImpl(IConnectionMultiplexer redis) : IMediaB
             ? Guid.Parse(pageIdText)
             : Guid.Empty;
 
+        // Gammel boks uden feltet: faktasiden findes via dens liste, og feltet gemmes, så det kun sker én gang
+        if (factPageId == Guid.Empty)
+        {
+            factPageId = await RedisFactPageLookup.FindOwnerPageAsync(_db, Id, RedisKeys.FactPageFields.MediaBoxIds);
+            if (factPageId != Guid.Empty)
+                await _db.HashSetAsync(RedisKeys.MediaBox(Id), RedisKeys.MediaBoxFields.FactPageId, factPageId.ToString());
+        }
+
         return Restore(
             Id,
             factPageId,
