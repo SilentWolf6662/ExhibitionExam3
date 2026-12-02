@@ -74,8 +74,8 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
         new HashEntry(RedisKeys.FactBoxFields.Id, factBox.Id.ToString()),
         // Bruges til at finde faktasidens bokse og faktasiden ved sletning
         new HashEntry(RedisKeys.FactBoxFields.FactPageId, factBox.FactPageId.ToString()),
-        new HashEntry(RedisKeys.FactBoxFields.Title, factBox.Title),
-        new HashEntry(RedisKeys.FactBoxFields.Content, factBox.Content),
+        new HashEntry(RedisKeys.FactBoxFields.Title, factBox.Title ?? string.Empty),
+        new HashEntry(RedisKeys.FactBoxFields.Content, factBox.Content ?? string.Empty),
     ];
 
 

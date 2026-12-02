@@ -1,0 +1,16 @@
+.media-box {
+    margin: 0;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 20px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    padding: 1rem;
+    border-top: 6px solid #2563eb;
+}
+
+/* Teksten under billedet er stor nok til at læse stående ved skærmen */
+.media-box figcaption {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    white-space: pre-line;
+    margin-top: 0.75rem;
+}

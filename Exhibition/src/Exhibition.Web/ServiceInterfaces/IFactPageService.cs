@@ -12,5 +12,8 @@ namespace Exhibition.Web.ServiceInterfaces
         Task<FactPageResponse?> GetFactPageBySlugAsync(string slug);
 
         Task<IReadOnlyList<FactBoxResponse>> GetFactBoxesAsync(Guid factPageId);
+
+        // Faktasidens billeder og videoer
+        Task<IReadOnlyList<MediaBoxResponse>> GetMediaBoxesAsync(Guid factPageId);
     }
 }

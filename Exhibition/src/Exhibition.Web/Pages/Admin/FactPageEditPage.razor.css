@@ -65,3 +65,13 @@
     flex-wrap: wrap;
     gap: 0.5rem;
 }
+
+/* Lille forhåndsvisning af billedet/videoen i listen */
+.media-thumb {
+    width: 180px;
+    flex-shrink: 0;
+}
+
+.media-thumb ::deep .media {
+    max-height: 120px;
+}

@@ -70,7 +70,10 @@ else
                         }
                         @if (button.Kind is StartPageButtonKind.Quiz or StartPageButtonKind.FactPage && button.IsShown)
                         {
-                            <a class="tile-link" href="@button.AdminUrl.TrimStart('/')">Ret indhold</a>
+                            <RadzenButton Text="Ret indhold" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall"
+                                          title="Åbn quizzen/faktasiden og ret teksterne"
+                                          Disabled="@(editingTile is not null)"
+                                          Click="@(() => NavigationManager.NavigateTo(button.AdminUrl.TrimStart('/')))" />
                         }
                         @if (button.Kind != StartPageButtonKind.FixedPage && editingTile != index)
                         {

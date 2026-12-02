@@ -21,7 +21,6 @@ public class MediaBox
         FactPageId = factpageId;
         Update(context, mediaUrl);
     }
-
     
     public void Update(string? context, string? mediaUrl)
     {

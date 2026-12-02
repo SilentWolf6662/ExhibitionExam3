@@ -1,11 +1,34 @@
-﻿@* Felter til én faktaboks: titel og tekst. Knapperne lægges af siden, der bruger editoren *@
-<div class="field">
-    <label for="@($"{id}-title")">Faktaboksens titel</label>
-    <RadzenTextBox id="@($"{id}-title")" Value="@Title" ValueChanged="TitleChanged" Immediate="true" MaxLength="100" Style="width: 100%" />
-</div>
-<div class="field">
-    <label for="@($"{id}-content")">Tekst</label>
-    <RadzenTextArea id="@($"{id}-content")" Value="@Content" ValueChanged="ContentChanged" Immediate="true" Rows="5" Style="width: 100%" />
+﻿@using Exhibition.Web.Pages.FactPageComponents
+@using Exhibition.ContractsLib.Responses
+
+@* Felter til én tekstboks (faktaboks): overskrift og tekst, med en forhåndsvisning af hvordan gæsterne ser den.
+   Knapperne lægges af siden, der bruger editoren *@
+<div class="box-editor">
+    <div class="box-fields">
+        <div class="field">
+            <label for="@($"{id}-title")">Overskrift</label>
+            <RadzenTextBox id="@($"{id}-title")" Value="@Title" ValueChanged="TitleChanged" Immediate="true" MaxLength="100"
+                           Placeholder="Fx Vidste du at...?" Style="width: 100%" />
+        </div>
+        <div class="field">
+            <label for="@($"{id}-content")">Tekst</label>
+            <RadzenTextArea id="@($"{id}-content")" Value="@Content" ValueChanged="ContentChanged" Immediate="true" Rows="5"
+                            Placeholder="Skriv teksten her. Tryk Enter for ny linje." Style="width: 100%" />
+        </div>
+        <p class="hint">Udfyld overskrift, tekst eller begge.</p>
+    </div>
+
+    <div class="box-preview" aria-label="Forhåndsvisning">
+        <div class="preview-label">Sådan ser gæsterne den</div>
+        @if (string.IsNullOrWhiteSpace(Title) && string.IsNullOrWhiteSpace(Content))
+        {
+            <p class="hint">Skriv noget, så vises det her.</p>
+        }
+        else
+        {
+            <FactBoxCard Box="@(new FactBoxResponse(Guid.Empty, Title, Content))" />
+        }
+    </div>
 </div>
 
 @code {
@@ -17,15 +40,9 @@
     // Unikt id, så flere editorer på samme side ikke deler labels
     private readonly string id = $"fb{Guid.NewGuid():N}";
 
-    // Samme regler som domænet (FactBox.Update). null = i orden
-    public static string? Validate(string title, string content)
-    {
-        if (string.IsNullOrWhiteSpace(title))
-            return "Faktaboksen skal have en titel.";
-
-        if (string.IsNullOrWhiteSpace(content))
-            return "Faktaboksen skal have en tekst.";
-
-        return null;
-    }
+    // Samme regel som domænet (FactBox.Update): overskrift og tekst er hver for sig valgfri, men ikke begge. null = i orden
+    public static string? Validate(string? title, string? content) =>
+        string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(content)
+            ? "Skriv en overskrift eller en tekst."
+            : null;
 }

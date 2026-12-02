@@ -43,6 +43,16 @@ namespace Exhibition.Web.Services
                 ?? throw new InvalidOperationException("Could not deserialize fact boxes");
         }
 
+        public async Task<IReadOnlyList<MediaBoxResponse>> GetMediaBoxesAsync(Guid factPageId)
+        {
+            // URL: api/fact-page/{factPageId}/media-box
+            using var response = await SendAsync($"api/fact-page/{factPageId}/media-box");
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<IReadOnlyList<MediaBoxResponse>>()
+                ?? throw new InvalidOperationException("Could not deserialize media boxes");
+        }
+
         private Task<HttpResponseMessage> SendAsync(string url)
         {
             var request = new HttpRequestMessage(HttpMethod.Get, url);

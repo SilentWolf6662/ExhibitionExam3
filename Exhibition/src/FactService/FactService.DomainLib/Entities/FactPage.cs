@@ -48,8 +48,8 @@ public class FactPage
         var factlist = newFactBoxes.ToList();
         var mediaList = newMediaBoxes.ToList();
         // En faktaside uden faktabokse kan ikke vises
-        if (factlist.Count == 0)
-            throw new DomainException("En faktaside skal have mindst én faktaboks");
+        if (factlist.Count == 0 && mediaList.Count == 0)
+            throw new DomainException("En faktaside skal have mindst en faktaboks eller medieboks");
 
         // Opret faktasiden med titel
         var factPage = new FactPage(title);
@@ -134,7 +134,7 @@ public class FactPage
     public bool ContainsMediaBox(Guid mediaBoxId) => _mediaBoxes.Any(q => q.Id == mediaBoxId);
 
     // En faktaside uden faktabokse kan ikke vises
-    public bool CanBeShown => _factBoxes.Count > 0;
+    public bool CanBeShown => _factBoxes.Count > 0 || _mediaBoxes.Count > 0;
 
     // Kobler faktasiden til en udstilling i Core-servicen
     public void LinkToExhibition(Guid exhibitionId)

@@ -1,3 +1,17 @@
+/* Felterne til venstre og forhåndsvisningen til højre (under hinanden på smalle skærme) */
+.box-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (max-width: 800px) {
+    .box-editor {
+        grid-template-columns: 1fr;
+    }
+}
+
 .field {
     display: flex;
     flex-direction: column;
@@ -9,4 +23,34 @@
     font-weight: 600;
     font-size: 0.9rem;
     margin: 0;
+}
+
+.hint {
+    color: #6b7280;
+    font-size: 0.85rem;
+    margin: 0;
+}
+
+.box-preview {
+    background: #eef5f0;
+    border-radius: 12px;
+    padding: 0.75rem;
+}
+
+.preview-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #4b5563;
+    margin-bottom: 0.5rem;
+}
+
+/* Forhåndsvisningen er lidt mindre end på skærmen i udstillingen */
+.box-preview ::deep .fact-box h2 {
+    font-size: 1.25rem;
+}
+
+.box-preview ::deep .fact-box p {
+    font-size: 1rem;
 }

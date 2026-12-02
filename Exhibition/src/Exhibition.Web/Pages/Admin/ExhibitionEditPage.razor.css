@@ -40,9 +40,6 @@
     margin: 0.2rem 0;
 }
 
-.tile-link {
-    font-weight: 600;
-}
 
 /* Knappen der er ved at blive skiftet */
 .start-tile.editing-tile {

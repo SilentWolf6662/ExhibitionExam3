@@ -15,7 +15,7 @@
 </div>
 
 @* Samme opbygning som "Ny quiz": titel og udstillinger øverst, derefter indholdet.
-   Ligesom en quiz skal have spørgsmål, skal en faktaside have mindst én faktaboks (domæneregel i FactPage.Create) *@
+   En faktaside skal have mindst én tekstboks eller ét billede/video (domæneregel i FactPage.Create) *@
 <form @onsubmit="SaveAsync">
     <div class="admin-card">
         <div class="field">
@@ -57,18 +57,38 @@
         var number = i + 1;
         <div class="admin-card" @key="box">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <h2 class="m-0">Faktaboks @number</h2>
-                <RadzenButton Text="Fjern faktaboks" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
-                              Size="ButtonSize.Small" Disabled="@(boxes.Count <= 1)"
-                              title="@(boxes.Count <= 1 ? "En faktaside skal have mindst én faktaboks" : null)"
+                <h2 class="m-0">Tekstboks @number</h2>
+                <RadzenButton Text="Fjern" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                              Size="ButtonSize.Small" Disabled="@(TotalCount <= 1)"
+                              title="@(TotalCount <= 1 ? "En faktaside skal have mindst én tekstboks eller ét billede" : null)"
                               Click="() => boxes.Remove(box)" />
             </div>
             <FactBoxEditor @bind-Title="box.Title" @bind-Content="box.Content" />
         </div>
     }
 
+    @for (var i = 0; i < media.Count; i++)
+    {
+        var item = media[i];
+        var number = i + 1;
+        <div class="admin-card" @key="item">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="m-0">Billede eller video @number</h2>
+                <RadzenButton Text="Fjern" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                              Size="ButtonSize.Small" Disabled="@(TotalCount <= 1)"
+                              title="@(TotalCount <= 1 ? "En faktaside skal have mindst én tekstboks eller ét billede" : null)"
+                              Click="() => media.Remove(item)" />
+            </div>
+            <MediaBoxEditor @bind-MediaUrl="item.MediaUrl" @bind-Caption="item.Caption" />
+        </div>
+    }
+
     <div class="admin-card">
-        <RadzenButton Text="Tilføj faktaboks" Icon="add" ButtonStyle="ButtonStyle.Light" Click="() => boxes.Add(new BoxForm())" />
+        <p class="muted">Tilføj mere til siden:</p>
+        <div class="actions">
+            <RadzenButton Text="Tekstboks" Icon="notes" ButtonStyle="ButtonStyle.Light" Click="() => boxes.Add(new BoxForm())" />
+            <RadzenButton Text="Billede eller video" Icon="add_photo_alternate" ButtonStyle="ButtonStyle.Light" Click="() => media.Add(new MediaForm())" />
+        </div>
     </div>
 
     @if (error is not null)
@@ -90,17 +110,27 @@
         public string Content { get; set; } = "";
     }
 
+    private class MediaForm
+    {
+        public string MediaUrl { get; set; } = "";
+        public string Caption { get; set; } = "";
+    }
+
     private string title = "";
     private readonly List<BoxForm> boxes = [new BoxForm()];
+    private readonly List<MediaForm> media = [];
     private readonly HashSet<Guid> selectedExhibitions = [];
     private IReadOnlyList<ExhibitionResponse>? exhibitions;
     private string? error;
     private bool isSaving;
     private bool isCreated;
 
+    private int TotalCount => boxes.Count + media.Count;
+
     // Der er skrevet noget, som går tabt, hvis siden forlades
     private bool HasInput => !string.IsNullOrWhiteSpace(title) ||
-        boxes.Any(b => !string.IsNullOrWhiteSpace(b.Title) || !string.IsNullOrWhiteSpace(b.Content));
+        boxes.Any(b => !string.IsNullOrWhiteSpace(b.Title) || !string.IsNullOrWhiteSpace(b.Content)) ||
+        media.Any(m => !string.IsNullOrWhiteSpace(m.MediaUrl) || !string.IsNullOrWhiteSpace(m.Caption));
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,9 +158,16 @@
         if (string.IsNullOrWhiteSpace(title))
             return "Faktasiden skal have en titel.";
 
+        if (TotalCount == 0)
+            return "Tilføj mindst én tekstboks eller ét billede.";
+
         for (var i = 0; i < boxes.Count; i++)
             if (FactBoxEditor.Validate(boxes[i].Title, boxes[i].Content) is { } boxError)
-                return $"Faktaboks {i + 1}: {boxError}";
+                return $"Tekstboks {i + 1}: {boxError}";
+
+        for (var i = 0; i < media.Count; i++)
+            if (MediaBoxEditor.Validate(media[i].MediaUrl) is { } mediaError)
+                return $"Billede eller video {i + 1}: {mediaError}";
 
         return null;
     }
@@ -145,7 +182,8 @@
         try
         {
             var id = await AdminFacts.CreateFactPageAsync(title.Trim(),
-                boxes.Select(b => new FactBoxCreateRequest(b.Title.Trim(), b.Content.Trim())).ToList());
+                boxes.Select(b => new FactBoxCreateRequest(b.Title.Trim(), b.Content.Trim())).ToList(),
+                media.Select(m => new MediaBoxCreateRequest(m.Caption.Trim(), m.MediaUrl.Trim())).ToList());
 
             // Faktasiden findes nu. Fejler en kobling, kan den rettes på faktasidens side
             var linkFailed = false;

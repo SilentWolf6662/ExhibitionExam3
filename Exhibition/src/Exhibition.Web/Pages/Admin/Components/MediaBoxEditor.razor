@@ -1,0 +1,167 @@
+@using Exhibition.Web.Pages.FactPageComponents
+@using Microsoft.AspNetCore.Components.Forms
+
+@* Felter til én billed-/videoboks (medieboks): vælg billede fra computeren eller indsæt et link, og skriv en tekst under.
+   Forhåndsvisningen bruger samme komponent som faktasiden, så man ser præcis det, gæsterne ser *@
+<div class="box-editor">
+    <div class="box-fields">
+        <div class="choice" role="tablist" aria-label="Hvor kommer billedet fra?">
+            <button type="button" role="tab" class="choice-button @(mode == Mode.Upload ? "active" : "")"
+                    aria-selected="@(mode == Mode.Upload)" @onclick="() => mode = Mode.Upload">
+                <RadzenIcon Icon="upload" /> Billede fra computeren
+            </button>
+            <button type="button" role="tab" class="choice-button @(mode == Mode.Link ? "active" : "")"
+                    aria-selected="@(mode == Mode.Link)" @onclick="() => mode = Mode.Link">
+                <RadzenIcon Icon="link" /> Link (billede, video eller YouTube)
+            </button>
+        </div>
+
+        @if (mode == Mode.Upload)
+        {
+            <label class="drop-zone @(isReading ? "busy" : "")" for="@($"{id}-file")">
+                <RadzenIcon Icon="add_photo_alternate" Style="font-size: 2.2rem" />
+                <strong>@(MediaLink.IsUploaded(MediaUrl) ? "Vælg et andet billede" : "Vælg et billede")</strong>
+                <span class="hint">JPG, PNG eller GIF. Billedet gøres automatisk mindre, så det loader hurtigt.</span>
+                <InputFile id="@($"{id}-file")" accept="image/*" OnChange="OnFileSelectedAsync" class="file-input" disabled="@isReading" />
+            </label>
+            @if (isReading)
+            {
+                <p class="hint">Gør billedet klar...</p>
+            }
+            else if (fileName is not null)
+            {
+                <p class="hint">Valgt: <strong>@fileName</strong></p>
+            }
+        }
+        else
+        {
+            <div class="field">
+                <label for="@($"{id}-url")">Link</label>
+                <RadzenTextBox id="@($"{id}-url")" Value="@(MediaLink.IsUploaded(MediaUrl) ? "" : MediaUrl)" ValueChanged="OnLinkChangedAsync"
+                               Immediate="true" Placeholder="https://..." Style="width: 100%" />
+            </div>
+            <details class="help">
+                <summary>Sådan finder du et link</summary>
+                <ul>
+                    <li><strong>Billede på nettet:</strong> højreklik på billedet og vælg "Kopiér billedadresse".</li>
+                    <li><strong>YouTube:</strong> åbn videoen og kopiér adressen øverst i browseren.</li>
+                    <li><strong>Egen video:</strong> læg den på YouTube (evt. som "Ikke angivet"), og indsæt linket.</li>
+                </ul>
+            </details>
+        }
+
+        @if (error is not null)
+        {
+            <p class="error">@error</p>
+        }
+
+        <div class="field mt-2">
+            <label for="@($"{id}-caption")">Tekst under billedet <span class="hint">(valgfri)</span></label>
+            <RadzenTextArea id="@($"{id}-caption")" Value="@Caption" ValueChanged="CaptionChanged" Immediate="true" Rows="3"
+                            Placeholder="Fx Sådan ser en sorteret affaldsspand ud" Style="width: 100%" />
+        </div>
+    </div>
+
+    <div class="box-preview" aria-label="Forhåndsvisning">
+        <div class="preview-label">Sådan ser gæsterne den</div>
+        @if (MediaLink.KindOf(MediaUrl) == MediaKind.None)
+        {
+            <p class="hint">Vælg et billede eller indsæt et link, så vises det her.</p>
+        }
+        else
+        {
+            <MediaView Url="@MediaUrl" Caption="@Caption"
+                       ErrorText="Billedet/videoen kan ikke vises. Tjek at linket er rigtigt, eller vælg et billede fra computeren i stedet." />
+            @if (!string.IsNullOrWhiteSpace(Caption))
+            {
+                <p class="preview-caption">@Caption</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string MediaUrl { get; set; } = "";
+    [Parameter] public EventCallback<string> MediaUrlChanged { get; set; }
+    [Parameter] public string Caption { get; set; } = "";
+    [Parameter] public EventCallback<string> CaptionChanged { get; set; }
+
+    // Billeder fylder højst så meget, når de er gjort mindre (de gemmes direkte i databasen)
+    private const long MaxBytes = 4 * 1024 * 1024;
+    private const int MaxSide = 1600;
+
+    private enum Mode { Upload, Link }
+
+    private Mode mode;
+    private bool isReading;
+    private string? fileName;
+    private string? error;
+
+    // Unikt id, så flere editorer på samme side ikke deler labels
+    private readonly string id = $"mb{Guid.NewGuid():N}";
+
+    // Et eksisterende link åbnes på "Link", ellers starter man med at vælge et billede
+    protected override void OnInitialized() =>
+        mode = string.IsNullOrWhiteSpace(MediaUrl) || MediaLink.IsUploaded(MediaUrl) ? Mode.Upload : Mode.Link;
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        error = null;
+        var file = e.File;
+
+        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "Vælg en billedfil (fx JPG eller PNG). Videoer indsættes som et link.";
+            return;
+        }
+
+        isReading = true;
+        try
+        {
+            // Browseren gør billedet mindre (højst 1600 px). GIF beholdes, så animationen ikke forsvinder
+            var image = file.ContentType.Equals("image/gif", StringComparison.OrdinalIgnoreCase)
+                ? file
+                : await file.RequestImageFileAsync(file.ContentType.Contains("png") ? "image/png" : "image/jpeg", MaxSide, MaxSide);
+
+            if (image.Size > MaxBytes)
+            {
+                error = "Billedet er for stort, selv efter det er gjort mindre. Vælg et mindre billede.";
+                return;
+            }
+
+            await using var stream = image.OpenReadStream(MaxBytes);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+
+            fileName = file.Name;
+            await MediaUrlChanged.InvokeAsync($"data:{image.ContentType};base64,{Convert.ToBase64String(memory.ToArray())}");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or Microsoft.JSInterop.JSException)
+        {
+            error = "Billedet kunne ikke læses. Prøv et andet billede.";
+        }
+        finally
+        {
+            isReading = false;
+        }
+    }
+
+    private async Task OnLinkChangedAsync(string value)
+    {
+        error = null;
+        fileName = null;
+        await MediaUrlChanged.InvokeAsync(value.Trim());
+    }
+
+    // Samme regel som domænet kræver billede eller tekst, men en billedboks skal have et billede/video
+    public static string? Validate(string? mediaUrl)
+    {
+        if (string.IsNullOrWhiteSpace(mediaUrl))
+            return "Vælg et billede fra computeren, eller indsæt et link.";
+
+        if (!MediaLink.IsUploaded(mediaUrl) && !MediaLink.IsValidLink(mediaUrl))
+            return "Linket skal starte med https:// (kopiér hele adressen).";
+
+        return null;
+    }
+}

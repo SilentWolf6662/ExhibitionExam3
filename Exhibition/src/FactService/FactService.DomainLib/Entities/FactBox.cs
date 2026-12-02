@@ -9,13 +9,13 @@ public class FactBox
     public Guid FactPageId { get; private set; } // Faktaboksen hører kun til denne faktaside
     // Stiger med 1 hver gang den gemmes. Repository bruger den til optimistisk concurrency
     public int Version { get; private set; }
-    public string Title { get; private set; } = string.Empty;
-    public string Content { get; private set; } = string.Empty;
+    public string? Title { get; private set; } = string.Empty;
+    public string? Content { get; private set; } = string.Empty;
 
     private FactBox() { } // Til EF Core
 
     // FactBox Kan kun oprettes af FactPage, da den skal have en FactPageId
-    internal FactBox(Guid factPageId, string title, string content)
+    internal FactBox(Guid factPageId, string? title, string? content)
     {
         Id = Guid.NewGuid();
         FactPageId = factPageId;
@@ -23,15 +23,13 @@ public class FactBox
     }
 
     // Bruges både ved oprettelse og når admin retter teksten
-    public void Update(string title, string content)
+    public void Update(string? title, string? content)
     {
-        if (string.IsNullOrWhiteSpace(title))
-            throw new DomainException("En faktaboks skal have en titel");
+        if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(content))
+            throw new DomainException("En faktaboks skal have en overskrift eller en tekst");
 
-        if (string.IsNullOrWhiteSpace(content))
-            throw new DomainException("En faktaboks skal have en tekst");
-
-        Title = title.Trim();
-        Content = content.Trim();
+        // De nye værdier (title/content) tjekkes, ikke de gamle (Title/Content)
+        Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        Content = string.IsNullOrWhiteSpace(content) ? null : content.Trim();
     }
 }

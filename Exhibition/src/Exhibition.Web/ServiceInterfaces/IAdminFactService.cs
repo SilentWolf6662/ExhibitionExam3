@@ -3,13 +3,13 @@ using Exhibition.ContractsLib.Responses;
 
 namespace Exhibition.Web.ServiceInterfaces
 {
-    // Faktasider og faktabokse på admin-siderne (FactService). Medieboksene er ikke med endnu
+    // Faktasider med tekstbokse (faktabokse) og billeder/videoer (mediebokse) på admin-siderne (FactService)
     public interface IAdminFactService
     {
         // ---------- Faktasider ----------
         Task<IReadOnlyList<FactPageResponse>> GetAllFactPagesAsync();
-        // En faktaside skal oprettes med mindst én faktaboks (domæneregel)
-        Task<Guid> CreateFactPageAsync(string title, IReadOnlyList<FactBoxCreateRequest> factBoxes);
+        // En faktaside skal oprettes med mindst én faktaboks eller medieboks (domæneregel)
+        Task<Guid> CreateFactPageAsync(string title, IReadOnlyList<FactBoxCreateRequest> factBoxes, IReadOnlyList<MediaBoxCreateRequest> mediaBoxes);
         Task UpdateFactPageAsync(Guid factPageId, string title);
         Task DeleteFactPageAsync(Guid factPageId);
 
@@ -25,5 +25,11 @@ namespace Exhibition.Web.ServiceInterfaces
         Task<Guid> CreateFactBoxAsync(Guid factPageId, string title, string content);
         Task UpdateFactBoxAsync(Guid factBoxId, string title, string content);
         Task DeleteFactBoxAsync(Guid factBoxId);
+
+        // ---------- Mediebokse (billede eller video med tekst) ----------
+        Task<IReadOnlyList<MediaBoxResponse>> GetMediaBoxesAsync(Guid factPageId);
+        Task<Guid> CreateMediaBoxAsync(Guid factPageId, string caption, string mediaUrl);
+        Task UpdateMediaBoxAsync(Guid mediaBoxId, string caption, string mediaUrl);
+        Task DeleteMediaBoxAsync(Guid mediaBoxId);
     }
 }

@@ -11,10 +11,10 @@ namespace Exhibition.Web.Services
         public Task<IReadOnlyList<FactPageResponse>> GetAllFactPagesAsync() =>
             api.GetAsync<IReadOnlyList<FactPageResponse>>("api/fact-page");
 
-        // En faktaside skal oprettes med mindst én faktaboks (domæneregel i FactPage.Create)
-        public Task<Guid> CreateFactPageAsync(string title, IReadOnlyList<FactBoxCreateRequest> factBoxes) =>
+        // En faktaside skal oprettes med mindst én faktaboks eller medieboks (domæneregel i FactPage.Create)
+        public Task<Guid> CreateFactPageAsync(string title, IReadOnlyList<FactBoxCreateRequest> factBoxes, IReadOnlyList<MediaBoxCreateRequest> mediaBoxes) =>
             api.SendAsync<Guid>(HttpMethod.Post, "api/fact-page",
-                new FactPageCreateRequest(title, factBoxes.ToList(), []));
+                new FactPageCreateRequest(title, factBoxes.ToList(), mediaBoxes.ToList()));
 
         public Task UpdateFactPageAsync(Guid factPageId, string title) =>
             api.SendAsync(HttpMethod.Put, $"api/fact-page/{factPageId}", new FactPageUpdateRequest(title));
@@ -45,5 +45,19 @@ namespace Exhibition.Web.Services
 
         public Task DeleteFactBoxAsync(Guid factBoxId) =>
             api.SendAsync(HttpMethod.Delete, $"api/fact-box/{factBoxId}");
+
+        // ---------- Mediebokse ----------
+
+        public Task<IReadOnlyList<MediaBoxResponse>> GetMediaBoxesAsync(Guid factPageId) =>
+            api.GetAsync<IReadOnlyList<MediaBoxResponse>>($"api/fact-page/{factPageId}/media-box");
+
+        public Task<Guid> CreateMediaBoxAsync(Guid factPageId, string caption, string mediaUrl) =>
+            api.SendAsync<Guid>(HttpMethod.Post, $"api/fact-page/{factPageId}/media-box", new MediaBoxCreateRequest(caption, mediaUrl));
+
+        public Task UpdateMediaBoxAsync(Guid mediaBoxId, string caption, string mediaUrl) =>
+            api.SendAsync(HttpMethod.Put, $"api/media-box/{mediaBoxId}", new MediaBoxUpdateRequest(caption, mediaUrl));
+
+        public Task DeleteMediaBoxAsync(Guid mediaBoxId) =>
+            api.SendAsync(HttpMethod.Delete, $"api/media-box/{mediaBoxId}");
     }
 }

@@ -49,6 +49,7 @@ public class FactPageController(
         return Ok(factPage);
     }
 
+    // GET factpages for an exhibition
     [HttpGet("exhibition/{exhibitionId:Guid}")] // api/fact-page/exhibition/{exhibitionId}
     [EndpointSummary("Get factpages for an exhibition")]
     [EndpointDescription("Returns every factpage linked to the exhibition. The list is empty if none are linked.")]
@@ -79,7 +80,7 @@ public class FactPageController(
         {
             var id = await create.HandleAsync(new FactPageCreateCommand(
                 request.Title,
-                (request.FactBoxes ?? []).Select(q => new NewFactBoxDto(q.Title, q.Context)),
+                (request.FactBoxes ?? []).Select(q => new NewFactBoxDto(q.Title, q.Content)),
                 (request.MediaBoxes ?? []).Select(q => new NewMediaBoxDto(q.Context, q.MediaUrl))
                 ));
 
