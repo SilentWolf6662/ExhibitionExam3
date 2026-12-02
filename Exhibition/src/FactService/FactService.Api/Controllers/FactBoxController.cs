@@ -80,7 +80,7 @@ public class FactBoxController(
         try
         {
             var id = await create.HandleAsync(
-                new FactBoxCreateCommand(factPageId, request.Title, request.Context));
+                new FactBoxCreateCommand(factPageId, request.Title, request.Content));
 
             return CreatedAtRoute("GetFactBoxById", new { factBoxId = id }, id);
         }
@@ -113,7 +113,7 @@ public class FactBoxController(
     {
         try
         {
-            await update.HandleAsync(new FactBoxUpdateCommand(factBoxId, request.Title, request.Context));
+            await update.HandleAsync(new FactBoxUpdateCommand(factBoxId, request.Title, request.Content));
 
             // 204 No Content, ændringen er gemt
             return NoContent();
