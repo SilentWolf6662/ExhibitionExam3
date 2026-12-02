@@ -10,6 +10,7 @@
 @inject DialogService Dialogs
 @inject NotificationService Notifications
 @inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
 
 <PageTitle>@(exhibition?.Title ?? "Udstilling") · Admin</PageTitle>
 
@@ -400,7 +401,7 @@ else
 
     // Forhåndsvisning: skærmens udstilling skifter ikke (se ExhibitionPage)
     private void Preview() =>
-        NavigationManager.NavigateTo($"exhibition/{Slug.From(exhibition!.Title)}?preview=true");
+        AdminPreview.Open($"exhibition/{Slug.From(exhibition!.Title)}?preview=true");
 
     private async Task UseOnScreenAsync()
     {

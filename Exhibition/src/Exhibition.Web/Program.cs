@@ -1,4 +1,4 @@
-using Exhibition.Web;
+﻿using Exhibition.Web;
 using Exhibition.Web.ServiceInterfaces;
 using Exhibition.Web.Services;
 using Microsoft.AspNetCore.Components.Web;
@@ -34,6 +34,7 @@ builder.Services.AddScoped<IFactPageService, FactPageService>();
 
 // Admin-siderne (/admin): login-tilstand og kald der kræver JWT
 builder.Services.AddScoped<AdminSession>();
+builder.Services.AddScoped<AdminPreview>(); // "Se som gæst" husker admin-siden, man kom fra
 builder.Services.AddScoped<AdminApi>();
 builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<IAdminExhibitionService, AdminExhibitionService>();

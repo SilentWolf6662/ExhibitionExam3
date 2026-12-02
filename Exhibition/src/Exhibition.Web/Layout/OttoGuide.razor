@@ -18,7 +18,7 @@
         }
 
         @* Alle tre SVG'er ligger oven på hinanden og toner ind/ud, når Otto skifter stilling *@
-        <div class="otto-figure">
+        <div class="otto-figure @(LayoutState.OttoMirrored ? "mirrored" : "")">
             @foreach (var pose in Enum.GetValues<OttoPose>())
             {
                 <img src="ottoOdder/OttoOdder@(pose).svg" alt=""

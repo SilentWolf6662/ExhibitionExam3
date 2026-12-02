@@ -8,6 +8,7 @@
 @inject IAdminAuthService Auth
 @inject NavigationManager NavigationManager
 @inject NotificationService Notifications
+@inject AdminPreview AdminPreview
 
 @* Layout til admin-siderne (/admin). Uden Otto og uden nulstilling ved inaktivitet, så en administrator
    ikke bliver sendt tilbage til startsiden midt i en rettelse *@
@@ -74,6 +75,7 @@
     protected override void OnInitialized()
     {
         Session.Changed += OnSessionChanged;
+        AdminPreview.Stop(); // Tilbage i admin: gæstesidernes "Tilbage til admin"-bar skal ikke vises mere
         expiryTimer = new Timer(_ => InvokeAsync(CheckExpiry), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
     }
 

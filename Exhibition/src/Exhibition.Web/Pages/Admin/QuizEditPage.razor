@@ -5,6 +5,7 @@
 @inject DialogService Dialogs
 @inject NotificationService Notifications
 @inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
 
 <PageTitle>@(quiz?.Title ?? "Quiz") · Admin</PageTitle>
 
@@ -17,7 +18,7 @@
         {
                         <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light"
                           title="Åbner quizzen som gæst. Resultatet kommer ikke på highscoren"
-                          Click="@(() => NavigationManager.NavigateTo($"quiz/{Slug.From(quiz.Title)}?preview=true"))" />
+                          Click="@(() => AdminPreview.Open($"quiz/{Slug.From(quiz.Title)}?preview=true"))" />
         }
         <RadzenButton Text="Alle quizzer" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
                       Click="@(() => NavigationManager.NavigateTo("admin/quizzer"))" />

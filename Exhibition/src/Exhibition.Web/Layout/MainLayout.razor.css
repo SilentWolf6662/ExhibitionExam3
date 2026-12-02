@@ -92,3 +92,22 @@ main {
         padding-right: var(--otto-width);
     }
 }
+
+/* "Se som gæst" fra admin: bar øverst med vej tilbage. Ligger ovenpå, så siden ser ud som for gæsterne */
+.admin-preview-bar {
+    position: fixed;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.5rem 0.4rem 1rem;
+    border-radius: 999px;
+    background: #1f5f3a;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    max-width: calc(100% - 2rem);
+}

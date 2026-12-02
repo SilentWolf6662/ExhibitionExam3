@@ -5,6 +5,17 @@
 @using Radzen.Blazor
 @inject NavigationManager NavigationManager
 @inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.AdminPreview AdminPreview
+
+@* Kun når siden er åbnet med "Se som gæst" i admin: en tydelig vej tilbage til den admin-side, man kom fra *@
+@if (AdminPreview.IsActive)
+{
+    <div class="admin-preview-bar" role="region" aria-label="Forhåndsvisning">
+        <span><RadzenIcon Icon="visibility" /> Du ser siden som gæst</span>
+        <RadzenButton Text="Tilbage til admin" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                      Click="AdminPreview.Return" />
+    </div>
+}
 
 <IdleReset>
     <div class="page @(LayoutState.ShowDecoration ? "has-otto" : "")">
@@ -45,8 +56,17 @@
 @code {
     private OttoErrorBoundary? errorBoundary;
 
-    protected override void OnInitialized() => LayoutState.Changed += StateHasChanged;
-    public void Dispose() => LayoutState.Changed -= StateHasChanged;
+    protected override void OnInitialized()
+    {
+        LayoutState.Changed += StateHasChanged;
+        AdminPreview.Changed += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        LayoutState.Changed -= StateHasChanged;
+        AdminPreview.Changed -= StateHasChanged;
+    }
 
     // Ved navigation til en ny side nulstilles fejlen, ellers bliver fejlbeskeden stående
     protected override void OnParametersSet() => errorBoundary?.Recover();

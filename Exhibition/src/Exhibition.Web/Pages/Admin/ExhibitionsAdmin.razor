@@ -6,6 +6,7 @@
 @inject KioskScreenStore KioskScreen
 @inject DialogService Dialogs
 @inject NotificationService Notifications
+@inject AdminPreview AdminPreview
 
 <UnsavedChangesGuard HasChanges="() => IsCreateChanged" />
 
@@ -217,7 +218,7 @@
 
     // Forhåndsvisning: skærmens udstilling skifter ikke (se ExhibitionPage)
     private void Preview(ExhibitionResponse exhibition) =>
-        NavigationManager.NavigateTo($"exhibition/{Slug.From(exhibition.Title)}?preview=true");
+        AdminPreview.Open($"exhibition/{Slug.From(exhibition.Title)}?preview=true");
 
     private async Task SaveAsync()
     {

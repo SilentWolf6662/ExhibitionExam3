@@ -4,6 +4,7 @@
 @inject DialogService Dialogs
 @inject NotificationService Notifications
 @inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
 
 <PageTitle>@(factPage?.Title ?? "Faktaside") · Admin</PageTitle>
 
@@ -15,7 +16,7 @@
         @if (factPage is not null)
         {
             <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light"
-                          Click="@(() => NavigationManager.NavigateTo($"fakta/{Slug.From(factPage.Title)}"))" />
+                          Click="@(() => AdminPreview.Open($"fakta/{Slug.From(factPage.Title)}"))" />
         }
         <RadzenButton Text="Alle faktasider" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
                       Click="@(() => NavigationManager.NavigateTo("admin/fakta"))" />
