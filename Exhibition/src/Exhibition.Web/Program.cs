@@ -31,7 +31,22 @@ builder.Services.AddScoped<IAnswerOptionService, AnswerOptionService>();
 builder.Services.AddScoped<IPlayerService, PlayerService>();
 builder.Services.AddScoped<IHighscoreService, HighscoreService>();
 
+// Admin-siderne (/admin): login-tilstand og kald der kræver JWT
+builder.Services.AddScoped<AdminSession>();
+builder.Services.AddScoped<AdminApi>();
+builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
+builder.Services.AddScoped<IAdminExhibitionService, AdminExhibitionService>();
+builder.Services.AddScoped<IAdminQuizService, AdminQuizService>();
+
 // Lader en side skjule dekorationen (Otto) i layoutet
 builder.Services.AddScoped<LayoutState>();
 
-await builder.Build().RunAsync();
+// Den udstilling, der er valgt til denne skærm på admin-siden (gemt i browseren)
+builder.Services.AddScoped<KioskScreenStore>();
+
+var host = builder.Build();
+
+// Skærmens valg læses før første side, så "Startside" og nulstilling peger det rigtige sted hen fra start
+await host.Services.GetRequiredService<KioskScreenStore>().LoadAsync();
+
+await host.RunAsync();

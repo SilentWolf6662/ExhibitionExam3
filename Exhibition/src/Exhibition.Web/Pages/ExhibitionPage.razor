@@ -8,6 +8,7 @@
 @inject NavigationManager NavigationManager
 @inject Exhibition.Web.Services.LayoutState LayoutState
 @inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.KioskScreenStore KioskScreen
 
 <PageTitle>@(Exhibition?.Title ?? "Udstilling")</PageTitle>
 @if (Exhibition == null)
@@ -91,16 +92,38 @@ else
 		// Quizzen der er tilknyttet udstillingen er den aktive. Er der flere, bruges den første
 		StartButtons = CreateStartButtons(ExhibitionQuizzes.FirstOrDefault());
 
-		// Er det skærmens udstilling, huskes titlen, så knapper og "Er du der stadig?" bruger titel-URL'en
+		// Den udstilling man går ind på, bliver skærmens udstilling, så "Startside" og nulstilling går hertil
 		var slug = Slug.From(exhibition.Title);
-		if (exhibition.Id == Kiosk.ExhibitionId)
-			Kiosk.ExhibitionSlug = slug;
+		await RememberAsScreenExhibitionAsync(exhibition.Id, slug);
 
 		// Kom man ind med id'et, skiftes URL'en til titlen. replace: true, så "tilbage" ikke går til id-URL'en
 		if (ExhibitionSlug == null)
 			NavigationManager.NavigateTo($"/exhibition/{slug}", replace: true);
 
 		LayoutState.OttoSay("Hej! Jeg er Otto Odder. Tryk på en boble for at komme i gang!", OttoPose.Waving);
+	}
+
+	// Gemmer udstillingen som skærmens udstilling i browseren (se KioskScreenStore).
+	// Titlen huskes også, så knapper og "Er du der stadig?" bruger titel-URL'en
+	private async Task RememberAsScreenExhibitionAsync(Guid id, string slug)
+	{
+		try
+		{
+			if (id == Kiosk.ExhibitionId)
+			{
+				// Allerede skærmens udstilling: kun titlen opdateres
+			}
+			else if (id == Kiosk.DefaultExhibitionId)
+				await KioskScreen.ResetAsync(); // Standard-udstillingen: intet behov for et gemt valg
+			else
+				await KioskScreen.SaveAsync(id, slug);
+		}
+		catch (Exhibition.Web.Services.AdminApiException)
+		{
+			// Browseren kunne ikke gemme valget. Skærmen bruger det alligevel, indtil siden genindlæses
+		}
+
+		Kiosk.ExhibitionSlug = slug;
 	}
 
 	// Den blob der animerer lige nu (dens url), så kun den får klassen "blob-pop"

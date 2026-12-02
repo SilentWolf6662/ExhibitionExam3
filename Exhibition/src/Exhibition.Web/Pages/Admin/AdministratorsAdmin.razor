@@ -1,0 +1,85 @@
+@page "/admin/administratorer"
+@inject IAdminAuthService Auth
+@inject NotificationService Notifications
+
+<PageTitle>Administratorer · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>Administratorer</h1>
+</div>
+
+<div class="admin-card" style="max-width: 520px">
+    <h2>Ny administrator</h2>
+    <p class="muted">Den nye administrator kan logge ind med det samme. Brugernavnet gemmes med små bogstaver.</p>
+
+    <form @onsubmit="CreateAsync">
+        <div class="field">
+            <label for="new-username">Brugernavn</label>
+            <RadzenTextBox id="new-username" @bind-Value="username" MaxLength="50" autocomplete="off" Style="width: 100%" />
+        </div>
+        <div class="field">
+            <label for="new-password">Adgangskode <span class="muted">(mindst @MinPasswordLength tegn)</span></label>
+            <RadzenPassword id="new-password" @bind-Value="password" autocomplete="new-password" Style="width: 100%" />
+        </div>
+        <div class="field">
+            <label for="repeat-password">Gentag adgangskode</label>
+            <RadzenPassword id="repeat-password" @bind-Value="repeatPassword" autocomplete="new-password" Style="width: 100%" />
+        </div>
+
+        @if (error is not null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@error</RadzenAlert>
+        }
+
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Opret administrator" Icon="person_add" IsBusy="isSaving" BusyText="Opretter..." />
+    </form>
+</div>
+
+@code {
+    // Samme regel som domænet (Administrator)
+    private const int MinPasswordLength = 8;
+
+    private string username = "";
+    private string password = "";
+    private string repeatPassword = "";
+    private string? error;
+    private bool isSaving;
+
+    private async Task CreateAsync()
+    {
+        error = Validate();
+        if (error is not null)
+            return;
+
+        isSaving = true;
+        try
+        {
+            await Auth.CreateAdministratorAsync(username.Trim(), password);
+            Notifications.Notify(NotificationSeverity.Success, "Oprettet",
+                $"\"{username.Trim().ToLowerInvariant()}\" kan nu logge ind.");
+            username = password = repeatPassword = "";
+        }
+        catch (AdminApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            return "Skriv et brugernavn.";
+
+        if (password.Length < MinPasswordLength)
+            return $"Adgangskoden skal være mindst {MinPasswordLength} tegn.";
+
+        if (password != repeatPassword)
+            return "De to adgangskoder er ikke ens.";
+
+        return null;
+    }
+}

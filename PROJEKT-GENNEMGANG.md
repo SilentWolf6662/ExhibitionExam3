@@ -1,7 +1,7 @@
 # Gennemgang af projektet – 1. december 2026 (opdateret)
 
 Gennemgang af projektet sammenholdt med eksamensopgaven og Økolariets ønsker (Kirstines mail).
-Løsningen bygger uden fejl og advarsler. Testene: **alle 92 består**, men 3 testprojekter har stadig ingen tests (se #13).
+Løsningen bygger uden fejl og advarsler. Testene: **alle 178 består**. Kun FactService mangler tests (se #13).
 
 **Prioritet:** 🔴 Høj · 🟡 Mellem · 🟢 Lav
 
@@ -9,9 +9,9 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 92 består**, men 3 te
 
 | # | Område | Hvad | Type | Prioritet | Hvor |
 |---|---|---|---|---|---|
-| 1 | PO-ønske | Ingen admin-sider til at rette fakta, spørgsmål og svar online (API og JWT-login findes, men der er ingen login- eller admin-sider i web-appen) | Mangler | 🔴 | `Exhibition.Web` |
+| 1 | PO-ønske | Admin-siderne til **fakta** mangler: FactPage, FactBox og MediaBox kan ikke rettes fra `/admin` endnu. Venter på at FactService er færdig. Byg dem som de andre admin-sider (fx `Pages/Admin/FactPagesAdmin.razor` + en `IAdminFactService` med `AdminApi`) og tilføj et menupunkt i `AdminLayout` | Mangler (senere) | 🟡 | `Exhibition.Web/Pages/Admin` |
 | 2 | PO-ønske | Ingen sammenligning med **alle** gæster (fx gennemsnit eller "du klarede dig bedre end X % af gæsterne"). Highscore viser kun top 10 | Mangler | 🔴 | `HighscoreController` + web |
-| 13 | Tests | ApplicationLib- og Web-testprojekterne har **0 tests** (opgaven kræver relevante unit tests af forretningslogikken), og FactService har ingen tests | Mangler | 🔴 | `tests/` |
+| 13 | Tests | FactService har ingen tests (de andre projekter har nu tests af handlers og web-komponenter) | Mangler | 🟡 | `tests/` |
 | 3 | PO-ønske | Resultatsiden viser "3 ud af 4", men ikke procent (procenten vises nu på highscore-siden) | Mangler | 🟡 | `QuizPage.razor` |
 | 4 | Fakta | Faktasiden (Affaldshierarki) er en pladsholder, og web-appen har ingen service, der henter fra FactService | Mangler | 🟡 | `FactPage.razor`, `Services/` |
 | 5 | Fakta | `MediaBoxController` er tom | Mangler | 🟢 | `FactService.Api` |
@@ -37,6 +37,7 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 92 består**, men 3 te
 | 19 | Forskellige knaptekster | Ens overalt: "Prøv igen" og "Tilbage til startsiden" |
 | 20 | Ubrugt kode | Slettet: `OttoOdderComponent`, `NavMenu`, `weather.json`, `ToExhibition()`, den "MIDLERTIDIG" blob-kode og `Enums/dummy.cs`. `dummy.cs` i de tomme testprojekter er beholdt til #13 |
 | 21 | Ugyldig HTML på udstillingssiderne | `<header>`/`<body>` og den løse `)` er fjernet. "List af" er rettet til "Liste over" |
+| 24 | Admin-sider | `/admin` med login (JWT), udstillinger (opret/ret/slet), quizzer (opret med spørgsmål, ret titel, vis på udstillinger), spørgsmål og svar (opret/ret/slet, vælg rigtigt svar), nulstil highscore, opret administrator og vælg hvilken udstilling skærmen viser (gemmes i skærmens browser, ellers bruges `Kiosk:ExhibitionId`). Nyt endpoint `GET api/quiz/{id}/question/admin` (kræver login) giver spørgsmål med det rigtige svar |
 
 ## Forslag til fordeling
 

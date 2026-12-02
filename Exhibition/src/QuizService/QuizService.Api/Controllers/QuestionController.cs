@@ -69,6 +69,26 @@ public class QuestionController(
         return Ok(response);
     }
 
+    // GET questions by quiz id WITH the correct answer (admin)
+    // Admin-siderne skal kunne se og rette det rigtige svar, så her sendes det med
+    [HttpGet("~/api/quiz/{quizId:Guid}/question/admin")] // api/quiz/{quizId}/question/admin
+    [Authorize] // Svaret indeholder det rigtige svar, så kun administratorer
+    [EndpointSummary("Get the questions of a quiz with the correct answer")]
+    [EndpointDescription("Returns the questions of one quiz including the id of the correct answer option. Requires a logged-in administrator.")]
+    [ProducesResponseType<IReadOnlyList<QuestionAdminResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<QuestionAdminResponse>>> GetByQuizIdForAdminAsync(Guid quizId)
+    {
+        var list = await queries.GetByQuizIdAsync(quizId);
+
+        var response = list
+            .Select(q => new QuestionAdminResponse(q.Id, q.Context, q.CorrectAnswerId,
+                q.AnswerOptions.Select(a => new AnswerOptionResponse(a.Id, a.QuestionId, a.Context)).ToList()))
+            .ToList();
+
+        return Ok(response);
+    }
+
     // POST create question
     // Route tilføjes til quiz, ikke question med "~"
     [HttpPost("~/api/quiz/{quizId:Guid}/question")] // api/quiz/{quizId}/question
