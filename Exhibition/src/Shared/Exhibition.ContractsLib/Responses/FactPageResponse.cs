@@ -1,3 +1,4 @@
 ﻿namespace Exhibition.ContractsLib.Responses;
 
-public record FactPageResponse(Guid Id, string Title, IReadOnlyList<Guid> ExhibitionIds);
+// Buttons: fakta-knapperne faktasiden har på udstillingernes startsider (se FactPageButtonResponse)
+public record FactPageResponse(Guid Id, string Title, IReadOnlyList<Guid> ExhibitionIds, IReadOnlyList<FactPageButtonResponse>? Buttons = null);

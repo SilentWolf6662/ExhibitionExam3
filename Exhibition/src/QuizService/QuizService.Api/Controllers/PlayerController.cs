@@ -57,7 +57,7 @@ public class PlayerController(
     {
         try
         {
-            var id = await create.HandleAsync(new PlayerCreateCommand(request.QuizId));
+            var id = await create.HandleAsync(new PlayerCreateCommand(request.QuizId, request.IsPreview));
 
             // 201 Created med Location-header til GET api/player/{id}
             return CreatedAtRoute("GetPlayerById", new { playerId = id }, id);

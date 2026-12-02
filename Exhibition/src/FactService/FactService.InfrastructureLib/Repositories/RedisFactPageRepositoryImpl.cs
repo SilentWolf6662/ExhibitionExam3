@@ -1,6 +1,7 @@
 ﻿using Exhibition.SharedKernelLib.Exceptions;
 using FactService.ApplicationLib.Repositories;
 using FactService.DomainLib.Entities;
+using FactService.FacadeLib.Queries.DTOs;
 using FactService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
 using System.Reflection;
@@ -58,10 +59,15 @@ public class RedisFactPageRepositoryImpl(IConnectionMultiplexer redis, IFactBoxR
                 factPageFactBoxes.Add(factbox);
         }
 
+        // Fakta-knapperne på startsiderne. Ældre faktasider i Redis har ikke feltet endnu
+        var buttons = fields.TryGetValue(RedisKeys.FactPageFields.ExhibitionButtons, out var buttonsJson)
+            ? JsonSerializer.Deserialize<List<FactPageButtonDto>>(buttonsJson) ?? []
+            : [];
+
         return Restore(
             id,
             fields[RedisKeys.FactPageFields.Title],
-            exhibitionIds, factPageFactBoxes,
+            exhibitionIds, buttons, factPageFactBoxes,
             RedisVersion.Read(fields));
     }
 
@@ -129,12 +135,16 @@ public class RedisFactPageRepositoryImpl(IConnectionMultiplexer redis, IFactBoxR
         new HashEntry(RedisKeys.FactPageFields.Id, factPage.Id.ToString()),
         new HashEntry(RedisKeys.FactPageFields.Title, factPage.Title),
         new HashEntry(RedisKeys.FactPageFields.ExhibitionIds, JsonSerializer.Serialize(factPage.ExhibitionIds)),
+        new HashEntry(RedisKeys.FactPageFields.ExhibitionButtons, JsonSerializer.Serialize(
+            factPage.FactPageExhibitions
+                .Where(e => e.ButtonSlot != null)
+                .Select(e => new FactPageButtonDto(e.ExhibitionId, e.ButtonSlot!.Value, e.ButtonText!)))),
         new HashEntry(RedisKeys.FactPageFields.FactBoxIds, JsonSerializer.Serialize(factPage.FactBoxes.Select(q => q.Id))),
     ];
 
     // Genskaber en gemt FactPage på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static FactPage Restore(Guid id, string title, List<Guid> exhibitionIds, List<FactBox> factBoxes, int version)
+    private static FactPage Restore(Guid id, string title, List<Guid> exhibitionIds, List<FactPageButtonDto> buttons, List<FactBox> factBoxes, int version)
     {
         var factPage = (FactPage)Activator.CreateInstance(typeof(FactPage), nonPublic: true)!;
         typeof(FactPage).GetProperty(nameof(FactPage.Id))!.SetValue(factPage, id);
@@ -149,6 +159,15 @@ public class RedisFactPageRepositoryImpl(IConnectionMultiplexer redis, IFactBoxR
         foreach (var exhibitionId in exhibitionIds)
             links.Add((FactPageExhibition)Activator.CreateInstance(
                 typeof(FactPageExhibition), BindingFlags.NonPublic | BindingFlags.Instance, null, [exhibitionId], null)!);
+
+        // Knappen lægges på koblingen via den internal SetButton, som domænet selv bruger
+        var setButton = typeof(FactPageExhibition).GetMethod("SetButton", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        foreach (var button in buttons)
+        {
+            var link = links.FirstOrDefault(l => l.ExhibitionId == button.ExhibitionId);
+            if (link is not null)
+                setButton.Invoke(link, [button.Slot, button.Text]);
+        }
 
         var factBoxList = (List<FactBox>)typeof(FactPage)
             .GetField("_factBoxes", BindingFlags.NonPublic | BindingFlags.Instance)!

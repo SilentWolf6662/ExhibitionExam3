@@ -1,7 +1,7 @@
 # Gennemgang af projektet – 1. december 2026 (opdateret)
 
 Gennemgang af projektet sammenholdt med eksamensopgaven og Økolariets ønsker (Kirstines mail).
-Løsningen bygger uden fejl og advarsler. Testene: **alle 178 består**. Kun FactService mangler tests (se #13).
+Løsningen bygger uden fejl og advarsler. Testene: **alle 192 består**. Kun FactService mangler tests (se #13).
 
 **Prioritet:** 🔴 Høj · 🟡 Mellem · 🟢 Lav
 
@@ -9,13 +9,12 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 178 består**. Kun Fac
 
 | # | Område | Hvad | Type | Prioritet | Hvor |
 |---|---|---|---|---|---|
-| 1 | PO-ønske | Admin-siderne til **fakta** mangler: FactPage, FactBox og MediaBox kan ikke rettes fra `/admin` endnu. Venter på at FactService er færdig. Byg dem som de andre admin-sider (fx `Pages/Admin/FactPagesAdmin.razor` + en `IAdminFactService` med `AdminApi`) og tilføj et menupunkt i `AdminLayout` | Mangler (senere) | 🟡 | `Exhibition.Web/Pages/Admin` |
+| 1 | PO-ønske | Admin-siderne mangler **medieboksene** (MediaBox). Faktasider og faktabokse kan rettes under `/admin/fakta`. Byg dem som faktaboksene (`AdminFactService` + `FactPageEditPage.razor`) | Mangler (senere) | 🟢 | `Exhibition.Web/Pages/Admin` |
 | 2 | PO-ønske | Ingen sammenligning med **alle** gæster (fx gennemsnit eller "du klarede dig bedre end X % af gæsterne"). Highscore viser kun top 10 | Mangler | 🔴 | `HighscoreController` + web |
 | 13 | Tests | FactService har ingen tests (de andre projekter har nu tests af handlers og web-komponenter) | Mangler | 🟡 | `tests/` |
 | 3 | PO-ønske | Resultatsiden viser "3 ud af 4", men ikke procent (procenten vises nu på highscore-siden) | Mangler | 🟡 | `QuizPage.razor` |
-| 4 | Fakta | Faktasiden (Affaldshierarki) er en pladsholder, og web-appen har ingen service, der henter fra FactService | Mangler | 🟡 | `FactPage.razor`, `Services/` |
 | 5 | Fakta | `MediaBoxController` er tom | Mangler | 🟢 | `FactService.Api` |
-| 6 | Sider | "Mød Otto på RCV" og "Hvad sker der med...?" er pladsholdere | Mangler | 🟢 | `MeetOttoPage`, `MaterialJourneyPage` |
+| 6 | Sider | Standard-siderne "Mød Otto på RCV" og "Hvad sker der med...?" er pladsholdere (vises når fakta-knappen ikke er valgt i admin) | Mangler | 🟢 | `MeetOttoPage`, `MaterialJourneyPage` |
 | 23 | Docker | Tjek efter næste push med GitHub Actions, at FactService-imaget hedder `fact-api` på ghcr.io (som i `docker-compose.yml`). Lokalt virker `docker compose up -d --build` uanset | Tjek | 🟢 | `docker-compose.yml` |
 | 22 | Indstilling | `MinLoadingMilliseconds: 1500` er kun til demo (så man kan se Otto gå). Sæt til 0 før fremvisning | Husk | 🟢 | `wwwroot/appsettings.json` |
 
@@ -38,6 +37,10 @@ Løsningen bygger uden fejl og advarsler. Testene: **alle 178 består**. Kun Fac
 | 20 | Ubrugt kode | Slettet: `OttoOdderComponent`, `NavMenu`, `weather.json`, `ToExhibition()`, den "MIDLERTIDIG" blob-kode og `Enums/dummy.cs`. `dummy.cs` i de tomme testprojekter er beholdt til #13 |
 | 21 | Ugyldig HTML på udstillingssiderne | `<header>`/`<body>` og den løse `)` er fjernet. "List af" er rettet til "Liste over" |
 | 24 | Admin-sider | `/admin` med login (JWT), udstillinger (opret/ret/slet), quizzer (opret med spørgsmål, ret titel, vis på udstillinger), spørgsmål og svar (opret/ret/slet, vælg rigtigt svar), nulstil highscore, opret administrator og vælg hvilken udstilling skærmen viser (gemmes i skærmens browser, ellers bruges `Kiosk:ExhibitionId`). Nyt endpoint `GET api/quiz/{id}/question/admin` (kræver login) giver spørgsmål med det rigtige svar |
+| 25 | Faktabokse i Redis manglede `FactPageId`, så `GET api/fact-page/{id}/fact-box` gav en tom liste, og sletning af en faktaboks gav 404 | `RedisFactBoxRepositoryImpl` gemmer og læser nu `FactPageId`. Admin har fået "Fakta" (`/admin/fakta`): opret/ret/slet faktasider og faktabokse og vis siden på udstillinger. Faktabokse gemt før rettelsen mangler feltet og skal oprettes igen |
+| 26 | Startsidens to fakta-knapper kunne ikke styres | Under `/admin/fakta` vælges pr. udstilling, hvilken fakta-knap (1 eller 2) der åbner faktasiden, og knappens tekst. Gemmes på koblingen faktaside-udstilling i FactService (`PUT api/fact-page/{id}/exhibition/{id}/button`). Uden valg vises standard-knapperne (Mød Otto på RCV, Hvad sker der med...?). Faktasiden vises på `/fakta/{titel}`. EF-modellen har fået `ButtonSlot`/`ButtonText`, så en migration skal med, når FactService får migrationer |
+| 27 | Admin-siderne var svære at overskue (brugervenligheds-gennemgang) | Hver udstilling har sin egen side med en **Startside-oversigt** over de 4 knapper og hvad de åbner (`StartPage` bruges af både admin og skærm). Advarsel ved ændringer, der ikke er gemt, "Ikke gemt"-mærker, login overlever F5 (sessionStorage), "Se som gæst" skifter ikke skærmen (`?preview=true`), sletning af en udstilling kobler quizzer og faktasider fra, og administratorer kan ses, få ny adgangskode og slettes (ikke sig selv eller den sidste) |
+| 28 | Anden brugervenligheds-gennemgang af admin | Udløbet login viser login ovenpå siden (intet tabes) og advarer 5 min før. Knapperne hedder ens overalt (Quiz-knap, Fast knap, Fakta-knap 1/2). Quiz og faktasider vælges direkte på knappen ("Skift") på udstillingens side. Kun rigtige ændringer giver "ikke gemt"-advarsel. Skærmindstillingen er flyttet nederst. "Se som gæst" på en quiz kommer ikke på highscoren (`Player.IsPreview`, ingen `quiz-completed`). Faktasider oprettes på egen side med flere faktabokse. Advarsel ved ny quiz på en udstilling, der allerede har en |
 
 ## Forslag til fordeling
 

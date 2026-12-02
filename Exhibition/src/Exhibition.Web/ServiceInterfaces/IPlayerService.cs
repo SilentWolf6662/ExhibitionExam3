@@ -3,7 +3,8 @@
     public interface IPlayerService
     {
         // Opretter en spiller til quizzen og returnerer spillerens Id
-        Task<Guid> CreatePlayerAsync(Guid quizId);
+        // isPreview: forhåndsvisning fra admin-siden, så resultatet ikke kommer på highscoren
+        Task<Guid> CreatePlayerAsync(Guid quizId, bool isPreview = false);
 
         // Sender et svar og returnerer om det var rigtigt
         Task<bool> AnswerAsync(Guid playerId, Guid questionId, Guid answerOptionId);

@@ -33,3 +33,15 @@
     .quiz-header p {
         font-size: 1.2rem;
     }
+
+/* Vises kun ved forhåndsvisning fra admin-siden (?preview=true) */
+.preview-banner {
+    max-width: 720px;
+    margin: 0 auto 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: #e0ecff;
+    color: #1d4ed8;
+    font-weight: 600;
+    text-align: center;
+}

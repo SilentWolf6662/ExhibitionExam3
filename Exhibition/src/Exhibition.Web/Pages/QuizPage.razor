@@ -15,6 +15,10 @@
 @implements IDisposable
 
 <PageTitle>@(Quiz?.Title ?? "Quiz")</PageTitle>
+@if (IsPreview)
+{
+    <p class="preview-banner">Forhåndsvisning fra admin: resultatet kommer ikke på highscoren.</p>
+}
 @if (Quiz == null)
 {
     <p class="loading-text">Indlæser...</p>
@@ -55,9 +59,11 @@ else
                       ButtonStyle="ButtonStyle.Secondary" Click="StartQuizAsync" />
         <RadzenButton Text="Tilbage til startsiden" Icon="arrow_back" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
-        @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score *@
+        @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score.
+           Ved forhåndsvisning er resultatet ikke på listen, så id'et sendes ikke med *@
         <RadzenButton Text="Se highscore" Icon="emoji_events" Size="ButtonSize.Large"
-                      ButtonStyle="ButtonStyle.Warning" Click="@(() => NavigationManager.NavigateTo($"/quiz/{Slug.From(Quiz.Title)}/highscore?player={playerId}"))" />
+                      ButtonStyle="ButtonStyle.Warning"
+                      Click="@(() => NavigationManager.NavigateTo(IsPreview ? $"/quiz/{Slug.From(Quiz.Title)}/highscore" : $"/quiz/{Slug.From(Quiz.Title)}/highscore?player={playerId}"))" />
     </div>
 }
 
@@ -70,6 +76,10 @@ else
     public string? QuizSlug { get; set; }
     
     // ?player=... når man kommer fra highscore-siden og vil prøve igen med samme spiller
+    // "?preview=true" bruges af admin-siden ("Se som gæst"): svarene bedømmes, men resultatet kommer ikke på highscoren
+    [SupplyParameterFromQuery(Name = "preview")]
+    public bool IsPreview { get; set; }
+
     [SupplyParameterFromQuery(Name = "player")]
     public Guid? PlayerIdFromUrl { get; set; }
 
@@ -146,7 +156,7 @@ else
         if (playerId == Guid.Empty)
         {
             // Første forsøg: gæsten bliver en spiller, så svarene kan gemmes og bedømmes af QuizService
-            playerId = await PlayerService.CreatePlayerAsync(quizId);
+            playerId = await PlayerService.CreatePlayerAsync(quizId, IsPreview);
         }
         else
         {
@@ -158,7 +168,7 @@ else
             catch (HttpRequestException)
             {
                 // Spilleren kunne ikke genstartes (fx ikke færdig eller slettet), så der laves en ny
-                playerId = await PlayerService.CreatePlayerAsync(quizId);
+                playerId = await PlayerService.CreatePlayerAsync(quizId, IsPreview);
             }
         }
 

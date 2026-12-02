@@ -1,4 +1,5 @@
 ﻿namespace FactService.FacadeLib.Queries.DTOs
 {
-    public record FactPageDto(Guid Id, string Title, IReadOnlyList<Guid> ExhibitionIds);
+    // Buttons: fakta-knapperne faktasiden har på udstillingernes startsider
+    public record FactPageDto(Guid Id, string Title, IReadOnlyList<Guid> ExhibitionIds, IReadOnlyList<FactPageButtonDto> Buttons);
 }

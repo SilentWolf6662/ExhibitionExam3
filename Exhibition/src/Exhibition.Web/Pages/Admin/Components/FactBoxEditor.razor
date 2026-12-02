@@ -1,0 +1,31 @@
+﻿@* Felter til én faktaboks: titel og tekst. Knapperne lægges af siden, der bruger editoren *@
+<div class="field">
+    <label for="@($"{id}-title")">Faktaboksens titel</label>
+    <RadzenTextBox id="@($"{id}-title")" Value="@Title" ValueChanged="TitleChanged" Immediate="true" MaxLength="100" Style="width: 100%" />
+</div>
+<div class="field">
+    <label for="@($"{id}-content")">Tekst</label>
+    <RadzenTextArea id="@($"{id}-content")" Value="@Content" ValueChanged="ContentChanged" Immediate="true" Rows="5" Style="width: 100%" />
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public EventCallback<string> TitleChanged { get; set; }
+    [Parameter] public string Content { get; set; } = "";
+    [Parameter] public EventCallback<string> ContentChanged { get; set; }
+
+    // Unikt id, så flere editorer på samme side ikke deler labels
+    private readonly string id = $"fb{Guid.NewGuid():N}";
+
+    // Samme regler som domænet (FactBox.Update). null = i orden
+    public static string? Validate(string title, string content)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return "Faktaboksen skal have en titel.";
+
+        if (string.IsNullOrWhiteSpace(content))
+            return "Faktaboksen skal have en tekst.";
+
+        return null;
+    }
+}

@@ -1,0 +1,182 @@
+@page "/admin/fakta/ny"
+@inject IAdminFactService AdminFacts
+@inject IExhibitionService ExhibitionService
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+
+<PageTitle>Ny faktaside · Admin</PageTitle>
+
+<UnsavedChangesGuard HasChanges="() => !isCreated && HasInput" />
+
+<div class="admin-title">
+    <h1>Ny faktaside</h1>
+    <RadzenButton Text="Tilbage" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                  Click="@(() => NavigationManager.NavigateTo("admin/fakta"))" />
+</div>
+
+@* Samme opbygning som "Ny quiz": titel og udstillinger øverst, derefter indholdet.
+   Ligesom en quiz skal have spørgsmål, skal en faktaside have mindst én faktaboks (domæneregel i FactPage.Create) *@
+<form @onsubmit="SaveAsync">
+    <div class="admin-card">
+        <div class="field">
+            <label for="fp-title">Titel</label>
+            <RadzenTextBox id="fp-title" @bind-Value="title" Immediate="true" MaxLength="100" Placeholder="Fx Mød Otto på RCV" Style="width: 100%" />
+        </div>
+
+        <label class="fw-semibold small">Kobl til udstillinger</label>
+        @if (exhibitions is null)
+        {
+            <p class="muted">Henter udstillinger...</p>
+        }
+        else if (exhibitions.Count == 0)
+        {
+            <p class="muted">Der er ingen udstillinger. Faktasiden kan kobles til en udstilling senere.</p>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3 mt-1">
+                @foreach (var exhibition in exhibitions)
+                {
+                    var id = exhibition.Id;
+                    <label class="d-flex align-items-center gap-2">
+                        <RadzenCheckBox TValue="bool" Value="@selectedExhibitions.Contains(id)"
+                                        Change="@(on => Toggle(id, on))" />
+                        @exhibition.Title
+                    </label>
+                }
+            </div>
+            <p class="muted mt-2 mb-0">
+                Gæsterne ser først faktasiden, når den har en fakta-knap. Den vælges bagefter på udstillingens side ("Skift" på knappen).
+            </p>
+        }
+    </div>
+
+    @for (var i = 0; i < boxes.Count; i++)
+    {
+        var box = boxes[i];
+        var number = i + 1;
+        <div class="admin-card" @key="box">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="m-0">Faktaboks @number</h2>
+                <RadzenButton Text="Fjern faktaboks" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                              Size="ButtonSize.Small" Disabled="@(boxes.Count <= 1)"
+                              title="@(boxes.Count <= 1 ? "En faktaside skal have mindst én faktaboks" : null)"
+                              Click="() => boxes.Remove(box)" />
+            </div>
+            <FactBoxEditor @bind-Title="box.Title" @bind-Content="box.Content" />
+        </div>
+    }
+
+    <div class="admin-card">
+        <RadzenButton Text="Tilføj faktaboks" Icon="add" ButtonStyle="ButtonStyle.Light" Click="() => boxes.Add(new BoxForm())" />
+    </div>
+
+    @if (error is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@error</RadzenAlert>
+    }
+
+    <div class="actions mb-4">
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Opret faktaside" Icon="save" IsBusy="isSaving" BusyText="Opretter..." />
+        <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSaving"
+                      Click="@(() => NavigationManager.NavigateTo("admin/fakta"))" />
+    </div>
+</form>
+
+@code {
+    private class BoxForm
+    {
+        public string Title { get; set; } = "";
+        public string Content { get; set; } = "";
+    }
+
+    private string title = "";
+    private readonly List<BoxForm> boxes = [new BoxForm()];
+    private readonly HashSet<Guid> selectedExhibitions = [];
+    private IReadOnlyList<ExhibitionResponse>? exhibitions;
+    private string? error;
+    private bool isSaving;
+    private bool isCreated;
+
+    // Der er skrevet noget, som går tabt, hvis siden forlades
+    private bool HasInput => !string.IsNullOrWhiteSpace(title) ||
+        boxes.Any(b => !string.IsNullOrWhiteSpace(b.Title) || !string.IsNullOrWhiteSpace(b.Content));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            exhibitions = (await ExhibitionService.GetAllExhibitionsAsync()).OrderBy(e => e.Title).ToList();
+        }
+        catch (HttpRequestException)
+        {
+            exhibitions = [];
+            error = "Udstillingerne kunne ikke hentes. Faktasiden kan stadig oprettes og kobles til en udstilling senere.";
+        }
+    }
+
+    private void Toggle(Guid exhibitionId, bool on)
+    {
+        if (on)
+            selectedExhibitions.Add(exhibitionId);
+        else
+            selectedExhibitions.Remove(exhibitionId);
+    }
+
+    private string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return "Faktasiden skal have en titel.";
+
+        for (var i = 0; i < boxes.Count; i++)
+            if (FactBoxEditor.Validate(boxes[i].Title, boxes[i].Content) is { } boxError)
+                return $"Faktaboks {i + 1}: {boxError}";
+
+        return null;
+    }
+
+    private async Task SaveAsync()
+    {
+        error = Validate();
+        if (error is not null)
+            return;
+
+        isSaving = true;
+        try
+        {
+            var id = await AdminFacts.CreateFactPageAsync(title.Trim(),
+                boxes.Select(b => new FactBoxCreateRequest(b.Title.Trim(), b.Content.Trim())).ToList());
+
+            // Faktasiden findes nu. Fejler en kobling, kan den rettes på faktasidens side
+            var linkFailed = false;
+            foreach (var exhibitionId in selectedExhibitions)
+            {
+                try
+                {
+                    await AdminFacts.LinkToExhibitionAsync(id, exhibitionId);
+                }
+                catch (AdminApiException)
+                {
+                    linkFailed = true;
+                }
+            }
+
+            if (linkFailed)
+                Notifications.Notify(NotificationSeverity.Warning, "Faktasiden er oprettet",
+                    "Men den kunne ikke kobles til alle udstillinger. Prøv igen her.");
+            else
+                Notifications.Notify(NotificationSeverity.Success, "Oprettet", $"\"{title.Trim()}\" er oprettet.");
+
+            isCreated = true;
+            NavigationManager.NavigateTo($"admin/fakta/{id}");
+        }
+        catch (AdminApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

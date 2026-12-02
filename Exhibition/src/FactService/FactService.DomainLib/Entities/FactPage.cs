@@ -158,4 +158,37 @@ public class FactPage
     }
     
     public bool IsLinkedTo(Guid exhibitionId) => _factPageExhibitions.Any(e => e.ExhibitionId == exhibitionId);
+
+    // Startsiden har to fakta-knapper (knap 1 og 2), som hver kan åbne én faktaside
+    public const int ButtonSlots = 2;
+    public const int MaxButtonTextLength = 40;
+
+    // Vælger hvilken fakta-knap på udstillingens startside der åbner faktasiden, og knappens tekst.
+    // slot = null fjerner knappen. At ingen anden faktaside har samme knap, sørger handleren for
+    public void SetExhibitionButton(Guid exhibitionId, int? slot, string? text)
+    {
+        var link = _factPageExhibitions.FirstOrDefault(e => e.ExhibitionId == exhibitionId)
+                   ?? throw new DomainException("Faktasiden er ikke koblet til udstillingen");
+
+        if (slot is null)
+        {
+            link.SetButton(null, null);
+            return;
+        }
+
+        if (slot < 1 || slot > ButtonSlots)
+            throw new DomainException($"Knappen skal være 1 eller {ButtonSlots}");
+
+        if (string.IsNullOrWhiteSpace(text))
+            throw new DomainException("Knappen skal have en tekst");
+
+        if (text.Trim().Length > MaxButtonTextLength)
+            throw new DomainException($"Knappens tekst må højst være {MaxButtonTextLength} tegn");
+
+        link.SetButton(slot, text.Trim());
+    }
+
+    // Knappen faktasiden har på udstillingen. null hvis ingen
+    public int? ButtonSlotOn(Guid exhibitionId) =>
+        _factPageExhibitions.FirstOrDefault(e => e.ExhibitionId == exhibitionId)?.ButtonSlot;
 }

@@ -1,4 +1,4 @@
-@page "/admin"
+﻿@page "/admin"
 @inject IExhibitionService ExhibitionService
 @inject IAdminExhibitionService AdminExhibitions
 @inject IAdminQuizService AdminQuizzes
@@ -6,6 +6,8 @@
 @inject KioskScreenStore KioskScreen
 @inject DialogService Dialogs
 @inject NotificationService Notifications
+
+<UnsavedChangesGuard HasChanges="() => IsCreateChanged" />
 
 <PageTitle>Udstillinger · Admin</PageTitle>
 
@@ -17,47 +19,18 @@
     }
 </div>
 
-@* Valget gemmes i browseren, så det gælder kun den skærm, admin-siden er åbnet på *@
-<div class="admin-card screen-card">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div>
-            <h2 class="mb-1">Denne skærm</h2>
-            <div>
-                Viser: <strong>@ScreenExhibitionTitle</strong>
-                @if (Kiosk.IsChangedOnThisScreen)
-                {
-                    <span class="tag kiosk ms-1">Valgt her</span>
-                }
-                else
-                {
-                    <span class="tag ms-1">Standard</span>
-                }
-            </div>
-        </div>
-        @if (Kiosk.IsChangedOnThisScreen)
-        {
-            <RadzenButton Text="Brug standard" Icon="undo" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
-                          Click="ResetScreenAsync" title="Tilbage til udstillingen i appsettings.json" />
-        }
-    </div>
-    <p class="muted mt-2 mb-0">
-        Vælg "Vis på skærmen" ud for en udstilling, eller åbn udstillingen på skærmen (fx fra listen over udstillinger).
-        Valget gælder kun den skærm (browser), du er på nu.
-    </p>
-</div>
-
 @if (editing is not null)
 {
     <div class="admin-card">
-        <h2>@(editing.Id is null ? "Ny udstilling" : "Ret udstilling")</h2>
+        <h2>Ny udstilling</h2>
         <form @onsubmit="SaveAsync">
             <div class="field">
                 <label for="ex-title">Titel</label>
-                <RadzenTextBox id="ex-title" @bind-Value="editing.Title" MaxLength="100" Style="width: 100%" />
+                <RadzenTextBox id="ex-title" @bind-Value="editing.Title" Immediate="true" MaxLength="100" Style="width: 100%" />
             </div>
             <div class="field">
                 <label for="ex-description">Beskrivelse</label>
-                <RadzenTextArea id="ex-description" @bind-Value="editing.Description" Rows="3" Style="width: 100%" />
+                <RadzenTextArea id="ex-description" @bind-Value="editing.Description" Immediate="true" Rows="3" Style="width: 100%" />
             </div>
 
             @if (formError is not null)
@@ -105,7 +78,7 @@
                         var quizTitles = QuizTitlesFor(exhibition.Id);
                         <tr>
                             <td>
-                                <strong>@exhibition.Title</strong>
+                                <a href="@($"admin/udstillinger/{exhibition.Id}")"><strong>@exhibition.Title</strong></a>
                                 @if (exhibition.Id == Kiosk.ExhibitionId)
                                 {
                                     <br /><span class="tag kiosk" title="Denne skærm viser udstillingen">Vises på skærmen</span>
@@ -124,18 +97,11 @@
                             </td>
                             <td>
                                 <div class="actions justify-content-end">
-                                    @if (exhibition.Id != Kiosk.ExhibitionId)
-                                    {
-                                        <RadzenButton Text="Vis på skærmen" Icon="tv" ButtonStyle="ButtonStyle.Secondary"
-                                                      Variant="Variant.Outlined" Size="ButtonSize.Small"
-                                                      Click="() => UseOnScreenAsync(exhibition)" />
-                                    }
-                                    <RadzenButton Icon="open_in_new" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
-                                                  title="Åbn som gæst" Click="() => Open(exhibition)" />
+                                    <RadzenButton Icon="visibility" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  title="Se som gæst (skifter ikke skærmen)" Click="() => Preview(exhibition)" />
                                     <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
-                                                  Click="() => StartEdit(exhibition)" />
-                                    <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
-                                                  Size="ButtonSize.Small" Click="() => DeleteAsync(exhibition)" />
+                                                  title="Startside, titel og sletning"
+                                                  Click="@(() => NavigationManager.NavigateTo($"admin/udstillinger/{exhibition.Id}"))" />
                                 </div>
                             </td>
                         </tr>
@@ -144,6 +110,34 @@
             </table>
         </div>
     }
+</div>
+
+@* Skærmindstillingen gemmes i browseren og gælder kun den skærm (browser), admin-siden er åbnet på.
+   Den står nederst, da den kun er relevant, når admin åbnes på selve skærmen *@
+<div class="admin-card screen-card">
+    <h2 class="mb-1">Skærmindstilling <span class="muted fw-normal">(kun denne browser)</span></h2>
+    <p class="muted">
+        Bruges kun, når admin er åbnet på selve skærmen i udstillingen. På en kontor-PC kan du se bort fra den.
+    </p>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            Denne browser viser: <strong>@ScreenExhibitionTitle</strong>
+            @if (Kiosk.IsChangedOnThisScreen)
+            {
+                <span class="tag kiosk ms-1">Valgt her</span>
+            }
+            else
+            {
+                <span class="tag ms-1">Standard</span>
+            }
+        </div>
+        @if (Kiosk.IsChangedOnThisScreen)
+        {
+            <RadzenButton Text="Brug standard" Icon="undo" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                          Click="ResetScreenAsync" title="Tilbage til udstillingen i appsettings.json" />
+        }
+    </div>
+    <p class="muted mt-2 mb-0">Skift udstilling med "Vis på denne skærm" på udstillingens side.</p>
 </div>
 
 @code {
@@ -159,10 +153,13 @@
 
     private class ExhibitionEdit
     {
-        public Guid? Id { get; init; }
         public string Title { get; set; } = "";
         public string Description { get; set; } = "";
     }
+
+    // Der er skrevet noget i "Ny udstilling", som ikke er gemt
+    private bool IsCreateChanged => editing is not null &&
+        (!string.IsNullOrWhiteSpace(editing.Title) || !string.IsNullOrWhiteSpace(editing.Description));
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -189,20 +186,6 @@
         exhibitions?.FirstOrDefault(e => e.Id == Kiosk.ExhibitionId)?.Title
         ?? (exhibitions is null ? "Henter..." : "Ukendt udstilling (findes ikke længere)");
 
-    private async Task UseOnScreenAsync(ExhibitionResponse exhibition)
-    {
-        try
-        {
-            await KioskScreen.SaveAsync(exhibition.Id, Slug.From(exhibition.Title));
-            Notifications.Notify(NotificationSeverity.Success, "Skærmen er skiftet",
-                $"Denne skærm viser nu \"{exhibition.Title}\".");
-        }
-        catch (AdminApiException ex)
-        {
-            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke skifte", ex.Message);
-        }
-    }
-
     private async Task ResetScreenAsync()
     {
         try
@@ -226,20 +209,15 @@
         formError = null;
     }
 
-    private void StartEdit(ExhibitionResponse exhibition)
-    {
-        editing = new ExhibitionEdit { Id = exhibition.Id, Title = exhibition.Title, Description = exhibition.Description ?? "" };
-        formError = null;
-    }
-
     private void CancelEdit()
     {
         editing = null;
         formError = null;
     }
 
-    private void Open(ExhibitionResponse exhibition) =>
-        NavigationManager.NavigateTo($"exhibition/{Slug.From(exhibition.Title)}");
+    // Forhåndsvisning: skærmens udstilling skifter ikke (se ExhibitionPage)
+    private void Preview(ExhibitionResponse exhibition) =>
+        NavigationManager.NavigateTo($"exhibition/{Slug.From(exhibition.Title)}?preview=true");
 
     private async Task SaveAsync()
     {
@@ -257,21 +235,13 @@
         try
         {
             var description = string.IsNullOrWhiteSpace(editing.Description) ? null : editing.Description.Trim();
+            var id = await AdminExhibitions.CreateAsync(editing.Title.Trim(), description);
 
-            if (editing.Id is { } id)
-            {
-                await AdminExhibitions.UpdateAsync(id, editing.Title.Trim(), description);
-
-                // Ny titel = ny URL. Skærmen bruger id'et, til udstillingssiden har sat den nye titel
-                if (id == Kiosk.ExhibitionId)
-                    Kiosk.ExhibitionSlug = null;
-            }
-            else
-                await AdminExhibitions.CreateAsync(editing.Title.Trim(), description);
-
-            Notifications.Notify(NotificationSeverity.Success, "Gemt", $"\"{editing.Title.Trim()}\" er gemt.");
+            Notifications.Notify(NotificationSeverity.Success, "Oprettet", $"\"{editing.Title.Trim()}\" er oprettet.");
             editing = null;
-            await LoadAsync();
+
+            // Videre til udstillingen, hvor startsiden kan sættes op
+            NavigationManager.NavigateTo($"admin/udstillinger/{id}");
         }
         catch (AdminApiException ex)
         {
@@ -280,38 +250,6 @@
         finally
         {
             isSaving = false;
-        }
-    }
-
-    private async Task DeleteAsync(ExhibitionResponse exhibition)
-    {
-        var warning = exhibition.Id == Kiosk.ExhibitionId
-            ? Kiosk.IsChangedOnThisScreen
-                ? " Denne skærm viser udstillingen, så skærmen går tilbage til standard-udstillingen."
-                : " Det er standard-udstillingen i appsettings.json, så vælg en anden udstilling til skærmen bagefter."
-            : "";
-
-        var confirmed = await Dialogs.Confirm(
-            $"Vil du slette \"{exhibition.Title}\"?{warning}",
-            "Slet udstilling",
-            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
-
-        if (confirmed != true)
-            return;
-
-        try
-        {
-            await AdminExhibitions.DeleteAsync(exhibition.Id);
-            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{exhibition.Title}\" er slettet.");
-
-            // Skærmen må ikke pege på en slettet udstilling, som er valgt her
-            if (exhibition.Id == Kiosk.ExhibitionId && Kiosk.IsChangedOnThisScreen)
-                await KioskScreen.ResetAsync();
-            await LoadAsync();
-        }
-        catch (AdminApiException ex)
-        {
-            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
         }
     }
 }

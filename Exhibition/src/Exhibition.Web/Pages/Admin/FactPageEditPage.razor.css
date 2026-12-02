@@ -1,0 +1,67 @@
+/* Én linje pr. udstilling: flueben og (når faktasiden vises der) valg af fakta-knap */
+.exhibition-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.exhibition-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.exhibition-row:last-child {
+    border-bottom: none;
+}
+
+.exhibition-name {
+    min-width: 180px;
+}
+
+.button-setup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.button-setup select {
+    width: auto;
+}
+
+.box-list {
+    padding-left: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.box-list > li {
+    padding: 0.9rem 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.box-list > li:last-child {
+    border-bottom: none;
+}
+
+.box-view {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+/* Linjeskift i teksten vises som på faktasiden */
+.box-content {
+    white-space: pre-line;
+    margin: 0.3rem 0 0;
+    color: #374151;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}

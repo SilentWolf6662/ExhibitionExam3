@@ -1,0 +1,74 @@
+/* Startsidens fire knapper i samme 2 x 2-gitter som på skærmen */
+.start-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+    .start-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.start-tile {
+    border: 2px solid #9cc9ab;
+    background: #f3faf5;
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+}
+
+/* Knapper gæsterne ikke ser */
+.start-tile.hidden-tile {
+    border-style: dashed;
+    border-color: #d1d5db;
+    background: #f9fafb;
+    opacity: 0.85;
+}
+
+.tile-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #4b5563;
+}
+
+.tile-text {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0.2rem 0;
+}
+
+.tile-link {
+    font-weight: 600;
+}
+
+/* Knappen der er ved at blive skiftet */
+.start-tile.editing-tile {
+    border-color: #1d4ed8;
+    border-style: solid;
+    background: #fff;
+    opacity: 1;
+}
+
+.tile-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.tile-editor label {
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin: 0;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}

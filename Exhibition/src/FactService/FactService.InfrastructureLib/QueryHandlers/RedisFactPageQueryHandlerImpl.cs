@@ -66,6 +66,13 @@ public class RedisFactPageQueryHandlerImpl(IConnectionMultiplexer redis) : IFact
         return new FactPageDto(
             Guid.Parse(fields[RedisKeys.FactPageFields.Id]),
             fields[RedisKeys.FactPageFields.Title],
-            GetExhibitionIds(hash));
+            GetExhibitionIds(hash),
+            GetButtons(fields));
     }
+
+    // Faktasider gemt før knapperne kom til har ikke feltet
+    private static List<FactPageButtonDto> GetButtons(Dictionary<string, string> fields) =>
+        fields.TryGetValue(RedisKeys.FactPageFields.ExhibitionButtons, out var json) && !string.IsNullOrEmpty(json)
+            ? JsonSerializer.Deserialize<List<FactPageButtonDto>>(json) ?? []
+            : [];
 }

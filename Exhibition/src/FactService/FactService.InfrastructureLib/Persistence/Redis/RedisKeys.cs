@@ -29,6 +29,9 @@ public class RedisKeys
         public const string Title = "Title";
         public const string ExhibitionIds = "ExhibitionIds";
 
+        // Fakta-knapperne på udstillingernes startsider gemmes som JSON: [{ExhibitionId, Slot, Text}]
+        public const string ExhibitionButtons = "ExhibitionButtons";
+
         // faktabox-id'erne gemmes som JSON: [[...], [...]]
         public const string FactBoxIds = "FactBoxIds";
     }

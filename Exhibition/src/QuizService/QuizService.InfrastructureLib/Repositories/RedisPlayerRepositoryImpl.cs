@@ -74,6 +74,7 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
         new HashEntry(RedisKeys.PlayerFields.QuizId, player.QuizId.ToString()),
         new HashEntry(RedisKeys.PlayerFields.TotalQuestions, player.TotalQuestions),
         new HashEntry(RedisKeys.PlayerFields.CorrectAnswers, player.CorrectAnswers),
+        new HashEntry(RedisKeys.PlayerFields.IsPreview, player.IsPreview ? 1 : 0),
         new HashEntry(RedisKeys.PlayerFields.StartedAt, player.StartedAt.ToString("O")),
         new HashEntry(RedisKeys.PlayerFields.FinishedAt, player.FinishedAt?.ToString("O") ?? ""), // Tom = ikke færdig
         new HashEntry(RedisKeys.PlayerFields.Answers, JsonSerializer.Serialize(
@@ -94,6 +95,9 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 
         if (fields.TryGetValue(RedisKeys.PlayerFields.CorrectAnswers, out var correct))
             SetProperty(player, nameof(Player.CorrectAnswers), int.Parse(correct));
+
+        if (fields.TryGetValue(RedisKeys.PlayerFields.IsPreview, out var preview))
+            SetProperty(player, nameof(Player.IsPreview), preview == "1");
 
         if (fields.TryGetValue(RedisKeys.PlayerFields.StartedAt, out var started))
             SetProperty(player, nameof(Player.StartedAt), DateTime.Parse(started, null, DateTimeStyles.RoundtripKind));

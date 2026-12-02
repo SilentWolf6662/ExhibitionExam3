@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Core.ApplicationLib.Handlers;
 using Core.FacadeLib.Commands.Interfaces;
 
@@ -22,6 +22,9 @@ public static class ApplicationDI
 
         services.AddScoped<ICreateAdministratorHandler, CreateAdministratorHandler>();
         services.AddScoped<ILoginAdministratorHandler, LoginAdministratorHandler>();
+        services.AddScoped<IChangeAdministratorPasswordHandler, ChangeAdministratorPasswordHandler>();
+        services.AddScoped<IDeleteAdministratorHandler, DeleteAdministratorHandler>();
+        services.AddScoped<Core.FacadeLib.Queries.Interfaces.IAdministratorQueries, AdministratorQueryHandler>();
 
         services.AddScoped<IRegisterHighscoresHandler, RegisterHighscoreHandler>();
         services.AddScoped<IResetHighscoresHandler, ResetHighscoresHandler>();

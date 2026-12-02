@@ -21,6 +21,9 @@ public class Player
     public IReadOnlyList<PlayerAnswer> Answers => _answers.AsReadOnly();
 
     public bool IsFinished => FinishedAt != null; // Færdig når alle spørgsmål er besvaret
+
+    // Forhåndsvisning fra admin-siden: svarene bedømmes som normalt, men resultatet kommer ikke på highscoren
+    public bool IsPreview { get; private set; }
     public int CorrectAnswers { get; private set; }
 
     // "Hvor mange rigtige ud af X i procent"
@@ -30,13 +33,13 @@ public class Player
 
     private Player() { } // Til EF Core
 
-    public static Player Create(Quiz quiz)
+    public static Player Create(Quiz quiz, bool isPreview = false)
     {
-        var player = new Player(quiz);
+        var player = new Player(quiz, isPreview);
         return player;
     }
 
-    public Player(Quiz quiz)
+    public Player(Quiz quiz, bool isPreview = false)
     {
         if (!quiz.CanBePlayed)
             throw new DomainException("Quizzen har ingen spørgsmål");
@@ -45,6 +48,7 @@ public class Player
         QuizId = quiz.Id;
         TotalQuestions = quiz.Questions.Count;
         StartedAt = DateTime.UtcNow;
+        IsPreview = isPreview;
     }
 
     // Quizzen hentes af handleren, og spørgsmålet findes inde i den

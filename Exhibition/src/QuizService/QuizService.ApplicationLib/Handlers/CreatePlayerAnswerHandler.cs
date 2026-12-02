@@ -27,7 +27,8 @@ public class CreatePlayerAnswerHandler(
 
         // Sidste svar: fortæl Core, at quizzen er gennemført, så highscoren kan registreres.
         // Sendes først efter spilleren er gemt, så Core aldrig får et resultat QuizService ikke selv har
-        if (player.IsFinished)
+        // En forhåndsvisning fra admin-siden kommer ikke på highscoren
+        if (player.IsFinished && !player.IsPreview)
             await events.PublishAsync("quiz-completed", new QuizCompletedEvent(
                 player.Id, player.QuizId, player.CorrectAnswers, player.TotalQuestions, player.FinishedAt!.Value));
 

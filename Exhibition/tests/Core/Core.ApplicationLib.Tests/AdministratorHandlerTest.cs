@@ -1,4 +1,4 @@
-using Core.ApplicationLib.Handlers;
+﻿using Core.ApplicationLib.Handlers;
 using Core.ApplicationLib.Repositories;
 using Core.ApplicationLib.Security;
 using Core.DomainLib.Entities;
@@ -129,5 +129,102 @@ public class AdministratorHandlerTest
 
         Assert.Null(result);
         repository.Verify(r => r.GetByUsernameAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    // ---------- Ny adgangskode ----------
+
+    // Den nye adgangskode gemmes som hash
+    [Fact]
+    public async Task ChangePassword_Saves_New_Hash()
+    {
+        var admin = new Administrator("kirstine", "GAMMEL");
+        repository.Setup(r => r.GetByIdAsync(admin.Id)).ReturnsAsync(admin);
+        hasher.Setup(h => h.Hash("nyhemmelig1")).Returns("NY");
+        var handler = new ChangeAdministratorPasswordHandler(repository.Object, hasher.Object);
+
+        await handler.HandleAsync(new AdministratorChangePasswordCommand(admin.Id, "nyhemmelig1"));
+
+        Assert.Equal("NY", admin.PasswordHash);
+        repository.Verify(r => r.UpdateAsync(admin), Times.Once);
+    }
+
+    [Fact]
+    public async Task ChangePassword_Rejects_Too_Short_Password()
+    {
+        var handler = new ChangeAdministratorPasswordHandler(repository.Object, hasher.Object);
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            handler.HandleAsync(new AdministratorChangePasswordCommand(Guid.NewGuid(), "kort")));
+
+        repository.Verify(r => r.UpdateAsync(It.IsAny<Administrator>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ChangePassword_Throws_NotFound_When_Missing()
+    {
+        var handler = new ChangeAdministratorPasswordHandler(repository.Object, hasher.Object);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            handler.HandleAsync(new AdministratorChangePasswordCommand(Guid.NewGuid(), "nyhemmelig1")));
+    }
+
+    // ---------- Slet ----------
+
+    [Fact]
+    public async Task Delete_Deletes_Other_Administrator()
+    {
+        var me = new Administrator("mig", "H");
+        var other = new Administrator("kollega", "H");
+        repository.Setup(r => r.GetByIdAsync(other.Id)).ReturnsAsync(other);
+        repository.Setup(r => r.GetAllAsync()).ReturnsAsync([me, other]);
+        var handler = new DeleteAdministratorHandler(repository.Object);
+
+        await handler.HandleAsync(new AdministratorDeleteCommand(other.Id, me.Id));
+
+        repository.Verify(r => r.DeleteAsync(other), Times.Once);
+    }
+
+    // Man kan ikke låse sig selv ude
+    [Fact]
+    public async Task Delete_Rejects_Deleting_Yourself()
+    {
+        var me = new Administrator("mig", "H");
+        var handler = new DeleteAdministratorHandler(repository.Object);
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            handler.HandleAsync(new AdministratorDeleteCommand(me.Id, me.Id)));
+
+        repository.Verify(r => r.DeleteAsync(It.IsAny<Administrator>()), Times.Never);
+    }
+
+    // Der skal altid være én, der kan logge ind
+    [Fact]
+    public async Task Delete_Rejects_Last_Administrator()
+    {
+        var other = new Administrator("kollega", "H");
+        repository.Setup(r => r.GetByIdAsync(other.Id)).ReturnsAsync(other);
+        repository.Setup(r => r.GetAllAsync()).ReturnsAsync([other]);
+        var handler = new DeleteAdministratorHandler(repository.Object);
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            handler.HandleAsync(new AdministratorDeleteCommand(other.Id, Guid.NewGuid())));
+
+        repository.Verify(r => r.DeleteAsync(It.IsAny<Administrator>()), Times.Never);
+    }
+
+    // ---------- Liste ----------
+
+    // Listen indeholder aldrig adgangskode-hashet
+    [Fact]
+    public async Task Queries_Return_Id_And_Username_Only()
+    {
+        var admin = new Administrator("kirstine", "HEMMELIGT-HASH");
+        repository.Setup(r => r.GetAllAsync()).ReturnsAsync([admin]);
+
+        var list = await new AdministratorQueryHandler(repository.Object).GetAllAsync();
+
+        var dto = Assert.Single(list);
+        Assert.Equal(admin.Id, dto.Id);
+        Assert.Equal("kirstine", dto.Username);
     }
 }

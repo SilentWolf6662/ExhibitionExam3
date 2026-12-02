@@ -63,5 +63,14 @@ namespace Exhibition.Web.Services
 
         public Task<Guid> CreateAdministratorAsync(string username, string password) =>
             api.SendAsync<Guid>(HttpMethod.Post, "api/administrator", new AdministratorCreateRequest(username, password));
+
+        public Task<IReadOnlyList<Exhibition.ContractsLib.Responses.AdministratorResponse>> GetAdministratorsAsync() =>
+            api.GetAsync<IReadOnlyList<Exhibition.ContractsLib.Responses.AdministratorResponse>>("api/administrator");
+
+        public Task ChangePasswordAsync(Guid administratorId, string password) =>
+            api.SendAsync(HttpMethod.Put, $"api/administrator/{administratorId}/password", new AdministratorPasswordRequest(password));
+
+        public Task DeleteAdministratorAsync(Guid administratorId) =>
+            api.SendAsync(HttpMethod.Delete, $"api/administrator/{administratorId}");
     }
 }

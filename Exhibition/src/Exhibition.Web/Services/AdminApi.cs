@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -30,6 +30,13 @@ namespace Exhibition.Web.Services
 
         private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string url, object? body)
         {
+            // Tokenet er udløbet: der sendes ikke noget, og login vises ovenpå siden
+            if (session.Token is not null && !session.IsLoggedIn)
+            {
+                session.Expire();
+                throw new AdminApiException(ReLoginMessage);
+            }
+
             var request = new HttpRequestMessage(method, url);
             request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
 
@@ -57,13 +64,15 @@ namespace Exhibition.Web.Services
                 // Tokenet er udløbet eller ugyldigt: tilbage til login
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    session.SignOut();
-                    throw new AdminApiException("Du er ikke logget ind længere. Log ind igen.");
+                    session.Expire();
+                    throw new AdminApiException(ReLoginMessage);
                 }
 
                 throw new AdminApiException(await ReadErrorAsync(response));
             }
         }
+
+        private const string ReLoginMessage = "Du er blevet logget ud. Log ind igen, og tryk så gem igen. Det, du har skrevet, er ikke gemt endnu.";
 
         private static async Task<T> ReadAsync<T>(HttpResponseMessage response) =>
             await response.Content.ReadFromJsonAsync<T>()

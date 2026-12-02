@@ -1,9 +1,9 @@
-@* Felter til ét spørgsmål: tekst, svarmuligheder og hvilket svar der er rigtigt.
+﻿@* Felter til ét spørgsmål: tekst, svarmuligheder og hvilket svar der er rigtigt.
    Knapperne til at gemme/annullere lægges af siden, der bruger editoren *@
 <div class="question-editor">
     <div class="field">
         <label for="@($"{id}-text")">@(Number is null ? "Spørgsmål" : $"Spørgsmål {Number}")</label>
-        <RadzenTextArea id="@($"{id}-text")" @bind-Value="Form.Context" Rows="2" MaxLength="500" Style="width: 100%" />
+        <RadzenTextArea id="@($"{id}-text")" @bind-Value="Form.Context" Immediate="true" Rows="2" MaxLength="500" Style="width: 100%" />
     </div>
 
     <label class="answers-label">Svarmuligheder <span class="muted">(vælg det rigtige svar)</span></label>
@@ -17,7 +17,7 @@
                        checked="@(index == Form.CorrectIndex)" @onchange="() => Form.CorrectIndex = index"
                        aria-label="@($"Svar {Letter(index)} er det rigtige")" />
                 <span class="letter">@Letter(index)</span>
-                <RadzenTextBox @bind-Value="answer.Text" MaxLength="200" Placeholder="Svar" Style="flex: 1"
+                <RadzenTextBox @bind-Value="answer.Text" Immediate="true" MaxLength="200" Placeholder="Svar" Style="flex: 1"
                                aria-label="@($"Svar {Letter(index)}")" />
                 @if (index == Form.CorrectIndex)
                 {

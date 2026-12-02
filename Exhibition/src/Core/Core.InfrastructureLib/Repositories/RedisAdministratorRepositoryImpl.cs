@@ -1,4 +1,4 @@
-using Core.ApplicationLib.Repositories;
+﻿using Core.ApplicationLib.Repositories;
 using Core.DomainLib.Entities;
 using Core.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
@@ -33,7 +33,42 @@ public class RedisAdministratorRepositoryImpl(IConnectionMultiplexer redis) : IA
         if (id.IsNullOrEmpty)
             return null;
 
-        var hash = await _db.HashGetAllAsync(RedisKeys.Administrator(Guid.Parse(id.ToString())));
+        return await GetByIdAsync(Guid.Parse(id.ToString()));
+    }
+
+    // Brugernavn-opslaget (brugernavn -> id) indeholder alle administratorer
+    public async Task<IReadOnlyList<Administrator>> GetAllAsync()
+    {
+        var entries = await _db.HashGetAllAsync(RedisKeys.AdministratorUsernames);
+        var administrators = new List<Administrator>();
+
+        foreach (var entry in entries)
+        {
+            var administrator = await GetByIdAsync(Guid.Parse(entry.Value.ToString()));
+            if (administrator is not null)
+                administrators.Add(administrator);
+        }
+
+        return administrators.OrderBy(a => a.Username).ToList();
+    }
+
+    public async Task UpdateAsync(Administrator administrator) =>
+        await _db.HashSetAsync(RedisKeys.Administrator(administrator.Id), ToHash(administrator));
+
+    public async Task DeleteAsync(Administrator administrator)
+    {
+        // Transaktion, så admin-hash og brugernavn-opslag altid fjernes sammen
+        var transaction = _db.CreateTransaction();
+        _ = transaction.KeyDeleteAsync(RedisKeys.Administrator(administrator.Id));
+        _ = transaction.HashDeleteAsync(RedisKeys.AdministratorUsernames, administrator.Username);
+
+        if (!await transaction.ExecuteAsync())
+            throw new InvalidOperationException("Administratoren kunne ikke slettes i Redis");
+    }
+
+    public async Task<Administrator?> GetByIdAsync(Guid id)
+    {
+        var hash = await _db.HashGetAllAsync(RedisKeys.Administrator(id));
         if (hash.Length == 0)
             return null;
 

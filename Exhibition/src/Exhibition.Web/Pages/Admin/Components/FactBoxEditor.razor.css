@@ -1,0 +1,12 @@
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 0.9rem;
+}
+
+.field label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin: 0;
+}

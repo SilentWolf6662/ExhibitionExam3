@@ -1,0 +1,11 @@
+@using Exhibition.ContractsLib.Responses
+
+@* Én faktaboks fra FactService: titel og tekst *@
+<section class="fact-box">
+    <h2>@Box.Title</h2>
+    <p>@Box.Content</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public FactBoxResponse Box { get; set; } = default!;
+}

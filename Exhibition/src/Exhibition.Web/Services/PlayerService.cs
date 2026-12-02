@@ -9,12 +9,12 @@ namespace Exhibition.Web.Services
     {
 
         // Opretter en spiller: POST api/player
-        async Task<Guid> IPlayerService.CreatePlayerAsync(Guid quizId)
+        async Task<Guid> IPlayerService.CreatePlayerAsync(Guid quizId, bool isPreview)
         {
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/player")
             {
                 // Laver PlayerCreateRequest om til JSON i body'en
-                Content = JsonContent.Create(new PlayerCreateRequest(quizId))
+                Content = JsonContent.Create(new PlayerCreateRequest(quizId, isPreview))
             };
             request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
 

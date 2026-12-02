@@ -1,0 +1,517 @@
+﻿@page "/admin/udstillinger/{ExhibitionId:guid}"
+@inject IExhibitionService ExhibitionService
+@inject IQuizService QuizService
+@inject IFactPageService FactPageService
+@inject IAdminExhibitionService AdminExhibitions
+@inject IAdminQuizService AdminQuizzes
+@inject IAdminFactService AdminFacts
+@inject KioskSettings Kiosk
+@inject KioskScreenStore KioskScreen
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+
+<PageTitle>@(exhibition?.Title ?? "Udstilling") · Admin</PageTitle>
+
+<UnsavedChangesGuard HasChanges="() => IsChanged || IsTileChanged" />
+
+<div class="admin-title">
+    <h1>@(exhibition?.Title ?? "Udstilling")</h1>
+    <RadzenButton Text="Alle udstillinger" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                  Click="@(() => NavigationManager.NavigateTo("admin"))" />
+</div>
+
+@if (loadError is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+    <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+}
+else if (exhibition is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+}
+else
+{
+    @* ---------- Startside ---------- *@
+    <div class="admin-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                <h2 class="mb-1">Startside</h2>
+                <p class="muted mb-0">Sådan ser udstillingens startside ud for gæsterne. Tryk "Skift" for at vælge, hvad en knap åbner.</p>
+            </div>
+            <div class="actions">
+                <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                              title="Åbner startsiden uden at skifte skærmens udstilling" Click="Preview" />
+                @if (exhibition.Id == Kiosk.ExhibitionId)
+                {
+                    <span class="tag kiosk align-self-center">Vises på denne skærm</span>
+                }
+                else
+                {
+                    <RadzenButton Text="Vis på denne skærm" Icon="tv" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined"
+                                  Size="ButtonSize.Small" Click="UseOnScreenAsync" />
+                }
+            </div>
+        </div>
+
+        <div class="start-grid">
+            @for (var i = 0; i < startButtons.Count; i++)
+            {
+                var index = i;
+                var button = startButtons[index];
+                <div class="start-tile @(button.IsShown ? "" : "hidden-tile") @(editingTile == index ? "editing-tile" : "")">
+                    <div class="tile-label">@KindLabel(button)</div>
+                    <div class="tile-text">@button.Text</div>
+                    <div class="muted small">@button.Source</div>
+                    <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                        @if (!button.IsShown)
+                        {
+                            <span class="tag warning">Vises ikke for gæster</span>
+                        }
+                        @if (button.Kind is StartPageButtonKind.Quiz or StartPageButtonKind.FactPage && button.IsShown)
+                        {
+                            <a class="tile-link" href="@button.AdminUrl.TrimStart('/')">Ret indhold</a>
+                        }
+                        @if (button.Kind != StartPageButtonKind.FixedPage && editingTile != index)
+                        {
+                            <RadzenButton Text="Skift" Icon="swap_horiz" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall"
+                                          Disabled="@(editingTile is not null)" Click="() => StartTileEdit(index)" />
+                        }
+                    </div>
+
+                    @if (editingTile == index)
+                    {
+                        <form class="tile-editor" @onsubmit="SaveTileAsync">
+                            @if (button.Kind == StartPageButtonKind.Quiz)
+                            {
+                                <label for="tile-pick">Quiz</label>
+                                <select id="tile-pick" class="form-select form-select-sm" @bind="pickId">
+                                    <option value="@Guid.Empty">Ingen quiz (knappen vises ikke)</option>
+                                    @foreach (var quiz in allQuizzes)
+                                    {
+                                        <option value="@quiz.Id">@quiz.Title</option>
+                                    }
+                                </select>
+                                <p class="muted small mb-0">Startsiden viser kun én quiz, så andre quizzer kobles fra udstillingen.</p>
+                            }
+                            else if (factServiceDown)
+                            {
+                                <p class="text-danger small mb-0">Faktasiderne kunne ikke hentes. Kører FactService?</p>
+                            }
+                            else
+                            {
+                                <label for="tile-pick">Faktaside</label>
+                                <select id="tile-pick" class="form-select form-select-sm" @bind="pickId" @bind:after="OnFactPagePicked">
+                                    <option value="@Guid.Empty">Standard-siden (@DefaultText(button.FactSlot))</option>
+                                    @foreach (var factPage in allFactPages)
+                                    {
+                                        <option value="@factPage.Id">@factPage.Title</option>
+                                    }
+                                </select>
+                                @if (pickId != Guid.Empty)
+                                {
+                                    <label for="tile-text">Knappens tekst</label>
+                                    <RadzenTextBox id="tile-text" @bind-Value="pickText" Immediate="true" MaxLength="40" Style="width: 100%" />
+                                }
+                            }
+
+                            @if (tileError is not null)
+                            {
+                                <div class="text-danger small">@tileError</div>
+                            }
+
+                            <div class="actions">
+                                <RadzenButton ButtonType="ButtonType.Submit" Text="Gem" Icon="save" Size="ButtonSize.Small"
+                                              IsBusy="isSavingTile" Disabled="@(!IsTileChanged)" />
+                                <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                              Disabled="isSavingTile" Click="CancelTileEdit" />
+                            </div>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+        <p class="muted mt-3 mb-0">
+            Er der ingen quiz, rykker de andre knapper én plads frem på skærmen. Indholdet af en faktaside rettes under "Fakta".
+        </p>
+    </div>
+
+    @* ---------- Titel og beskrivelse ---------- *@
+    <div class="admin-card">
+        <h2>Titel og beskrivelse</h2>
+        <form @onsubmit="SaveAsync">
+            <div class="field">
+                <label for="ex-title">Titel</label>
+                <RadzenTextBox id="ex-title" @bind-Value="title" Immediate="true" MaxLength="100" Style="width: 100%" />
+            </div>
+            <div class="field">
+                <label for="ex-description">Beskrivelse</label>
+                <RadzenTextArea id="ex-description" @bind-Value="description" Immediate="true" Rows="3" Style="width: 100%" />
+            </div>
+            <p class="muted">Adressen for gæster bliver <code>/exhibition/@Slug.From(string.IsNullOrWhiteSpace(title) ? exhibition.Title : title)</code>.</p>
+
+            @if (formError is not null)
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@formError</RadzenAlert>
+            }
+
+            <div class="actions align-items-center">
+                <RadzenButton ButtonType="ButtonType.Submit" Text="Gem" Icon="save" IsBusy="isSaving" BusyText="Gemmer..."
+                              Disabled="@(!IsChanged)" />
+                @if (IsChanged)
+                {
+                    <span class="tag unsaved">Ikke gemt</span>
+                    <RadzenButton Text="Fortryd" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="ResetForm" />
+                }
+            </div>
+        </form>
+    </div>
+
+    @* ---------- Slet ---------- *@
+    <div class="admin-card">
+        <h2>Slet udstilling</h2>
+        <p class="muted">
+            Sletter udstillingen. Quizzer og faktasider slettes ikke, men kobles fra udstillingen.
+        </p>
+        <RadzenButton Text="Slet udstilling" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeleteAsync" />
+    </div>
+}
+
+@code {
+    [Parameter] public Guid ExhibitionId { get; set; }
+
+    private ExhibitionResponse? exhibition;
+    private IReadOnlyList<QuizResponse> quizzes = [];
+    private IReadOnlyList<FactPageResponse> factPages = [];
+    private IReadOnlyList<StartPageButton> startButtons = [];
+    private string? loadError;
+
+    private string title = "";
+    private string description = "";
+    private string? formError;
+    private bool isSaving;
+
+    // Felterne er ændret, men ikke gemt
+    private bool IsChanged => exhibition is not null &&
+        (title.Trim() != exhibition.Title || description.Trim() != (exhibition.Description ?? ""));
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        try
+        {
+            var found = (await ExhibitionService.GetAllExhibitionsAsync()).FirstOrDefault(e => e.Id == ExhibitionId);
+            if (found is null)
+            {
+                loadError = "Udstillingen findes ikke. Den kan være slettet.";
+                return;
+            }
+
+            // Samme kald som startsiden bruger, så rækkefølgen (og dermed hvilken quiz der vises) er den samme
+            var quizzesTask = QuizService.GetQuizzesForExhibitionByExIdAsync(ExhibitionId);
+            var factPagesTask = GetFactPagesOrEmptyAsync();
+            quizzes = await quizzesTask;
+            factPages = await factPagesTask;
+            allQuizzes = (await AdminQuizzes.GetAllQuizzesAsync()).OrderBy(q => q.Title).ToList();
+            try
+            {
+                allFactPages = (await AdminFacts.GetAllFactPagesAsync()).OrderBy(p => p.Title).ToList();
+                factServiceDown = false;
+            }
+            catch (AdminApiException)
+            {
+                allFactPages = [];
+                factServiceDown = true;
+            }
+            startButtons = StartPage.Build(quizzes, factPages, ExhibitionId);
+
+            if (exhibition is null || !IsChanged)
+            {
+                title = found.Title;
+                description = found.Description ?? "";
+            }
+            exhibition = found;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or AdminApiException)
+        {
+            loadError = "Udstillingen kunne ikke hentes. Kører API'et?";
+        }
+    }
+
+    // Svarer FactService ikke, vises standard-knapperne (som på startsiden)
+    private async Task<IReadOnlyList<FactPageResponse>> GetFactPagesOrEmptyAsync()
+    {
+        try
+        {
+            return await FactPageService.GetFactPagesForExhibitionAsync(ExhibitionId);
+        }
+        catch (HttpRequestException)
+        {
+            return [];
+        }
+    }
+
+    // Samme navne som på faktasiden ("Fakta-knap 1/2"), så knapperne kun har ét navn
+    private static string KindLabel(StartPageButton button) => button.Kind switch
+    {
+        StartPageButtonKind.Quiz => "Quiz-knap",
+        StartPageButtonKind.FixedPage => "Fast knap",
+        _ => $"Fakta-knap {button.FactSlot}",
+    };
+
+    private static string DefaultText(int? slot) =>
+        slot == 2 ? StartPage.DefaultFactButton2.Text : StartPage.DefaultFactButton1.Text;
+
+    // ---------- Vælg hvad en knap åbner ----------
+
+    // Alle quizzer og faktasider, så de kan vælges direkte på knappen
+    private IReadOnlyList<QuizResponse> allQuizzes = [];
+    private IReadOnlyList<FactPageResponse> allFactPages = [];
+    private bool factServiceDown;
+
+    private int? editingTile;
+    private Guid pickId;          // Guid.Empty = ingen quiz / standard-side
+    private string pickText = "";
+    private Guid initialPickId;
+    private string initialPickText = "";
+    private string? tileError;
+    private bool isSavingTile;
+
+    private bool IsTileChanged => editingTile is not null &&
+        (pickId != initialPickId || (pickId != Guid.Empty && pickText.Trim() != initialPickText));
+
+    private void StartTileEdit(int index)
+    {
+        var button = startButtons[index];
+        editingTile = index;
+        tileError = null;
+
+        if (button.Kind == StartPageButtonKind.Quiz)
+        {
+            initialPickId = button.IsShown ? quizzes.First().Id : Guid.Empty;
+            initialPickText = "";
+        }
+        else
+        {
+            var current = CurrentFactPage(button.FactSlot ?? 1);
+            initialPickId = current?.Id ?? Guid.Empty;
+            initialPickText = current is null ? "" : button.Text;
+        }
+
+        pickId = initialPickId;
+        pickText = initialPickText;
+    }
+
+    private void CancelTileEdit()
+    {
+        editingTile = null;
+        tileError = null;
+    }
+
+    // Ny faktaside valgt: dens titel foreslås som tekst, hvis teksten ikke er skrevet om
+    private void OnFactPagePicked()
+    {
+        var picked = allFactPages.FirstOrDefault(p => p.Id == pickId);
+        if (picked is not null && (string.IsNullOrWhiteSpace(pickText) || pickText == initialPickText || allFactPages.Any(p => p.Title == pickText)))
+            pickText = picked.Title;
+    }
+
+    // Faktasiden, der har fakta-knappen på udstillingen nu
+    private FactPageResponse? CurrentFactPage(int slot) =>
+        factPages.FirstOrDefault(p => p.Buttons?.Any(b => b.ExhibitionId == ExhibitionId && b.Slot == slot) == true);
+
+    private async Task SaveTileAsync()
+    {
+        if (editingTile is not { } index || !IsTileChanged)
+            return;
+
+        var button = startButtons[index];
+        tileError = null;
+
+        if (button.Kind != StartPageButtonKind.Quiz && pickId != Guid.Empty && string.IsNullOrWhiteSpace(pickText))
+        {
+            tileError = "Knappen skal have en tekst.";
+            return;
+        }
+
+        isSavingTile = true;
+        try
+        {
+            if (button.Kind == StartPageButtonKind.Quiz)
+                await SaveQuizTileAsync();
+            else
+                await SaveFactTileAsync(button.FactSlot ?? 1);
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", "Startsiden er opdateret.");
+            editingTile = null;
+            await LoadAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            tileError = ex.Message;
+        }
+        finally
+        {
+            isSavingTile = false;
+        }
+    }
+
+    // Den valgte quiz kobles til, og andre quizzer kobles fra, så det er sikkert, hvilken gæsterne ser
+    private async Task SaveQuizTileAsync()
+    {
+        if (pickId != Guid.Empty && quizzes.All(q => q.Id != pickId))
+            await AdminQuizzes.LinkToExhibitionAsync(pickId, ExhibitionId);
+
+        foreach (var quiz in quizzes.Where(q => q.Id != pickId))
+            await AdminQuizzes.UnlinkFromExhibitionAsync(quiz.Id, ExhibitionId);
+    }
+
+    // Faktasiden kobles til udstillingen (hvis den ikke er) og får knappen. Standard-siden: knappen fjernes fra den nuværende
+    private async Task SaveFactTileAsync(int slot)
+    {
+        if (pickId == Guid.Empty)
+        {
+            if (CurrentFactPage(slot) is { } current)
+                await AdminFacts.SetButtonAsync(current.Id, ExhibitionId, null, null);
+            return;
+        }
+
+        var picked = allFactPages.First(p => p.Id == pickId);
+        if (!picked.ExhibitionIds.Contains(ExhibitionId))
+            await AdminFacts.LinkToExhibitionAsync(picked.Id, ExhibitionId);
+
+        await AdminFacts.SetButtonAsync(picked.Id, ExhibitionId, slot, pickText.Trim());
+    }
+
+    private void ResetForm()
+    {
+        if (exhibition is null)
+            return;
+
+        title = exhibition.Title;
+        description = exhibition.Description ?? "";
+        formError = null;
+    }
+
+    // Forhåndsvisning: skærmens udstilling skifter ikke (se ExhibitionPage)
+    private void Preview() =>
+        NavigationManager.NavigateTo($"exhibition/{Slug.From(exhibition!.Title)}?preview=true");
+
+    private async Task UseOnScreenAsync()
+    {
+        try
+        {
+            await KioskScreen.SaveAsync(exhibition!.Id, Slug.From(exhibition.Title));
+            Notifications.Notify(NotificationSeverity.Success, "Skærmen er skiftet", $"Denne skærm viser nu \"{exhibition.Title}\".");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke skifte", ex.Message);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (exhibition is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            formError = "Udstillingen skal have en titel.";
+            return;
+        }
+
+        isSaving = true;
+        formError = null;
+        try
+        {
+            await AdminExhibitions.UpdateAsync(exhibition.Id, title.Trim(),
+                string.IsNullOrWhiteSpace(description) ? null : description.Trim());
+
+            // Ny titel = ny URL. Skærmen bruger id'et, til udstillingssiden har sat den nye titel
+            if (exhibition.Id == Kiosk.ExhibitionId)
+                Kiosk.ExhibitionSlug = null;
+
+            Notifications.Notify(NotificationSeverity.Success, "Gemt", $"\"{title.Trim()}\" er gemt.");
+            exhibition = null; // Felterne fyldes igen fra det gemte
+            await LoadAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            formError = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (exhibition is null)
+            return;
+
+        var linked = quizzes.Select(q => $"quizzen \"{q.Title}\"")
+            .Concat(factPages.Select(p => $"faktasiden \"{p.Title}\""))
+            .ToList();
+        var linkedText = linked.Count > 0 ? $" Kobles fra: {string.Join(", ", linked)}." : "";
+        var screenText = exhibition.Id == Kiosk.ExhibitionId
+            ? Kiosk.IsChangedOnThisScreen
+                ? " Denne skærm går tilbage til standard-udstillingen."
+                : " Det er standard-udstillingen i appsettings.json, så vælg en anden udstilling til skærmen bagefter."
+            : "";
+
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette \"{exhibition.Title}\"?{linkedText}{screenText}",
+            "Slet udstilling",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminExhibitions.DeleteAsync(exhibition.Id);
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+            return;
+        }
+
+        // Udstillingen er slettet. Koblingerne fjernes bagefter, så quizzer og faktasider ikke peger på en slettet udstilling
+        var failed = 0;
+        foreach (var quiz in quizzes)
+            failed += await TryAsync(() => AdminQuizzes.UnlinkFromExhibitionAsync(quiz.Id, exhibition.Id));
+        foreach (var factPage in factPages)
+            failed += await TryAsync(() => AdminFacts.UnlinkFromExhibitionAsync(factPage.Id, exhibition.Id));
+
+        if (exhibition.Id == Kiosk.ExhibitionId && Kiosk.IsChangedOnThisScreen)
+            await KioskScreen.ResetAsync();
+
+        if (failed > 0)
+            Notifications.Notify(NotificationSeverity.Warning, "Udstillingen er slettet",
+                $"Men {failed} kobling(er) kunne ikke fjernes. De vises som \"Ukendt udstilling\" og kan fjernes på quizzen/faktasiden.");
+        else
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{exhibition.Title}\" er slettet.");
+
+        exhibition = null; // Ingen "ikke gemt"-advarsel, når siden forlades
+        NavigationManager.NavigateTo("admin");
+    }
+
+    // 0 = lykkedes, 1 = fejlede
+    private static async Task<int> TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            return 0;
+        }
+        catch (AdminApiException)
+        {
+            return 1;
+        }
+    }
+}
