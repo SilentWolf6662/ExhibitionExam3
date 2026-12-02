@@ -23,7 +23,6 @@ public class MediaBoxController(
     [EndpointSummary("Get all mediaboxes")]
     [EndpointDescription("Returns a list of all mediaboxes.")]
     [ProducesResponseType<IReadOnlyList<MediaBoxResponse>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<MediaBoxResponse>>> GetAllAsync()
     {
         var list = await queries.GetAllAsync();

@@ -66,8 +66,8 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
     private static HashEntry[] ToHash(FactBox factBox) =>
     [
         new HashEntry(RedisKeys.FactBoxFields.Id, factBox.Id.ToString()),
-        new HashEntry(RedisKeys.FactBoxFields.Title, factBox.Title),
-        new HashEntry(RedisKeys.FactBoxFields.Content, factBox.Content),
+        new HashEntry(RedisKeys.FactBoxFields.Title, factBox.Title ?? string.Empty),
+        new HashEntry(RedisKeys.FactBoxFields.Content, factBox.Content ?? string.Empty),
     ];
 
 

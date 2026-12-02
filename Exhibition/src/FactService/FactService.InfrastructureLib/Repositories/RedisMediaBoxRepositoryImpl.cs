@@ -66,8 +66,8 @@ public class RedisMediaBoxRepositoryImpl(IConnectionMultiplexer redis) : IMediaB
     private static HashEntry[] ToHash(MediaBox mediaBox) =>
     [
         new HashEntry(RedisKeys.MediaBoxFields.Id, mediaBox.Id.ToString()),
-        new HashEntry(RedisKeys.MediaBoxFields.Context, mediaBox.Context),
-        new HashEntry(RedisKeys.MediaBoxFields.MediaUrl, mediaBox.MediaUrl),
+        new HashEntry(RedisKeys.MediaBoxFields.Context, mediaBox.Context ?? string.Empty),
+        new HashEntry(RedisKeys.MediaBoxFields.MediaUrl, mediaBox.MediaUrl ?? string.Empty),
     ];
 
 

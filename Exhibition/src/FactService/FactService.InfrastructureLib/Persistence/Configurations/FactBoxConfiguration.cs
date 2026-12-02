@@ -16,9 +16,9 @@ public class FactBoxConfiguration : IEntityTypeConfiguration<FactBox>
         builder.HasKey(fb => fb.Id); // Fact har et guid Id
         builder.Property(fb => fb.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
-        builder.Property(fb => fb.Title).IsRequired();
+        builder.Property(fb => fb.Title).IsRequired(false);
 
-        builder.Property(fb => fb.Content).IsRequired();
+        builder.Property(fb => fb.Content).IsRequired(false);
 
         // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
         builder.Property(fb => fb.Version).IsConcurrencyToken();

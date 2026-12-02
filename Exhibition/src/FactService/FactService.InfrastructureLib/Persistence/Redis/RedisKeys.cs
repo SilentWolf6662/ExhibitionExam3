@@ -31,6 +31,8 @@ public class RedisKeys
 
         // faktabox-id'erne gemmes som JSON: [[...], [...]]
         public const string FactBoxIds = "FactBoxIds";
+        // mediebox-id'erne gemmes som JSON: [[...], [...]]
+        public const string MediaBoxIds = "MediaBoxIds";
     }
 
     public static class FactBoxFields

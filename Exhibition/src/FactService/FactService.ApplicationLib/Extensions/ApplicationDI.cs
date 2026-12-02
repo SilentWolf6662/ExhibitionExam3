@@ -26,12 +26,9 @@ namespace FactService.ApplicationLib.Extensions
             services.AddScoped<IUpdateFactBoxHandler, UpdateFactBoxHandler>();
             services.AddScoped<IDeleteFactBoxHandler, DeleteFactBoxHandler>();
 
-            //services.AddScoped<ICreateAnswerOptionHandler, CreateAnswerOptionHandler>();
-            //services.AddScoped<IUpdateAnswerOptionHandler, UpdateAnswerOptionHandler>();
-            //services.AddScoped<IDeleteAnswerOptionHandler, DeleteAnswerOptionHandler>();
-
-            //services.AddScoped<ICreatePlayerHandler, CreatePlayerHandler>();
-            //services.AddScoped<IDeletePlayerHandler, DeletePlayerHandler>();
+            services.AddScoped<ICreateMediaBoxHandler, CreateMediaBoxHandler>();
+            services.AddScoped<IUpdateMediaBoxHandler, UpdateMediaBoxHandler>();
+            services.AddScoped<IDeleteMediaBoxHandler, DeleteMediaBoxHandler>();
 
             return services;
         }
