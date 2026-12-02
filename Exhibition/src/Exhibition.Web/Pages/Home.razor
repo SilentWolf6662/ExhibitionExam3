@@ -1,7 +1,23 @@
 ﻿@page "/"
+@using Exhibition.Web.ServiceInterfaces;
+@using Radzen.Blazor
+@using Exhibition.ContractsLib.Responses;
+@inject IExhibitionService Service
+@inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.LayoutState LayoutState
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Skærmens Udstilling Indlæser...</PageTitle>
+<header>
+    <h1 style="text-align: center; margin: 50px">Skærmens Udstilling Indlæser...</h1>
+</header>
 
-<h1>Hello, world!</h1>
 
-Welcome to your new app.
+@code {
+    // Skærmens udstilling: valgt på admin-siden, ellers Kiosk:ExhibitionId i wwwroot/appsettings.json
+    protected override void OnInitialized()
+    {
+        LayoutState.OttoSay("Et øjeblik, jeg finder udstillingen...", OttoPose.Walking);
+        NavigationManager.NavigateTo(Kiosk.ExhibitionUrl);
+    }
+}

@@ -1,0 +1,56 @@
+@using Exhibition.Web.Services
+@implements IDisposable
+@inject LayoutState LayoutState
+
+@* Otto i sin egen kolonne til venstre, med en taleboble over sig.
+   Siderne bestemmer, hvad han siger og hvilken SVG der vises, via LayoutState.OttoSay(...) *@
+<aside class="otto-guide">
+    <div class="otto-stage">
+        @* Den gamle boble toner ud, mens den nye toner ind, så teksten ikke "blinker".
+           @key med et versionsnummer laver boblerne på ny, så animationerne kører hver gang *@
+        @if (!string.IsNullOrWhiteSpace(previousMessage))
+        {
+            <div class="otto-bubble leaving" @key="@($"old-{messageVersion}")" aria-hidden="true">@previousMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(currentMessage))
+        {
+            <div class="otto-bubble entering" @key="@($"new-{messageVersion}")" aria-live="polite">@currentMessage</div>
+        }
+
+        @* Alle tre SVG'er ligger oven på hinanden og toner ind/ud, når Otto skifter stilling *@
+        <div class="otto-figure @(LayoutState.OttoMirrored ? "mirrored" : "")">
+            @foreach (var pose in Enum.GetValues<OttoPose>())
+            {
+                <img src="ottoOdder/OttoOdder@(pose).svg" alt=""
+                     class="pose-@pose.ToString().ToLower() @(pose == LayoutState.OttoPose ? "active" : "")" />
+            }
+        </div>
+    </div>
+</aside>
+
+@code {
+    private string? currentMessage;
+    private string? previousMessage;
+    private int messageVersion;
+
+    protected override void OnInitialized()
+    {
+        currentMessage = LayoutState.OttoMessage;
+        LayoutState.Changed += OnChanged;
+    }
+
+    private void OnChanged()
+    {
+        // Ny tekst: den nuværende bliver til den "gamle", der toner ud
+        if (LayoutState.OttoMessage != currentMessage)
+        {
+            previousMessage = currentMessage;
+            currentMessage = LayoutState.OttoMessage;
+            messageVersion++;
+        }
+
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => LayoutState.Changed -= OnChanged;
+}

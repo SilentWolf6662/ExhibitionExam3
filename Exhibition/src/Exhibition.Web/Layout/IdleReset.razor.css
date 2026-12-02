@@ -1,0 +1,42 @@
+/* Fylder hele skærmen, så også tryk på tomme områder tæller som aktivitet */
+.idle-reset {
+    min-height: 100vh;
+}
+
+/* Mørk baggrund over hele siden, så popup'en er det eneste man ser */
+.idle-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000; /* Over Otto og resten af siden */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: rgb(0 0 0 / 45%);
+}
+
+.idle-dialog {
+    background-color: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 30%);
+    padding: 2rem 2.5rem;
+    max-width: 32rem;
+    text-align: center;
+}
+
+    .idle-dialog h2 {
+        margin-top: 0;
+    }
+
+    .idle-dialog p {
+        font-size: 1.15rem;
+    }
+
+/* Store knapper til fingre på touchskærmen */
+.idle-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}

@@ -1,0 +1,58 @@
+﻿@* Felter til ét spørgsmål: tekst, svarmuligheder og hvilket svar der er rigtigt.
+   Knapperne til at gemme/annullere lægges af siden, der bruger editoren *@
+<div class="question-editor">
+    <div class="field">
+        <label for="@($"{id}-text")">@(Number is null ? "Spørgsmål" : $"Spørgsmål {Number}")</label>
+        <RadzenTextArea id="@($"{id}-text")" @bind-Value="Form.Context" Immediate="true" Rows="2" MaxLength="500" Style="width: 100%" />
+    </div>
+
+    <label class="answers-label">Svarmuligheder <span class="muted">(vælg det rigtige svar)</span></label>
+    <ul class="answers">
+        @for (var i = 0; i < Form.Answers.Count; i++)
+        {
+            var index = i;
+            var answer = Form.Answers[index];
+            <li class="@(index == Form.CorrectIndex ? "correct" : "")">
+                <input type="radio" name="@($"{id}-correct")" id="@($"{id}-correct-{index}")"
+                       checked="@(index == Form.CorrectIndex)" @onchange="() => Form.CorrectIndex = index"
+                       aria-label="@($"Svar {Letter(index)} er det rigtige")" />
+                <span class="letter">@Letter(index)</span>
+                <RadzenTextBox @bind-Value="answer.Text" Immediate="true" MaxLength="200" Placeholder="Svar" Style="flex: 1"
+                               aria-label="@($"Svar {Letter(index)}")" />
+                @if (index == Form.CorrectIndex)
+                {
+                    <span class="correct-label">Rigtigt</span>
+                }
+                <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                              Disabled="@(!Form.CanRemoveAnswer)" Click="() => Form.RemoveAnswer(index)"
+                              title="Fjern svarmulighed" />
+            </li>
+        }
+    </ul>
+
+    <div class="actions">
+        <RadzenButton Text="Tilføj svarmulighed" Icon="add" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                      Disabled="@(!Form.CanAddAnswer)" Click="Form.AddAnswer" />
+        @if (OnRemove.HasDelegate)
+        {
+            <RadzenButton Text="Fjern spørgsmål" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                          Size="ButtonSize.Small" Disabled="@(!CanRemove)" Click="OnRemove" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public QuestionForm Form { get; set; } = default!;
+
+    // Vises som "Spørgsmål 2" ved oprettelse af en quiz
+    [Parameter] public int? Number { get; set; }
+
+    // Kun når spørgsmålet kan fjernes fra en liste (ny quiz)
+    [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter] public bool CanRemove { get; set; } = true;
+
+    // Unikt navn, så radioknapperne i flere editorer på samme side ikke blandes
+    private readonly string id = $"q{Guid.NewGuid():N}";
+
+    private static string Letter(int index) => ((char)('A' + index)).ToString();
+}

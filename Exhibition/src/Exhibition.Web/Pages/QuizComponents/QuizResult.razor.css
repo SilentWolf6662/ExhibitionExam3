@@ -1,0 +1,92 @@
+﻿.result-question {
+    margin-bottom: 0; /* Afstanden styres nu af grid'ets gap */
+}
+
+    .result-question h3 {
+        font-size: 1.35rem;
+        margin: 0.3rem 0 0.6rem;
+    }
+
+.result-header {
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #555;
+}
+
+.option {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    margin: 0.4rem 0;
+    overflow: hidden;
+    font-size: 1.15rem;
+}
+
+.letter {
+    width: 2.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    background-color: #c5c8d4;
+}
+
+.text {
+    flex: 1;
+    padding: 0.6rem 0.85rem;
+}
+
+.icon {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    font-weight: bold;
+}
+
+/* Valgt og rigtigt svar */
+.option.correct {
+    border-color: #2e8b3e;
+}
+
+    .option.correct .letter {
+        background-color: #2e8b3e;
+        color: white;
+    }
+
+    .option.correct .icon {
+        color: #2e8b3e;
+    }
+
+/* Valgt og forkert svar */
+.option.wrong {
+    border-color: #c62828;
+}
+
+    .option.wrong .letter {
+        background-color: #c62828;
+        color: white;
+    }
+
+    .option.wrong .icon {
+        color: #c62828;
+    }
+
+.feedback {
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.9rem;
+    background-color: #eff0f2;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 1.15rem;
+}
+
+    .feedback.correct {
+        color: #2e8b3e;
+    }
+
+    .feedback.wrong {
+        color: #c62828;
+    }

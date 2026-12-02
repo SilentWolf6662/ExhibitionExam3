@@ -1,0 +1,25 @@
+﻿/* Samme slags kort som tekstboksene, så siden hænger sammen */
+.media-box {
+    margin: 0;
+    background: #fff;
+    border: 1px solid var(--kiosk-line, #e2dccd);
+    border-radius: 14px;
+    padding: 1rem;
+}
+
+/* Teksten under billedet er stor nok til at læse stående ved skærmen */
+.media-box figcaption {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    white-space: pre-line;
+    margin-top: 0.75rem;
+}
+
+/* På faktasiden højst 40 % af skærmens højde, så siden kan ses uden at rulle (også på lave skærme) */
+.media-box ::deep .media {
+    max-height: 40vh;
+}
+
+.media-box ::deep .media-frame {
+    max-height: 40vh;
+}

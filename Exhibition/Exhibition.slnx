@@ -1,4 +1,11 @@
-<Solution>
+﻿<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="../.github/workflows/build-and-push.yml" />
+    <File Path="../docker-compose.yml" />
+    <File Path=".editorconfig" />
+    <File Path="build-and-push.md" />
+    <File Path="pubsub.yaml" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Exhibition.Web/Exhibition.Web.csproj" />
   </Folder>
@@ -8,6 +15,13 @@
     <Project Path="src/Core/Core.DomainLib/Core.DomainLib.csproj" />
     <Project Path="src/Core/Core.FacadeLib/Core.FacadeLib.csproj" />
     <Project Path="src/Core/Core.InfrastructureLib/Core.InfrastructureLib.csproj" />
+  </Folder>
+  <Folder Name="/src/FactService/">
+    <Project Path="src/FactService/FactService.Api/FactService.Api.csproj" />
+    <Project Path="src/FactService/FactService.ApplicationLib/FactService.ApplicationLib.csproj" />
+    <Project Path="src/FactService/FactService.DomainLib/FactService.DomainLib.csproj" />
+    <Project Path="src/FactService/FactService.FacadeLib/FactService.FacadeLib.csproj" />
+    <Project Path="src/FactService/FactService.InfrastructureLib/FactService.InfrastructureLib.csproj" />
   </Folder>
   <Folder Name="/src/Proxy/">
     <Project Path="src/Proxy/Exhibition.Yarp/Exhibition.Yarp.csproj" />
@@ -30,6 +44,9 @@
   <Folder Name="/tests/Core/">
     <Project Path="tests/Core/Core.ApplicationLib.Tests/Core.ApplicationLib.Tests.csproj" />
     <Project Path="tests/Core/Core.DomainLib.Tests/Core.DomainLib.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/FactService/">
+    <Project Path="tests/FactService/FactService.ApplicationLib.Tests/FactService.ApplicationLib.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/QuizService/">
     <Project Path="tests/QuizService/QuizService.ApplicationLib.Tests/QuizService.ApplicationLib.Tests.csproj" />

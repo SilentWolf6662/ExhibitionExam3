@@ -1,0 +1,176 @@
+﻿/* Ottos kolonne: står stille midt på skærmen i højden, mens siden ved siden af kan scrolle.
+   Fast bredde, så siden ved siden af ikke skubber til ham */
+.otto-guide {
+    position: sticky;
+    top: var(--kiosk-bar-height); /* Under baren øverst (MainLayout) */
+    height: calc(100vh - var(--kiosk-bar-height));
+    flex: 0 0 var(--otto-width);
+    width: var(--otto-width);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+/* Otto og hans taleboble. Boblen svæver over Otto (position: absolute), så Otto ikke flytter sig,
+   når teksten bliver længere eller kortere. margin-top giver plads til boblen over ham */
+.otto-stage {
+    position: relative;
+    width: 100%;
+    max-width: 240px;
+    margin-top: 8rem;
+}
+
+/* ---------- Taleboblen ---------- */
+.otto-bubble {
+    position: absolute;
+    bottom: calc(100% + 1.25rem); /* Lige over Otto, med plads til spidsen */
+    /* Lige så bred som kolonnen (minus padding) og centreret over Otto.
+       Centreres med margin i stedet for transform, fordi transform bruges af animationerne */
+    left: 50%;
+    width: calc(var(--otto-width) - 2rem);
+    margin-left: calc((var(--otto-width) - 2rem) / -2);
+    padding: 1rem 1.25rem;
+    background-color: #fff;
+    border: 3px solid var(--kiosk-theme-dark, #46642e); /* Økolariets mørkegrønne, samme som blob-kanten */
+    border-radius: 1.25rem;
+    font-size: 1.2rem;
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
+}
+
+    /* Spidsen på boblen, der peger ned mod Otto: en drejet firkant med kant på to sider */
+    .otto-bubble::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -11px;
+        width: 18px;
+        height: 18px;
+        background-color: #fff;
+        border-right: 3px solid var(--kiosk-theme-dark, #46642e);
+        border-bottom: 3px solid var(--kiosk-theme-dark, #46642e);
+        transform: translateX(-50%) rotate(45deg);
+    }
+
+/* Den nye boble glider blidt op og toner ind */
+.otto-bubble.entering {
+    animation: bubble-in 400ms ease-out both;
+}
+
+/* Den gamle boble toner ud og glider lidt op, oven på den nye. Den kan ikke trykkes på */
+.otto-bubble.leaving {
+    animation: bubble-out 300ms ease-in both;
+    pointer-events: none;
+    z-index: 1;
+}
+
+@keyframes bubble-in {
+    0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes bubble-out {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-8px); }
+}
+
+/* ---------- Otto ----------
+   Boksen har altid samme størrelse (den stående Ottos proportioner), så intet hopper, når han skifter stilling.
+   SVG'erne er 3000 x 3000 med meget luft omkring Otto. Hver stilling får et udsnit (i brøkdele af SVG'en):
+   --x/--y = hvor udsnittet starter, --w/--h = hvor stort det er.
+   Udsnittet fylder boksens bredde og starter i toppen af boksen, så Otto altid står lige under taleboblen
+   (også den lave, gående Otto).
+   cqw = procent af boksens bredde (container-type herunder) */
+.otto-figure {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 0.44 / 0.77;
+    container-type: inline-size;
+    overflow: hidden;
+    animation: otto-breathe 3s ease-in-out infinite;
+}
+
+    .otto-figure img {
+        position: absolute;
+        width: calc(100cqw / var(--w));
+        height: auto;
+        left: calc(-100cqw * var(--x) / var(--w));
+        top: calc(-100cqw * var(--y) / var(--w));
+        /* Skjult stilling: usynlig og en smule nede, så den glider på plads, når den bliver aktiv */
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+        transform-origin: top center;
+        transition: opacity 450ms ease-in-out, transform 450ms ease-in-out;
+    }
+
+        .otto-figure img.active {
+            opacity: 1;
+            transform: none;
+        }
+
+/* Stående og vinkende: høj og smal */
+.pose-standing,
+.pose-waving {
+    --x: 0.28;
+    --y: 0.12;
+    --w: 0.44;
+    --h: 0.77;
+}
+
+/* Gående: bred og lav */
+.pose-walking {
+    --x: 0.03;
+    --y: 0.20;
+    --w: 0.93;
+    --h: 0.60;
+}
+
+/* Otto "trækker vejret": bevæger sig en smule op og ned, så han ser levende ud */
+@keyframes otto-breathe {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+/* Respekterer "reducer bevægelse" i styresystemet: kun en kort toning, ingen bevægelse */
+@media (prefers-reduced-motion: reduce) {
+    .otto-figure,
+    .otto-bubble.entering,
+    .otto-bubble.leaving {
+        animation: none;
+    }
+
+    .otto-bubble.leaving {
+        display: none;
+    }
+
+    .otto-figure img {
+        transform: none;
+        transition: opacity 200ms linear;
+    }
+}
+
+/* Smal skærm: siden står i én kolonne, så Otto lægges øverst og gøres mindre */
+@media (max-width: 640.98px) {
+    .otto-guide {
+        position: static;
+        height: auto;
+        width: 100%;
+        flex-basis: auto;
+    }
+
+    .otto-stage {
+        max-width: 120px;
+    }
+}
+
+/* Otto vendt om. "scale" i stedet for "transform", da transform allerede bruges af animationerne */
+    .otto-figure {
+    transition: scale 450ms ease-in-out;
+}
+
+    .otto-figure.mirrored {
+    scale: -1 1;
+}
+

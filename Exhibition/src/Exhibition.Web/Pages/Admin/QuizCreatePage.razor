@@ -1,0 +1,195 @@
+﻿@page "/admin/quizzer/ny"
+@inject IAdminQuizService AdminQuizzes
+@inject IExhibitionService ExhibitionService
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+
+<PageTitle>Ny quiz · Admin</PageTitle>
+
+<UnsavedChangesGuard HasChanges="() => !isCreated && HasInput" />
+
+<div class="admin-title">
+    <h1>Ny quiz</h1>
+    <RadzenButton Text="Tilbage" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                  Click="@(() => NavigationManager.NavigateTo("admin/quizzer"))" />
+</div>
+
+<form @onsubmit="SaveAsync">
+    <div class="admin-card">
+        <div class="field">
+            <label for="quiz-title">Titel</label>
+            <RadzenTextBox id="quiz-title" @bind-Value="title" Immediate="true" MaxLength="100" Style="width: 100%" />
+        </div>
+
+        <label class="fw-semibold small">Vis på udstillinger</label>
+        @if (exhibitions is null)
+        {
+            <p class="muted">Henter udstillinger...</p>
+        }
+        else if (exhibitions.Count == 0)
+        {
+            <p class="muted">Der er ingen udstillinger. Quizzen kan knyttes til en udstilling senere.</p>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3 mt-1">
+                @foreach (var exhibition in exhibitions)
+                {
+                    var id = exhibition.Id;
+                    var others = QuizzesOn(id);
+                    <label class="d-flex align-items-center gap-2">
+                        <RadzenCheckBox TValue="bool" Value="@selectedExhibitions.Contains(id)"
+                                        Change="@(on => Toggle(id, on))" />
+                        @exhibition.Title
+                        @if (others.Count > 0)
+                        {
+                            <span class="tag warning"
+                                  title="Startsiden viser kun én quiz. Vælg quizzen på udstillingens side for at bestemme, hvilken der vises">
+                                Har allerede: @string.Join(", ", others)
+                            </span>
+                        }
+                    </label>
+                }
+            </div>
+        }
+    </div>
+
+    @* En quiz skal oprettes med mindst 2 spørgsmål (domæneregel i Quiz.Create) *@
+    @for (var i = 0; i < questions.Count; i++)
+    {
+        var form = questions[i];
+        <div class="admin-card" @key="form">
+            <QuestionEditor Form="form" Number="i + 1" CanRemove="@(questions.Count > MinQuestions)"
+                            OnRemove="() => questions.Remove(form)" />
+        </div>
+    }
+
+    <div class="admin-card">
+        <RadzenButton Text="Tilføj spørgsmål" Icon="add" ButtonStyle="ButtonStyle.Light"
+                      Click="() => questions.Add(QuestionForm.Empty())" />
+    </div>
+
+    @if (error is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@error</RadzenAlert>
+    }
+
+    <div class="actions mb-4">
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Opret quiz" Icon="save" IsBusy="isSaving" BusyText="Opretter..." />
+        <RadzenButton Text="Annuller" ButtonStyle="ButtonStyle.Light" Disabled="isSaving"
+                      Click="@(() => NavigationManager.NavigateTo("admin/quizzer"))" />
+    </div>
+</form>
+
+@code {
+    private const int MinQuestions = 2;
+
+    private string title = "";
+
+    // Quizzen er oprettet, så siden kan forlades uden advarsel
+    private bool isCreated;
+
+    // Der er skrevet noget, som går tabt, hvis siden forlades
+    private bool HasInput => !string.IsNullOrWhiteSpace(title) ||
+        questions.Any(q => !string.IsNullOrWhiteSpace(q.Context) || q.Answers.Any(a => !string.IsNullOrWhiteSpace(a.Text)));
+    private readonly List<QuestionForm> questions = [QuestionForm.Empty(), QuestionForm.Empty()];
+    private readonly HashSet<Guid> selectedExhibitions = [];
+    private IReadOnlyList<ExhibitionResponse>? exhibitions;
+    private string? error;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            exhibitions = (await ExhibitionService.GetAllExhibitionsAsync()).OrderBy(e => e.Title).ToList();
+            try
+            {
+                existingQuizzes = await AdminQuizzes.GetAllQuizzesAsync();
+            }
+            catch (AdminApiException)
+            {
+                // Uden listen vises bare ingen advarsel
+            }
+        }
+        catch (HttpRequestException)
+        {
+            exhibitions = [];
+            error = "Udstillingerne kunne ikke hentes. Quizzen kan stadig oprettes og knyttes til en udstilling senere.";
+        }
+    }
+
+    // Quizzer der allerede er koblet til udstillingen. Startsiden viser kun én quiz
+    private IReadOnlyList<QuizResponse> existingQuizzes = [];
+
+    private List<string> QuizzesOn(Guid exhibitionId) =>
+        existingQuizzes.Where(q => q.ExhibitionIds.Contains(exhibitionId)).Select(q => q.Title).ToList();
+
+    private void Toggle(Guid exhibitionId, bool on)
+    {
+        if (on)
+            selectedExhibitions.Add(exhibitionId);
+        else
+            selectedExhibitions.Remove(exhibitionId);
+    }
+
+    private string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return "Quizzen skal have en titel.";
+
+        if (questions.Count < MinQuestions)
+            return $"En quiz skal have mindst {MinQuestions} spørgsmål.";
+
+        for (var i = 0; i < questions.Count; i++)
+            if (questions[i].Validate() is { } questionError)
+                return $"Spørgsmål {i + 1}: {questionError}";
+
+        return null;
+    }
+
+    private async Task SaveAsync()
+    {
+        error = Validate();
+        if (error is not null)
+            return;
+
+        isSaving = true;
+        try
+        {
+            var request = new QuizCreateRequest(title.Trim(), questions.Select(q => q.ToCreateRequest()).ToList());
+            var quizId = await AdminQuizzes.CreateQuizAsync(request);
+
+            // Quizzen findes nu. Hvis en tilknytning fejler, kan den rettes på quizzens side
+            var linkFailed = false;
+            foreach (var exhibitionId in selectedExhibitions)
+            {
+                try
+                {
+                    await AdminQuizzes.LinkToExhibitionAsync(quizId, exhibitionId);
+                }
+                catch (AdminApiException)
+                {
+                    linkFailed = true;
+                }
+            }
+
+            if (linkFailed)
+                Notifications.Notify(NotificationSeverity.Warning, "Quizzen er oprettet",
+                    "Men den kunne ikke knyttes til alle udstillinger. Prøv igen her.");
+            else
+                Notifications.Notify(NotificationSeverity.Success, "Oprettet", $"\"{title.Trim()}\" er oprettet.");
+
+            isCreated = true;
+            NavigationManager.NavigateTo($"admin/quizzer/{quizId}");
+        }
+        catch (AdminApiException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
