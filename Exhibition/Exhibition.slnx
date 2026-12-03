@@ -1,4 +1,4 @@
-<Solution>
+﻿<Solution>
   <Folder Name="/Solution Items/">
     <File Path="../.github/workflows/build-and-push.yml" />
     <File Path="../docker-compose.yml" />
@@ -44,6 +44,9 @@
   <Folder Name="/tests/Core/">
     <Project Path="tests/Core/Core.ApplicationLib.Tests/Core.ApplicationLib.Tests.csproj" />
     <Project Path="tests/Core/Core.DomainLib.Tests/Core.DomainLib.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/FactService/">
+    <Project Path="tests/FactService/FactService.ApplicationLib.Tests/FactService.ApplicationLib.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/QuizService/">
     <Project Path="tests/QuizService/QuizService.ApplicationLib.Tests/QuizService.ApplicationLib.Tests.csproj" />

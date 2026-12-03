@@ -14,20 +14,20 @@ public class EfMediaBoxQueryHandlerImpl(FactServiceDbContext db) : IMediaBoxQuer
     public async Task<IReadOnlyList<MediaBoxDto>> GetAllAsync() =>
         await db.MediaBoxes
             .AsNoTracking()
-            .Select(f => new MediaBoxDto(f.Id, f.Context, f.MediaUrl))
+            .Select(f => new MediaBoxDto(f.Id, f.Context ?? "", f.MediaUrl ?? ""))
             .ToListAsync();
 
     public async Task<MediaBoxDto?> GetMediaBoxByIdAsync(Guid id) =>
         await db.MediaBoxes
             .AsNoTracking()
             .Where(f => f.Id == id)
-            .Select(f => new MediaBoxDto(f.Id, f.Context, f.MediaUrl))
+            .Select(f => new MediaBoxDto(f.Id, f.Context ?? "", f.MediaUrl ?? ""))
             .FirstOrDefaultAsync();
 
     public async Task<IReadOnlyList<MediaBoxDto>> GetByFactPageIdAsync(Guid factPageId) =>
         await db.MediaBoxes
             .AsNoTracking()
             .Where(f => f.FactPageId == factPageId)
-            .Select(f => new MediaBoxDto(f.Id, f.Context, f.MediaUrl))
+            .Select(f => new MediaBoxDto(f.Id, f.Context ?? "", f.MediaUrl ?? ""))
             .ToListAsync();
 }

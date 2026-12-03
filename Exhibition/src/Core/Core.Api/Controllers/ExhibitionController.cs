@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Core.Api.Controllers;
@@ -16,6 +16,7 @@ using Exhibition.SharedKernelLib.Exceptions;
 public class ExhibitionController(
     ICreateExhibitionHandler create,
     IUpdateExhibitionHandler update,
+    IChangeExhibitionThemeHandler changeTheme,
     IDeleteExhibitionHandler delete,
     IExhibitionQueries queries) : ControllerBase
 {
@@ -130,6 +131,37 @@ public class ExhibitionController(
         catch (NotFoundException)
         {
             return NotFound();
+        }
+    }
+
+    // PUT theme
+    [HttpPut("{exhibitionId:Guid}/theme")] // api/exhibition/{exhibitionId}/theme
+    [Authorize] // Kun administratorer med gyldig JWT
+    [EndpointSummary("Change the colour theme of an exhibition")]
+    [EndpointDescription("Sets the colour theme the kiosk uses for the exhibition (e.g. \"skov\" or \"hav\"). Lowercase letters, digits and hyphens, max 30 characters. Empty means the default theme.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ChangeTheme(Guid exhibitionId, ExhibitionThemeRequest request)
+    {
+        try
+        {
+            await changeTheme.HandleAsync(new ExhibitionThemeCommand(exhibitionId, request.Theme));
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
         }
     }
 }

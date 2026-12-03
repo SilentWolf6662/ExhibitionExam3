@@ -27,7 +27,7 @@ jobs:
 
       # Exit code 8 = ingen tests fundet, fjern når der er tests
       - name: Test
-        run: dotnet test --solution Exhibition/Exhibition.slnx --no-build -c Release --ignore-exit-code 8
+        run: dotnet test --solution Exhibition/Exhibition.slnx --no-build -c Release
 
   # CD, bygger alle images, men pusher kun til ghcr.io ved pull-request accept til main
   docker-images:
@@ -45,6 +45,9 @@ jobs:
             dockerfile: Exhibition/src/Core/Core.Api/Dockerfile
           - service: quizapi
             dockerfile: Exhibition/src/QuizService/QuizService.Api/Dockerfile
+          # Samme navn som i docker-compose.yml (ghcr.io/.../fact-api)
+          - service: fact-api
+            dockerfile: Exhibition/src/FactService/FactService.Api/Dockerfile
           - service: gateway
             dockerfile: Exhibition/src/Proxy/Exhibition.Yarp/Dockerfile
           - service: web

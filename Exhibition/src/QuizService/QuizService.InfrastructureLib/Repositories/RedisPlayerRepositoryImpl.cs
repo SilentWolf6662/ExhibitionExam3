@@ -17,12 +17,18 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 {
     private readonly IDatabase _db = redis.GetDatabase();
 
+    // Så længe gemmes en spiller efter seneste svar ("Prøv igen" virker inden for den tid)
+    private static readonly TimeSpan PlayerLifetime = TimeSpan.FromDays(1);
+
     public async Task AddAsync(Player player)
     {
         // Transaktion, så hash og id-set altid gemmes sammen
         var transaction = _db.CreateTransaction();
 
         _ = transaction.HashSetAsync(RedisKeys.Player(player.Id), ToHash(player));
+        // Spillere ryddes selv op efter et døgn, så kiosken ikke samler tusindvis af gamle spillere.
+        // Highscoren ligger i Core og påvirkes ikke
+        _ = transaction.KeyExpireAsync(RedisKeys.Player(player.Id), PlayerLifetime);
         _ = transaction.SetAddAsync(RedisKeys.PlayerIds, player.Id.ToString());
 
         if (!await transaction.ExecuteAsync())
@@ -63,6 +69,7 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 
         _ = transaction.HashSetAsync(key, ToHash(player));
         _ = transaction.HashSetAsync(key, RedisVersion.Field, player.Version + 1);
+        _ = transaction.KeyExpireAsync(key, PlayerLifetime); // Et døgn fra seneste svar
 
         if (!await transaction.ExecuteAsync())
             throw new ConcurrencyException("Spilleren er ændret eller slettet imens. Hent den igen og prøv igen");
@@ -74,6 +81,7 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
         new HashEntry(RedisKeys.PlayerFields.QuizId, player.QuizId.ToString()),
         new HashEntry(RedisKeys.PlayerFields.TotalQuestions, player.TotalQuestions),
         new HashEntry(RedisKeys.PlayerFields.CorrectAnswers, player.CorrectAnswers),
+        new HashEntry(RedisKeys.PlayerFields.IsPreview, player.IsPreview ? 1 : 0),
         new HashEntry(RedisKeys.PlayerFields.StartedAt, player.StartedAt.ToString("O")),
         new HashEntry(RedisKeys.PlayerFields.FinishedAt, player.FinishedAt?.ToString("O") ?? ""), // Tom = ikke færdig
         new HashEntry(RedisKeys.PlayerFields.Answers, JsonSerializer.Serialize(
@@ -94,6 +102,9 @@ public class RedisPlayerRepositoryImpl(IConnectionMultiplexer redis) : IPlayerRe
 
         if (fields.TryGetValue(RedisKeys.PlayerFields.CorrectAnswers, out var correct))
             SetProperty(player, nameof(Player.CorrectAnswers), int.Parse(correct));
+
+        if (fields.TryGetValue(RedisKeys.PlayerFields.IsPreview, out var preview))
+            SetProperty(player, nameof(Player.IsPreview), preview == "1");
 
         if (fields.TryGetValue(RedisKeys.PlayerFields.StartedAt, out var started))
             SetProperty(player, nameof(Player.StartedAt), DateTime.Parse(started, null, DateTimeStyles.RoundtripKind));

@@ -128,6 +128,25 @@
     color: #8a5a00;
 }
 
+/* Ændringer, der endnu ikke er gemt */
+.admin-main ::deep .tag.unsaved {
+    background: #e0ecff;
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+/* Noget gæsterne ikke ser, eller som kan give et uventet resultat */
+.admin-main ::deep .tag.warning {
+    background: #fde8e8;
+    color: #9b1c1c;
+}
+
+/* Nummererede trin i en forklaring */
+.admin-main ::deep ol.steps {
+    padding-left: 1.25rem;
+    margin-bottom: 0.5rem;
+}
+
 .admin-main ::deep .table td,
 .admin-main ::deep .table th {
     vertical-align: middle;
@@ -137,4 +156,21 @@
     .admin-main {
         padding: 1rem;
     }
+}
+
+/* Login ovenpå siden, når tokenet er udløbet. Siden bagved (og det der er skrevet) bliver stående */
+.relogin-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(17, 24, 39, 0.55);
+}
+
+.relogin-overlay ::deep .login {
+    margin: 0;
+    width: 100%;
 }

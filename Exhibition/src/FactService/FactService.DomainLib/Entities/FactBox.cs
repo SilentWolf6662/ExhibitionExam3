@@ -26,9 +26,10 @@ public class FactBox
     public void Update(string? title, string? content)
     {
         if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(content))
-            throw new DomainException("En medie-faktaboks skal have tekst eller medie");
+            throw new DomainException("En faktaboks skal have en overskrift eller en tekst");
 
-        Title = string.IsNullOrWhiteSpace(Title) ? null : title.Trim();
-        Content = string.IsNullOrWhiteSpace(Content) ? null : content.Trim();
+        // De nye værdier (title/content) tjekkes, ikke de gamle (Title/Content)
+        Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        Content = string.IsNullOrWhiteSpace(content) ? null : content.Trim();
     }
 }

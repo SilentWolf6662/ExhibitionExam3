@@ -1,4 +1,4 @@
-using Core.ApplicationLib.Handlers;
+﻿using Core.ApplicationLib.Handlers;
 using Core.ApplicationLib.Repositories;
 using Core.FacadeLib.Commands.DTOs;
 using Exhibition.SharedKernelLib.Exceptions;
@@ -107,5 +107,29 @@ public class ExhibitionHandlerTest
             handler.HandleAsync(new ExhibitionDeleteCommand(Guid.NewGuid())));
 
         repository.Verify(r => r.DeleteAsync(It.IsAny<Exhibition>()), Times.Never);
+    }
+
+    // ---------- Farvetema ----------
+
+    [Fact]
+    public async Task ChangeTheme_Saves_Theme()
+    {
+        var exhibition = Exhibition.Create("Affaldets rejse");
+        repository.Setup(r => r.GetByIdAsync(exhibition.Id)).ReturnsAsync(exhibition);
+        var handler = new ChangeExhibitionThemeHandler(repository.Object);
+
+        await handler.HandleAsync(new ExhibitionThemeCommand(exhibition.Id, "hav"));
+
+        Assert.Equal("hav", exhibition.Theme);
+        repository.Verify(r => r.UpdateAsync(exhibition), Times.Once);
+    }
+
+    [Fact]
+    public async Task ChangeTheme_Throws_NotFound_When_Missing()
+    {
+        var handler = new ChangeExhibitionThemeHandler(repository.Object);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            handler.HandleAsync(new ExhibitionThemeCommand(Guid.NewGuid(), "hav")));
     }
 }

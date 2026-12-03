@@ -78,7 +78,9 @@ public static class InfrastructureDI
         var connectionString = builder.Configuration.GetConnectionString("coredb")
             ?? throw new InvalidOperationException("Connection string 'coredb' mangler");
 
-        builder.Services.AddDbContext<QuizServiceDbContext>(options => options.UseMySQL(connectionString));
+        // Egen historik-tabel, fordi Core, QuizService og FactService deler databasen "coredb"
+        builder.Services.AddDbContext<QuizServiceDbContext>(options => options.UseMySQL(connectionString,
+            mysql => mysql.MigrationsHistoryTable("__EFMigrationsHistory_QuizService")));
 
         builder.Services.AddScoped<IQuizQueries, EfQuizQueryHandlerImpl>();
         builder.Services.AddScoped<IQuizRepository, EfQuizRepositoryImpl>();

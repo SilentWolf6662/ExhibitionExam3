@@ -32,8 +32,22 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
 
         var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
 
+        // Faktabokse gemt før FactPageId kom med i hashen har ikke feltet
+        var factPageId = fields.TryGetValue(RedisKeys.FactBoxFields.FactPageId, out var pageIdText)
+            ? Guid.Parse(pageIdText)
+            : Guid.Empty;
+
+        // Gammel boks uden feltet: faktasiden findes via dens liste, og feltet gemmes, så det kun sker én gang
+        if (factPageId == Guid.Empty)
+        {
+            factPageId = await RedisFactPageLookup.FindOwnerPageAsync(_db, Id, RedisKeys.FactPageFields.FactBoxIds);
+            if (factPageId != Guid.Empty)
+                await _db.HashSetAsync(RedisKeys.FactBox(Id), RedisKeys.FactBoxFields.FactPageId, factPageId.ToString());
+        }
+
         return Restore(
             Id,
+            factPageId,
             fields[RedisKeys.FactBoxFields.Title],
             fields[RedisKeys.FactBoxFields.Content]);
     }
@@ -66,6 +80,8 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
     private static HashEntry[] ToHash(FactBox factBox) =>
     [
         new HashEntry(RedisKeys.FactBoxFields.Id, factBox.Id.ToString()),
+        // Bruges til at finde faktasidens bokse og faktasiden ved sletning
+        new HashEntry(RedisKeys.FactBoxFields.FactPageId, factBox.FactPageId.ToString()),
         new HashEntry(RedisKeys.FactBoxFields.Title, factBox.Title ?? string.Empty),
         new HashEntry(RedisKeys.FactBoxFields.Content, factBox.Content ?? string.Empty),
     ];
@@ -74,10 +90,11 @@ public class RedisFactBoxRepositoryImpl(IConnectionMultiplexer redis) : IFactBox
     // Genskaber en gemt factBox på samme måde som EF Core gør: via private constructors og private setters.
     // FactBox.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
     // så CorrectAnswerId ikke længere ville passe
-    private static FactBox Restore(Guid id, string title, string content)
+    private static FactBox Restore(Guid id, Guid factPageId, string title, string content)
     {
         var factBox = (FactBox)Activator.CreateInstance(typeof(FactBox), nonPublic: true)!;
         typeof(FactBox).GetProperty(nameof(FactBox.Id))!.SetValue(factBox, id);
+        typeof(FactBox).GetProperty(nameof(FactBox.FactPageId))!.SetValue(factBox, factPageId);
         factBox.Update(title, content);
 
         return factBox;

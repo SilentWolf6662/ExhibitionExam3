@@ -51,6 +51,13 @@ namespace Core.InfrastructureLib.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasDefaultValue("skov");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -62,6 +69,30 @@ namespace Core.InfrastructureLib.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Exhibitions", (string)null);
+                });
+
+            modelBuilder.Entity("Core.DomainLib.Entities.Highscore", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("AchievedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CorrectAnswers")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuizId");
+
+                    b.ToTable("Highscores", (string)null);
                 });
 #pragma warning restore 612, 618
         }

@@ -1,9 +1,14 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 using Exhibition.SharedKernelLib.Exceptions;
 using Shared.Exhibition.ContractsLib.Requests;
+using Core.FacadeLib.Queries.Interfaces;
+using Exhibition.ContractsLib.Responses;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Core.Api.Controllers;
 
@@ -12,7 +17,10 @@ namespace Core.Api.Controllers;
 [Tags("Administrator")]
 public class AdministratorController(
     ICreateAdministratorHandler create,
-    ILoginAdministratorHandler login) : ControllerBase
+    ILoginAdministratorHandler login,
+    IChangeAdministratorPasswordHandler changePassword,
+    IDeleteAdministratorHandler delete,
+    IAdministratorQueries queries) : ControllerBase
 {
     // Samme navn som AddExhibitionAuthentication læser tokenet fra
     private const string AccessTokenCookie = "accessToken";
@@ -42,9 +50,80 @@ public class AdministratorController(
         }
     }
 
+    // GET all administrators
+    [HttpGet] // api/administrator
+    [Authorize] // Kun administratorer med gyldig JWT
+    [EndpointSummary("Get all administrators")]
+    [EndpointDescription("Returns id and username of every administrator, sorted by username. Never returns password hashes.")]
+    [ProducesResponseType<IReadOnlyList<AdministratorResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<AdministratorResponse>>> GetAll()
+    {
+        var list = await queries.GetAllAsync();
+        return Ok(list.Select(a => new AdministratorResponse(a.Id, a.Username)).ToList());
+    }
+
+    // PUT new password
+    [HttpPut("{administratorId:Guid}/password")] // api/administrator/{administratorId}/password
+    [Authorize] // Kun administratorer med gyldig JWT
+    [EndpointSummary("Set a new password for an administrator")]
+    [EndpointDescription("Sets a new password (at least 8 characters) for yourself or another administrator, e.g. if it is forgotten.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangePassword(Guid administratorId, AdministratorPasswordRequest request)
+    {
+        try
+        {
+            await changePassword.HandleAsync(new AdministratorChangePasswordCommand(administratorId, request.Password));
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    // DELETE administrator
+    [HttpDelete("{administratorId:Guid}")] // api/administrator/{administratorId}
+    [Authorize] // Kun administratorer med gyldig JWT
+    [EndpointSummary("Delete an administrator")]
+    [EndpointDescription("Deletes an administrator. You cannot delete yourself, and the last administrator cannot be deleted. Note: the administrator from the configuration (Admin:Username) is created again at startup if it is missing.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid administratorId)
+    {
+        // Id'et på den der er logget ind står i tokenet ("sub", som ASP.NET kan have omdøbt til NameIdentifier)
+        var currentId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        if (!Guid.TryParse(currentId, out var currentAdministratorId))
+            return Unauthorized();
+
+        try
+        {
+            await delete.HandleAsync(new AdministratorDeleteCommand(administratorId, currentAdministratorId));
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     // LOGIN
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")] // Højst 10 forsøg pr. minut, se Program.cs
     [EndpointSummary("Log in as administrator")]
     [EndpointDescription("Checks username and password. On success returns a JWT in the body (send it as 'Authorization: Bearer <token>') and also sets it in an HttpOnly 'accessToken' cookie.")]
     [ProducesResponseType<LoginResultDto>(StatusCodes.Status200OK)]

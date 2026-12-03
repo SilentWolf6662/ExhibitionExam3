@@ -18,6 +18,7 @@ public class FactPageController(
     IDeleteFactPageHandler delete,
     ILinkFactPageToExhibitionHandler linkToExhibition,
     IUnlinkFactPageFromExhibitionHandler unlinkFromExhibition,
+    ISetFactPageButtonHandler setButton,
     IFactPageQueries queries) : ControllerBase
 {
     // GET all factpages
@@ -210,6 +211,38 @@ public class FactPageController(
         catch (DomainException ex)
         {
             // 400 hvis factpage ikke er koblet til udstillingen
+            return BadRequest(ex.Message);
+        }
+    }
+
+    // PUT button on exhibition start page
+    [HttpPut("{factPageId:Guid}/exhibition/{exhibitionId:Guid}/button")] // api/fact-page/{factPageId}/exhibition/{exhibitionId}/button
+    [Authorize] // Kun administratorer med gyldig JWT
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Set the start page button of a factpage on an exhibition")]
+    [EndpointDescription("Chooses which of the exhibition's two fact buttons (Slot 1 or 2) opens the factpage, and the button text. Slot null removes the button. If another factpage on the same exhibition had the button, it loses it. The factpage must be linked to the exhibition.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetFactPageButton(Guid factPageId, Guid exhibitionId, FactPageButtonRequest request)
+    {
+        try
+        {
+            await setButton.HandleAsync(new SetFactPageButtonCommand(factPageId, exhibitionId, request.Slot, request.Text));
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            // 400 fx ikke koblet til udstillingen, ugyldig knap eller manglende tekst
             return BadRequest(ex.Message);
         }
     }

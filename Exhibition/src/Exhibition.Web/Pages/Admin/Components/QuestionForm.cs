@@ -1,4 +1,4 @@
-using Exhibition.ContractsLib.Requests;
+﻿using Exhibition.ContractsLib.Requests;
 using Exhibition.ContractsLib.Responses;
 
 namespace Exhibition.Web.Pages.Admin.Components
@@ -78,6 +78,10 @@ namespace Exhibition.Web.Pages.Admin.Components
 
             return null;
         }
+
+        // Spørgsmålets indhold som én tekst, så siden kan se, om der er ændret noget siden redigeringen startede
+        public string Signature() =>
+            string.Join("\u001f", new[] { Context.Trim(), CorrectIndex.ToString() }.Concat(Answers.Select(a => a.Text.Trim())));
 
         private List<string> AnswerTexts => Answers.Select(a => a.Text.Trim()).ToList();
 

@@ -10,5 +10,14 @@ namespace Exhibition.Web.ServiceInterfaces
 
         // Opretter en ny administrator og returnerer id'et
         Task<Guid> CreateAdministratorAsync(string username, string password);
+
+        // Alle administratorer (id og brugernavn)
+        Task<IReadOnlyList<Exhibition.ContractsLib.Responses.AdministratorResponse>> GetAdministratorsAsync();
+
+        // Ny adgangskode til en administrator (sig selv eller en kollega)
+        Task ChangePasswordAsync(Guid administratorId, string password);
+
+        // Sletter en administrator. API'et afviser at slette sig selv og den sidste
+        Task DeleteAdministratorAsync(Guid administratorId);
     }
 }

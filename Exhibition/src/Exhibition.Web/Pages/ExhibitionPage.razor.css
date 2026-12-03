@@ -1,4 +1,4 @@
-/* Startsidens blobs: 2 kolonner, så fire blobs står i 2 rækker og 2 kolonner.
+﻿/* Startsidens blobs: 2 kolonner, så fire blobs står i 2 rækker og 2 kolonner.
    Hver blob står midt i sin celle, så rækkerne ser lige ud, selvom teksterne er forskellig længde */
 .blob-grid {
     display: grid;
@@ -143,8 +143,13 @@
     justify-content: center;
     text-align: center;
     width: max-content;
-    min-width: 10rem; /* Store trykflader til fingre på touchskærmen */
-    max-width: 16rem;
+    min-width: 12rem; /* Store trykflader til fingre på touchskærmen */
+    max-width: 18rem;
+    /* Stor tekst i overskrifternes serif, så knappen kan læses på afstand */
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.2;
     padding: 1.75rem; /* Holder teksten inden for blobbens kant (formen går ind til ~12% fra kanten) */
     overflow-wrap: anywhere; /* Meget lange ord brydes i stedet for at stikke ud */
     /* Touch: */
@@ -250,4 +255,18 @@
         93.5% 30.6%, 90.7% 26.9%, 87.4% 23.5%, 83.8% 20.5%,
         80.0% 17.8%, 76.2% 15.2%, 72.2% 12.7%, 68.3% 10.0%
     );
+}
+
+/* Beskrivelsen står øverst, da titlen er i baren. Lidt luft under baren.
+   Højst to linjer (resten afkortes med "..."), så en lang beskrivelse fra admin ikke skubber knapperne ned */
+.exhibition-description {
+    margin-top: 1.25rem;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }

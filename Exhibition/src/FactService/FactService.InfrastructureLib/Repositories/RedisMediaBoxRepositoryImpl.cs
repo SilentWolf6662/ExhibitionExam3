@@ -32,8 +32,22 @@ public class RedisMediaBoxRepositoryImpl(IConnectionMultiplexer redis) : IMediaB
 
         var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
 
+        // Mediebokse gemt før FactPageId kom med i hashen har ikke feltet
+        var factPageId = fields.TryGetValue(RedisKeys.MediaBoxFields.FactPageId, out var pageIdText)
+            ? Guid.Parse(pageIdText)
+            : Guid.Empty;
+
+        // Gammel boks uden feltet: faktasiden findes via dens liste, og feltet gemmes, så det kun sker én gang
+        if (factPageId == Guid.Empty)
+        {
+            factPageId = await RedisFactPageLookup.FindOwnerPageAsync(_db, Id, RedisKeys.FactPageFields.MediaBoxIds);
+            if (factPageId != Guid.Empty)
+                await _db.HashSetAsync(RedisKeys.MediaBox(Id), RedisKeys.MediaBoxFields.FactPageId, factPageId.ToString());
+        }
+
         return Restore(
             Id,
+            factPageId,
             fields[RedisKeys.MediaBoxFields.Context],
             fields[RedisKeys.MediaBoxFields.MediaUrl]);
     }
@@ -66,6 +80,8 @@ public class RedisMediaBoxRepositoryImpl(IConnectionMultiplexer redis) : IMediaB
     private static HashEntry[] ToHash(MediaBox mediaBox) =>
     [
         new HashEntry(RedisKeys.MediaBoxFields.Id, mediaBox.Id.ToString()),
+        // Bruges til at finde faktasidens mediebokse og faktasiden ved sletning
+        new HashEntry(RedisKeys.MediaBoxFields.FactPageId, mediaBox.FactPageId.ToString()),
         new HashEntry(RedisKeys.MediaBoxFields.Context, mediaBox.Context ?? string.Empty),
         new HashEntry(RedisKeys.MediaBoxFields.MediaUrl, mediaBox.MediaUrl ?? string.Empty),
     ];
@@ -74,10 +90,11 @@ public class RedisMediaBoxRepositoryImpl(IConnectionMultiplexer redis) : IMediaB
     // Genskaber en gemt mediaBox på samme måde som EF Core gør: via private constructors og private setters.
     // MediaBox.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
     // så CorrectAnswerId ikke længere ville passe
-    private static MediaBox Restore(Guid id, string title, string content)
+    private static MediaBox Restore(Guid id, Guid factPageId, string title, string content)
     {
         var mediaBox = (MediaBox)Activator.CreateInstance(typeof(MediaBox), nonPublic: true)!;
         typeof(MediaBox).GetProperty(nameof(MediaBox.Id))!.SetValue(mediaBox, id);
+        typeof(MediaBox).GetProperty(nameof(MediaBox.FactPageId))!.SetValue(mediaBox, factPageId);
         mediaBox.Update(title, content);
 
         return mediaBox;

@@ -4,5 +4,6 @@ using System.Text;
 
 namespace QuizService.FacadeLib.Commands.DTOs
 {
-    public record PlayerCreateCommand(Guid QuizId);
+    // IsPreview: forhåndsvisning fra admin-siden, så resultatet ikke kommer på highscoren
+    public record PlayerCreateCommand(Guid QuizId, bool IsPreview = false);
 }

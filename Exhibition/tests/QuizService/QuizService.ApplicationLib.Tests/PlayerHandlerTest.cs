@@ -1,4 +1,4 @@
-using Exhibition.ContractsLib.Events;
+﻿using Exhibition.ContractsLib.Events;
 using Exhibition.SharedKernelLib.Exceptions;
 using Moq;
 using QuizService.ApplicationLib.Events;
@@ -148,6 +148,32 @@ public class PlayerHandlerTest
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
             AnswerHandler().HandleAsync(new PlayerAnswerCreateCommand(Guid.NewGuid(), question.Id, TestData.CorrectAnswer(question))));
+    }
+
+    // Forhåndsvisning fra admin-siden: svarene bedømmes, men intet "quiz-completed", så resultatet ikke kommer på highscoren
+    [Fact]
+    public async Task Preview_Player_Does_Not_Publish_Quiz_Completed()
+    {
+        var player = Player.Create(quiz, isPreview: true);
+        players.Setup(r => r.GetByIdAsync(player.Id)).ReturnsAsync(player);
+        var handler = AnswerHandler();
+
+        foreach (var question in quiz.Questions)
+            await handler.HandleAsync(Answer(player, question, TestData.CorrectAnswer(question)));
+
+        Assert.True(player.IsFinished);
+        Assert.Equal(2, player.CorrectAnswers);
+        events.Verify(e => e.PublishAsync(It.IsAny<string>(), It.IsAny<QuizCompletedEvent>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreatePlayer_Saves_Preview_Flag()
+    {
+        var handler = new CreatePlayerHandler(players.Object, quizzes.Object);
+
+        await handler.HandleAsync(new PlayerCreateCommand(quiz.Id, IsPreview: true));
+
+        players.Verify(r => r.AddAsync(It.Is<Player>(p => p.IsPreview)), Times.Once);
     }
 
     // ---------- Prøv igen ----------

@@ -47,7 +47,7 @@ public class MediaBoxController(
 
     // GET mediaboxes by fact page id
     // Route tilføjes til fact-page, ikke media-box med "~"
-    [HttpGet("~/api/FactPage/{factPageId:Guid}/media-box")] // api/fact-page/{factPageId}/media-box
+    [HttpGet("~/api/fact-page/{factPageId:Guid}/media-box")] // api/fact-page/{factPageId}/media-box
     [EndpointSummary("Get the mediaboxes of a fact page")]
     [EndpointDescription("Returns the mediaboxes of one fact page. The list is empty if the fact page has no mediaboxes.")]
     [ProducesResponseType<IReadOnlyList<MediaBoxResponse>>(StatusCodes.Status200OK)]

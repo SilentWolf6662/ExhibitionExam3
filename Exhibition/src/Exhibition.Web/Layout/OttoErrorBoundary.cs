@@ -1,4 +1,4 @@
-using Exhibition.Web.Services;
+﻿using Exhibition.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -21,6 +21,6 @@ public class OttoErrorBoundary : ErrorBoundary
 
         // Otto skal kunne ses, også hvis siden havde skjult ham (fx quizresultatet)
         LayoutState.SetDecoration(true);
-        LayoutState.OttoSay("Undskyld, jeg kunne ikke vise siden lige nu. Prøv igen om lidt, eller gå tilbage til startsiden.");
+        LayoutState.OttoSay("Undskyld, jeg kunne ikke vise siden lige nu. Prøv igen om lidt, eller gå tilbage til startskærmen.");
     }
 }

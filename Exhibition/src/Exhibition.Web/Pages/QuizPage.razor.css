@@ -30,6 +30,60 @@
     text-align: center;
 }
 
+    /* Som de andre sidetitler (.page-title i app.css): kraftig og i udstillingens farve */
+    .quiz-header h1 {
+        font-family: var(--font-heading);
+        font-size: clamp(2.1rem, 3.2vw, 2.9rem);
+        font-weight: 700;
+        color: var(--kiosk-theme, #1f5f3a);
+        margin: 1rem 1rem 0.25rem;
+    }
+
     .quiz-header p {
         font-size: 1.2rem;
     }
+
+/* Vises kun ved forhåndsvisning fra admin-siden (?preview=true) */
+.preview-banner {
+    max-width: 720px;
+    margin: 0 auto 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    /* I udstillingens farver (lys baggrund, mørk tekst) som resten af skærmen */
+    background: var(--kiosk-theme-light, #e6f2ea);
+    color: var(--kiosk-theme-dark, #174a2d);
+    font-weight: 600;
+    text-align: center;
+}
+
+/* Fremdriftslinje under "Spørgsmål X af Y" */
+.quiz-progress {
+    max-width: 520px;
+    height: 14px;
+    margin: 0.25rem auto 1.25rem;
+    border-radius: 999px;
+    background: var(--kiosk-line, #e2dccd);
+    overflow: hidden;
+}
+
+.quiz-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--kiosk-theme, #1f5f3a);
+    transition: width 0.4s ease;
+}
+
+/* Resultatets overskrift ("Du fik 7 ud af 10 rigtige") som de andre sidetitler */
+.result-score {
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: clamp(2rem, 3vw, 2.6rem);
+    font-weight: 700;
+    color: var(--kiosk-theme, #1f5f3a);
+    margin: 1rem 1rem 1.5rem;
+}
+
+.result-percent {
+    font-weight: 400;
+    opacity: 0.8;
+}

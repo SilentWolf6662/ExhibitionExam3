@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Core.FacadeLib.Queries.DTOs
 {
-    public record ExhibitionDto(Guid Id, string Title, string? Description);
+    // Theme: farvetemaet skærmen bruger for udstillingen
+    public record ExhibitionDto(Guid Id, string Title, string? Description, string Theme);
 }

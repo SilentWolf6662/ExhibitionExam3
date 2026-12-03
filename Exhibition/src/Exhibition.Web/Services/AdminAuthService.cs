@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Exhibition.Web.ServiceInterfaces;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
@@ -36,6 +36,10 @@ namespace Exhibition.Web.Services
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                     return false;
 
+                // API'et tillader kun 10 forsøg pr. minut
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                    throw new AdminApiException("For mange forsøg. Vent et minut, og prøv igen.");
+
                 if (!response.IsSuccessStatusCode)
                     throw new AdminApiException("Serveren kunne ikke logge dig ind. Prøv igen om lidt.");
 
@@ -63,5 +67,14 @@ namespace Exhibition.Web.Services
 
         public Task<Guid> CreateAdministratorAsync(string username, string password) =>
             api.SendAsync<Guid>(HttpMethod.Post, "api/administrator", new AdministratorCreateRequest(username, password));
+
+        public Task<IReadOnlyList<Exhibition.ContractsLib.Responses.AdministratorResponse>> GetAdministratorsAsync() =>
+            api.GetAsync<IReadOnlyList<Exhibition.ContractsLib.Responses.AdministratorResponse>>("api/administrator");
+
+        public Task ChangePasswordAsync(Guid administratorId, string password) =>
+            api.SendAsync(HttpMethod.Put, $"api/administrator/{administratorId}/password", new AdministratorPasswordRequest(password));
+
+        public Task DeleteAdministratorAsync(Guid administratorId) =>
+            api.SendAsync(HttpMethod.Delete, $"api/administrator/{administratorId}");
     }
 }

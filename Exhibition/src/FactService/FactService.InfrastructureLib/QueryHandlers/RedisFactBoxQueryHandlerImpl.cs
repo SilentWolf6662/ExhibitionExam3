@@ -37,9 +37,13 @@ public class RedisFactBoxQueryHandlerImpl(IConnectionMultiplexer redis) : IFactB
         var hashes = await Task.WhenAll(tasks);
 
         // Kun factboxes hvor feltet FactPageId matcher
+        // Bokse gemt før FactPageId kom med i hashen, findes via faktasidens liste
+        var listed = await RedisFactPageLookup.BoxIdsOnPageAsync(_db, factPageId, RedisKeys.FactPageFields.FactBoxIds);
+
         var factPageIdText = factPageId.ToString();
         return hashes
-            .Where(h => h.Any(e => e.Name == RedisKeys.FactBoxFields.FactPageId && e.Value == factPageIdText))
+            .Where(h => h.Any(e => e.Name == RedisKeys.FactBoxFields.FactPageId && e.Value == factPageIdText) ||
+                        h.Any(e => e.Name == RedisKeys.FactBoxFields.Id && Guid.TryParse(e.Value.ToString(), out var id) && listed.Contains(id)))
             .Select(ToDto)
             .ToList();
     }

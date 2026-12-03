@@ -70,6 +70,7 @@ public static class RedisKeys
         public const string FinishedAt = "FinishedAt";
         public const string TotalQuestions = "TotalQuestions";
         public const string CorrectAnswers = "CorrectAnswers";
+        public const string IsPreview = "IsPreview";
 
         // Svarene gemmes som JSON, se StoredPlayerAnswer
         public const string Answers = "Answers";

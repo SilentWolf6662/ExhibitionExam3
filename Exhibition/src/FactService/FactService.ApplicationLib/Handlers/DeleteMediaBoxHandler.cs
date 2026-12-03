@@ -16,7 +16,7 @@ namespace FactService.ApplicationLib.Handlers
                        ?? throw new NotFoundException("FactPage findes ikke");
 
             // Faktasiden fjerner medieboksen
-            factPage.RemoveFactBox(mediaBox.Id);
+            factPage.RemoveMediaBox(mediaBox.Id);
 
             await factPages.UpdateAsync(factPage);
         }

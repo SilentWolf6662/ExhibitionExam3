@@ -1,4 +1,4 @@
-using Exhibition.SharedKernelLib.Exceptions;
+﻿using Exhibition.SharedKernelLib.Exceptions;
 
 namespace Core.DomainLib.Entities;
 
@@ -10,6 +10,11 @@ public class Exhibition
     public int Version { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
+
+    // Farvetemaet skærmen bruger for udstillingen (fx "skov" eller "hav"). Navnene og farverne findes i web-appen (KioskThemes)
+    public const string DefaultTheme = "skov";
+    public const int MaxThemeLength = 30;
+    public string Theme { get; private set; } = DefaultTheme;
 
     private Exhibition() { } // Til EF Core
 
@@ -33,5 +38,22 @@ public class Exhibition
 
         Title = title.Trim();
         Description = description?.Trim() ?? string.Empty;
+    }
+
+    // Tomt tema = standard. Kun små bogstaver, tal og bindestreg, så navnet altid kan bruges som nøgle
+    public void ChangeTheme(string? theme)
+    {
+        if (string.IsNullOrWhiteSpace(theme))
+        {
+            Theme = DefaultTheme;
+            return;
+        }
+
+        var value = theme.Trim().ToLowerInvariant();
+
+        if (value.Length > MaxThemeLength || !value.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'))
+            throw new DomainException("Ugyldigt farvetema");
+
+        Theme = value;
     }
 }

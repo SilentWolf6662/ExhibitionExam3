@@ -3,12 +3,13 @@
 }
 
     .result-question h3 {
-        font-size: 1.1rem;
+        font-size: 1.35rem;
         margin: 0.3rem 0 0.6rem;
     }
 
 .result-header {
-    font-size: 0.8rem;
+    font-size: 1rem;
+    font-weight: 600;
     text-transform: uppercase;
     color: #555;
 }
@@ -18,13 +19,13 @@
     align-items: stretch;
     border: 1px solid #ccc;
     border-radius: 4px;
-    margin: 0.35rem 0;
+    margin: 0.4rem 0;
     overflow: hidden;
-    font-size: 0.95rem;
+    font-size: 1.15rem;
 }
 
 .letter {
-    width: 2.2rem;
+    width: 2.6rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -34,7 +35,7 @@
 
 .text {
     flex: 1;
-    padding: 0.5rem 0.75rem;
+    padding: 0.6rem 0.85rem;
 }
 
 .icon {
@@ -79,7 +80,7 @@
     border: 1px solid #ccc;
     border-radius: 4px;
     font-weight: bold;
-    font-size: 0.95rem;
+    font-size: 1.15rem;
 }
 
     .feedback.correct {

@@ -1,0 +1,77 @@
+﻿@page "/fakta/{FactPageSlug}"
+@using Exhibition.Web.Pages.FactPageComponents
+@using Exhibition.Web.ServiceInterfaces
+@using Exhibition.ContractsLib.Responses
+@inject IFactPageService FactPageService
+@inject Exhibition.Web.Services.LayoutState LayoutState
+@inject NavigationManager NavigationManager
+@inject KioskSettings Kiosk
+
+@* En faktaside med tekstbokse (faktabokse) og billeder/videoer (mediebokse) fra FactService.
+   Åbnes fra en fakta-knap på startsiden (vælges på udstillingens side i admin) *@
+<PageTitle>@(factPage?.Title ?? "Fakta")</PageTitle>
+
+@if (factPage is null)
+{
+    <p class="loading-text">Indlæser...</p>
+}
+else
+{
+    <h1 class="page-title">@factPage.Title</h1>
+
+    @if (factBoxes.Count == 0 && mediaBoxes.Count == 0)
+    {
+        <p class="page-subtitle">Der kommer snart mere her.</p>
+    }
+    else
+    {
+        <div class="fact-grid">
+            @foreach (var box in factBoxes)
+            {
+                <FactBoxCard Box="box" @key="box.Id" />
+            }
+            @foreach (var box in mediaBoxes)
+            {
+                <MediaBoxCard Box="box" @key="box.Id" />
+            }
+        </div>
+    }
+}
+
+@code {
+    // Faktasidens titel som URL-del, fx "/fakta/moed-otto-paa-rcv" (se Slug)
+    [Parameter] public string FactPageSlug { get; set; } = "";
+
+    private FactPageResponse? factPage;
+    private IReadOnlyList<FactBoxResponse> factBoxes = [];
+    private IReadOnlyList<MediaBoxResponse> mediaBoxes = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        factPage = null;
+        LayoutState.OttoSay("Et øjeblik, jeg finder fakta frem...", OttoPose.Walking);
+
+        // Ventetiden startes samtidig med hentningen, så man kan nå at se Otto gå (se KioskSettings)
+        var minimumLoading = Task.Delay(Kiosk.MinLoadingMilliseconds);
+
+        var page = await FactPageService.GetFactPageBySlugAsync(FactPageSlug);
+        if (page == null)
+        {
+            NavigationManager.NavigateTo("/not-found", replace: true);
+            return;
+        }
+
+        var boxesTask = FactPageService.GetFactBoxesAsync(page.Id);
+        var mediaTask = FactPageService.GetMediaBoxesAsync(page.Id);
+        var boxes = await boxesTask;
+        var media = await mediaTask;
+
+        await minimumLoading;
+        factBoxes = boxes;
+        mediaBoxes = media;
+        factPage = page;
+
+        // Uden sidens titel, så sætningen giver mening, uanset hvad faktasiden hedder (fx "Mød Otto")
+        LayoutState.OttoSay("Læs med her, og bliv lidt klogere sammen med mig!", OttoPose.Waving);
+    }
+}

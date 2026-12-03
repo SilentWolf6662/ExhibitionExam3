@@ -1,0 +1,122 @@
+﻿@page "/admin/fakta"
+@inject IAdminFactService AdminFacts
+@inject IExhibitionService ExhibitionService
+@inject DialogService Dialogs
+@inject NotificationService Notifications
+@inject NavigationManager NavigationManager
+
+<PageTitle>Fakta · Admin</PageTitle>
+
+
+<div class="admin-title">
+    <h1>Faktasider</h1>
+    <RadzenButton Text="Ny faktaside" Icon="add" Click="@(() => NavigationManager.NavigateTo("admin/fakta/ny"))" />
+</div>
+
+<p class="muted">
+    Udstillingens startside har to fakta-knapper (standard: <strong>Mød Otto på RCV</strong> og <strong>Hvad sker der med...?</strong>).
+    Vælg hvilken faktaside en knap åbner på udstillingens side ("Skift" på knappen) eller på faktasiden selv.
+</p>
+
+<div class="admin-card">
+    @if (loadError is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@loadError</RadzenAlert>
+        <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="LoadAsync" />
+    }
+    else if (factPages is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+    }
+    else if (factPages.Count == 0)
+    {
+        <p class="muted mb-0">Der er ingen faktasider endnu.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Titel</th>
+                        <th>Vises på</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var factPage in factPages)
+                    {
+                        <tr>
+                            <td><a href="@($"admin/fakta/{factPage.Id}")"><strong>@factPage.Title</strong></a></td>
+                            <td>
+                                @if (factPage.ExhibitionIds.Count == 0)
+                                {
+                                    <span class="muted">Ingen udstilling</span>
+                                }
+                                @foreach (var exhibitionId in factPage.ExhibitionIds)
+                                {
+                                    <span class="tag">@exhibitionTitles.GetValueOrDefault(exhibitionId, "Ukendt udstilling")</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="actions justify-content-end">
+                                    <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  Click="@(() => NavigationManager.NavigateTo($"admin/fakta/{factPage.Id}"))" />
+                                    <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                                  Size="ButtonSize.Small" Click="() => DeleteAsync(factPage)" />
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<FactPageResponse>? factPages;
+    private Dictionary<Guid, string> exhibitionTitles = [];
+    private string? loadError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadError = null;
+        factPages = null;
+        try
+        {
+            var pagesTask = AdminFacts.GetAllFactPagesAsync();
+            var exhibitionsTask = ExhibitionService.GetAllExhibitionsAsync();
+            factPages = (await pagesTask).OrderBy(p => p.Title).ToList();
+            exhibitionTitles = (await exhibitionsTask).ToDictionary(e => e.Id, e => e.Title);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or AdminApiException)
+        {
+            loadError = "Faktasiderne kunne ikke hentes. Kører FactService?";
+        }
+    }
+
+    private async Task DeleteAsync(FactPageResponse page)
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette \"{page.Title}\" med alle faktabokse? Det kan ikke fortrydes.",
+            "Slet faktaside",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await AdminFacts.DeleteFactPageAsync(page.Id);
+            Notifications.Notify(NotificationSeverity.Success, "Slettet", $"\"{page.Title}\" er slettet.");
+            await LoadAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke slette", ex.Message);
+        }
+    }
+}

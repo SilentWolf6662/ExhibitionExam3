@@ -7,7 +7,6 @@
 @inject IExhibitionService ExhibitionService
 @inject IQuizService QuizService
 @inject IQuestionService QuestionService
-@inject IAnswerOptionService AnswerOptionService
 @inject IPlayerService PlayerService
 @inject NavigationManager NavigationManager
 @inject KioskSettings Kiosk
@@ -15,6 +14,10 @@
 @implements IDisposable
 
 <PageTitle>@(Quiz?.Title ?? "Quiz")</PageTitle>
+@if (IsPreview)
+{
+    <p class="preview-banner">Forhåndsvisning fra admin: resultatet kommer ikke på highscoren.</p>
+}
 @if (Quiz == null)
 {
     <p class="loading-text">Indlæser...</p>
@@ -24,18 +27,27 @@ else if (currentIndex < Questions.Count)
     <div class="quiz-header">
         <h1>@Quiz.Title</h1>
         <p>Spørgsmål @(currentIndex + 1) af @Questions.Count</p>
+        @* Fyldes op, efterhånden som gæsten svarer *@
+        <div class="quiz-progress" aria-hidden="true">
+            @* Antal besvarede spørgsmål, så linjen når 100 %, mens Otto kommenterer det sidste svar *@
+            <div class="quiz-progress-fill" style="width: @(Questions.Count == 0 ? 0 : results.Count * 100 / Questions.Count)%"></div>
+        </div>
     </div>
 
     @* @key får Blazor til at lave en ny komponent for hvert spørgsmål *@
     <Question @key="Questions[currentIndex].Id"
               question="Questions[currentIndex]"
+              ChosenAnswerId="feedback?.AnswerId"
+              ChosenIsCorrect="feedback?.IsCorrect"
               OnAnswered="HandleAnswer" />
 }
 else
 {
     <div class="center">
-        <h1>Færdig!</h1>
-        <h3>Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige</h3>
+        <h1 class="result-score">
+            Du fik @results.Count(r => r.IsCorrect) ud af @results.Count rigtige
+            <span class="result-percent">(@(results.Count == 0 ? 0 : (int)Math.Round(results.Count(r => r.IsCorrect) * 100.0 / results.Count)) %)</span>
+        </h1>
     </div>
     <div class="results-grid" style="--columns: @ResultColumns">
         @for (var i = 0; i < results.Count; i++)
@@ -53,11 +65,13 @@ else
     <div class="result-actions">
         <RadzenButton Text="Prøv igen" Icon="replay" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Secondary" Click="StartQuizAsync" />
-        <RadzenButton Text="Tilbage til startsiden" Icon="arrow_back" Size="ButtonSize.Large"
+        <RadzenButton Text="Tilbage til startskærmen" Icon="arrow_back" Size="ButtonSize.Large"
                       ButtonStyle="ButtonStyle.Primary" Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
-        @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score *@
+        @* Highscore-listen for denne quiz. Spillerens id sendes med, så siden kan fremhæve gæstens egen score.
+           Ved forhåndsvisning er resultatet ikke på listen, så id'et sendes ikke med *@
         <RadzenButton Text="Se highscore" Icon="emoji_events" Size="ButtonSize.Large"
-                      ButtonStyle="ButtonStyle.Warning" Click="@(() => NavigationManager.NavigateTo($"/quiz/{Slug.From(Quiz.Title)}/highscore?player={playerId}"))" />
+                      ButtonStyle="ButtonStyle.Warning"
+                      Click="@(() => NavigationManager.NavigateTo(IsPreview ? $"/quiz/{Slug.From(Quiz.Title)}/highscore" : $"/quiz/{Slug.From(Quiz.Title)}/highscore?player={playerId}"))" />
     </div>
 }
 
@@ -70,6 +84,10 @@ else
     public string? QuizSlug { get; set; }
     
     // ?player=... når man kommer fra highscore-siden og vil prøve igen med samme spiller
+    // "?preview=true" bruges af admin-siden ("Se som gæst"): svarene bedømmes, men resultatet kommer ikke på highscoren
+    [SupplyParameterFromQuery(Name = "preview")]
+    public bool IsPreview { get; set; }
+
     [SupplyParameterFromQuery(Name = "player")]
     public Guid? PlayerIdFromUrl { get; set; }
 
@@ -139,6 +157,7 @@ else
     {
         results.Clear();
         currentIndex = 0;
+        feedback = null;
 
         // Dekorationen kommer frem igen, når quizzen startes forfra
         LayoutState.SetDecoration(true);
@@ -146,7 +165,7 @@ else
         if (playerId == Guid.Empty)
         {
             // Første forsøg: gæsten bliver en spiller, så svarene kan gemmes og bedømmes af QuizService
-            playerId = await PlayerService.CreatePlayerAsync(quizId);
+            playerId = await PlayerService.CreatePlayerAsync(quizId, IsPreview);
         }
         else
         {
@@ -158,7 +177,7 @@ else
             catch (HttpRequestException)
             {
                 // Spilleren kunne ikke genstartes (fx ikke færdig eller slettet), så der laves en ny
-                playerId = await PlayerService.CreatePlayerAsync(quizId);
+                playerId = await PlayerService.CreatePlayerAsync(quizId, IsPreview);
             }
         }
 
@@ -174,6 +193,13 @@ else
     // Sat når siden forlades, så en ventende pause ikke skjuler Otto på den næste side
     private bool isDisposed;
 
+    // Det svar gæsten lige har valgt, og om det var rigtigt. null = intet vises
+    private record AnswerFeedback(Guid AnswerId, bool IsCorrect);
+    private AnswerFeedback? feedback;
+
+    // Så længe står det valgte svar farvet, før næste spørgsmål vises
+    private const int AnswerFeedbackMilliseconds = 900;
+
     private async Task HandleAnswer(Guid answerOptionId)
     {
         if (isAnswering) return;
@@ -187,6 +213,9 @@ else
             var isCorrect = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
             results.Add(new AnswerResult(question, answerOptionId, isCorrect));
 
+            // Det valgte svar farves grønt/rødt et øjeblik, før næste spørgsmål (se AnswerOptions)
+            feedback = new AnswerFeedback(answerOptionId, isCorrect);
+
             var isLastQuestion = currentIndex + 1 >= Questions.Count;
 
             if (isLastQuestion)
@@ -197,6 +226,8 @@ else
                 else
                     LayoutState.OttoSay("Ikke helt, men godt forsøgt! Det var det sidste spørgsmål. Lad os se dit resultat!");
 
+                // Tegn siden igen, så fremdriftslinjen står på 100 % i pausen
+                StateHasChanged();
                 await Task.Delay(LastAnswerDelayMilliseconds);
 
                 // Gæsten kan have forladt siden under pausen (fx "Er du der stadig?")
@@ -208,6 +239,16 @@ else
                 return;
             }
 
+            // Otto reagerer, mens svaret står farvet et øjeblik
+            if (isCorrect)
+                LayoutState.OttoSay("Rigtigt! Godt gået!", OttoPose.Waving);
+            else
+                LayoutState.OttoSay("Ikke helt, men godt forsøgt!");
+            StateHasChanged();
+            await Task.Delay(AnswerFeedbackMilliseconds);
+            if (isDisposed) return;
+
+            feedback = null;
             currentIndex++;
 
             // Otto reagerer på svaret, mens næste spørgsmål vises

@@ -1,4 +1,4 @@
-#pragma warning disable ASPIRECOMPUTE003 // Container registry APIs are experimental
+﻿#pragma warning disable ASPIRECOMPUTE003 // Container registry APIs are experimental
 
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using System.Collections.Immutable;
@@ -27,7 +27,10 @@ var coreDbProvider = builder.Configuration[key: "Database:Provider"] ?? "MySql";
 // - JWT: samme indstillinger til begge API'er. Core.Api udsteder tokens, begge API'er validerer dem -
 // Nøglen ligger i appsettings.Development.json (kun til udvikling). I produktion: user-secrets eller miljøvariabel
 var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Jwt:Key mangler i AppHost-konfigurationen");
+    // Nøglen ligger i user secrets (ikke i git). Første gang på en ny maskine:
+    //   dotnet user-secrets set "Jwt:Key" "<mindst 32 tilfældige tegn>" --project Exhibition.AppHost
+    ?? throw new InvalidOperationException(
+        "Jwt:Key mangler. Sæt den med: dotnet user-secrets set \"Jwt:Key\" \"<mindst 32 tilfældige tegn>\" --project Exhibition.AppHost");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "exhibition-core";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "exhibition-apis";
 var jwtExpiresMinutes = builder.Configuration["Jwt:ExpiresMinutes"] ?? "60";

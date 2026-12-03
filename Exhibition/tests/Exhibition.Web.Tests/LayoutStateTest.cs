@@ -1,4 +1,4 @@
-using Exhibition.Web.Services;
+﻿using Exhibition.Web.Services;
 
 namespace Exhibition.Web.Tests;
 
@@ -56,5 +56,22 @@ public class LayoutStateTest
         state.SetDecoration(true);
         Assert.True(state.ShowDecoration);
         Assert.Equal(2, notified);
+    }
+
+    // Baren øverst viser udstillingens titel. Uden titel viser den "Økolariet"
+    [Fact]
+    public void SetExhibitionTitle_Sets_Title_And_Notifies_Only_On_Change()
+    {
+        var state = new LayoutState();
+        var notified = 0;
+        state.Changed += () => notified++;
+
+        Assert.Null(state.ExhibitionTitle);
+
+        state.SetExhibitionTitle("Genbrugsbyen");
+        state.SetExhibitionTitle("Genbrugsbyen");
+
+        Assert.Equal("Genbrugsbyen", state.ExhibitionTitle);
+        Assert.Equal(1, notified);
     }
 }

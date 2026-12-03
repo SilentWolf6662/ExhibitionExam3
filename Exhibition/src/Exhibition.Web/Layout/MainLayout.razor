@@ -5,9 +5,40 @@
 @using Radzen.Blazor
 @inject NavigationManager NavigationManager
 @inject KioskSettings Kiosk
+@inject Exhibition.Web.Services.AdminPreview AdminPreview
+@inject Exhibition.Web.ServiceInterfaces.IExhibitionService ExhibitionService
 
+@* Udstillingens farvetema (valgt i admin) sættes som CSS-variabler på det hele, også Radzens egne knapper *@
+<div class="kiosk-theme" style="@KioskThemes.CssVariables(KioskThemes.Get(LayoutState.ExhibitionTheme))">
 <IdleReset>
-    <div class="page @(LayoutState.ShowDecoration ? "has-otto" : "")">
+    @* Fast bar øverst på alle gæstesider (som i admin). Startskærm-knappen står til venstre, hvor man plejer at
+       lede efter "tilbage/hjem" (og over Otto), Økolariet i midten, og ved "Se som gæst" fra admin står vejen
+       tilbage til højre. De tre felter er lige brede, så navnet altid står i midten *@
+    <header class="kiosk-bar" @oncontextmenu:preventDefault="true">
+        <div class="kiosk-bar-left">
+            @* Ikke på selve startskærmen *@
+            @if (!IsOnStartPage)
+            {
+                <RadzenButton Text="Startskærm" Icon="home" ButtonStyle="ButtonStyle.Light" class="bar-button home-button"
+                              Click="@(() => NavigationManager.NavigateTo(Kiosk.ExhibitionUrl))" />
+            }
+        </div>
+
+        @* Udstillingens titel. "Økolariet" mens den hentes, eller hvis den ikke kan hentes *@
+        <span class="kiosk-brand">@(LayoutState.ExhibitionTitle ?? "Økolariet")</span>
+
+        <div class="kiosk-bar-right">
+            @if (AdminPreview.IsActive)
+            {
+                <span class="preview-tag"><RadzenIcon Icon="visibility" /> Du ser siden som gæst</span>
+                <RadzenButton Text="Tilbage til admin" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                              class="bar-button" Click="AdminPreview.Return" />
+            }
+        </div>
+    </header>
+
+    @* Ingen kontekstmenu ved langt tryk (resten af touch-reglerne står i .page i CSS'en) *@
+    <div class="page @(LayoutState.ShowDecoration ? "has-otto" : "")" @oncontextmenu:preventDefault="true">
         @* Otto står i sin egen kolonne til venstre, så indholdet aldrig ligger oven på ham.
            QuizPage skjuler ham ved resultatet, så resultatet får hele bredden *@
         @if (LayoutState.ShowDecoration)
@@ -16,11 +47,6 @@
         }
 
         <main>
-            <div class="px-4 float-start">
-                @* På skærmen er startsiden udstillingen *@
-                <a href="@Kiosk.ExhibitionUrl">Startside</a>
-            </div>
-
             <article class="content px-4">
                 @* Fanger fejl fra siderne (fx når API'et ikke svarer). Otto fortæller om fejlen (se OttoErrorBoundary),
                    og siden viser kun knapperne, så gæsten kan komme videre *@
@@ -32,7 +58,7 @@
                         <div class="error-actions">
                             <RadzenButton Text="Prøv igen" Icon="refresh" Size="ButtonSize.Large"
                                           ButtonStyle="ButtonStyle.Secondary" Click="Retry" />
-                            <RadzenButton Text="Tilbage til startsiden" Icon="home" Size="ButtonSize.Large"
+                            <RadzenButton Text="Tilbage til startskærmen" Icon="home" Size="ButtonSize.Large"
                                           ButtonStyle="ButtonStyle.Primary" Click="GoToStart" />
                         </div>
                     </ErrorContent>
@@ -41,12 +67,55 @@
         </main>
     </div>
 </IdleReset>
+</div>
 
 @code {
     private OttoErrorBoundary? errorBoundary;
 
-    protected override void OnInitialized() => LayoutState.Changed += StateHasChanged;
-    public void Dispose() => LayoutState.Changed -= StateHasChanged;
+    // Starter skærmen på en underside (fx efter genindlæsning), kender baren ikke udstillingen endnu, så den hentes her
+    protected override async Task OnInitializedAsync()
+    {
+        if (LayoutState.ExhibitionTitle is not null || IsOnStartPage)
+            return;
+
+        try
+        {
+            var exhibition = await ExhibitionService.GetExhibitionByIdAsync(Kiosk.ExhibitionId);
+            LayoutState.SetExhibition(exhibition.Title, exhibition.Theme);
+        }
+        catch (HttpRequestException)
+        {
+            // Baren viser bare "Økolariet"
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        LayoutState.Changed += StateHasChanged;
+        AdminPreview.Changed += StateHasChanged;
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    public void Dispose()
+    {
+        LayoutState.Changed -= StateHasChanged;
+        AdminPreview.Changed -= StateHasChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+    // Startsiden er en udstillingsside ("/exhibition/...") eller "/", der sender videre til den
+    private bool IsOnStartPage
+    {
+        get
+        {
+            var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0];
+            return path.Length == 0 || path.StartsWith("exhibition/", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    // Knappen skal vises/skjules, når gæsten skifter side
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        InvokeAsync(StateHasChanged);
 
     // Ved navigation til en ny side nulstilles fejlen, ellers bliver fejlbeskeden stående
     protected override void OnParametersSet() => errorBoundary?.Recover();

@@ -5,6 +5,7 @@
 @using Exhibition.ContractsLib.Responses;
 @inject IExhibitionService ExhibitionService
 @inject IQuizService QuizService
+@inject IFactPageService FactPageService
 @inject NavigationManager NavigationManager
 @inject Exhibition.Web.Services.LayoutState LayoutState
 @inject KioskSettings Kiosk
@@ -17,16 +18,16 @@
 }
 else
 {
-	<h1 class="page-title">@Exhibition.Title</h1>
-	<h3 class="page-subtitle">@Exhibition.Description</h3>
+	@* Udstillingens titel står i baren øverst (MainLayout), så her vises kun beskrivelsen *@
+	<h3 class="page-subtitle exhibition-description">@Exhibition.Description</h3>
 
 	@* Startsidens fire blobs i 2 rækker og 2 kolonner (se .blob-grid i CSS'en). Se StartButtons i koden *@
 	<div class="blob-grid">
 		@for (var i = 0; i < StartButtons.Count; i++)
 		{
 			var button = StartButtons[i];
-			<div class="blob-shadow no-outline @blobTheme @(poppingUrl == button.Url ? "blob-pop" : "")">
-				<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(button.Url)">@button.Text</button>
+			<div class="blob-shadow no-outline @blobTheme @(poppingUrl == PreviewUrl(button) ? "blob-pop" : "")">
+				<button class="blob blob-@(i % 4 + 1)" @onclick="() => OpenWithPopAsync(PreviewUrl(button))">@button.Text</button>
 			</div>
 		}
 	</div>
@@ -44,24 +45,28 @@ else
 	public ExhibitionResponse? Exhibition { get; set; } = null;
 	public IReadOnlyList<QuizResponse> ExhibitionQuizzes { get; set; } = new List<QuizResponse>();
 
-	// En blob på startsiden: teksten og siden den åbner
-	private record StartButton(string Text, string Url);
+	// Startsidens knapper (se StartPage). Knapper der ikke vises for gæster (fx ingen quiz) er sorteret fra
+	private IReadOnlyList<StartPageButton> StartButtons { get; set; } = [];
 
-	private IReadOnlyList<StartButton> StartButtons { get; set; } = [];
+	// "?preview=true" bruges af admin-siden ("Se som gæst"), så skærmens udstilling ikke skifter
+	[SupplyParameterFromQuery(Name = "preview")]
+	public bool IsPreview { get; set; }
 
-	// Quiz-blobben åbner udstillingens quiz og vises kun, hvis udstillingen har en
-	private static IReadOnlyList<StartButton> CreateStartButtons(QuizResponse? quiz)
+	// Ved forhåndsvisning fra admin-siden er quizzen også en forhåndsvisning, så resultatet ikke kommer på highscoren
+	private string PreviewUrl(StartPageButton button) =>
+		IsPreview && button.Kind == StartPageButtonKind.Quiz ? $"{button.Url}?preview=true" : button.Url;
+
+	// Svarer FactService ikke, vises standard-knapperne i stedet for en fejl
+	private async Task<IReadOnlyList<FactPageResponse>> GetFactPagesOrEmptyAsync(Guid exhibitionId)
 	{
-		var buttons = new List<StartButton>();
-
-		if (quiz != null)
-			buttons.Add(new StartButton("Quiz", $"/quiz/{Slug.From(quiz.Title)}"));
-
-		buttons.Add(new StartButton("Affaldshierarki", "/fact-page"));
-		buttons.Add(new StartButton("Mød Otto på RCV", "/moed-otto"));
-		buttons.Add(new StartButton("Hvad sker der med...?", "/hvad-sker-der-med"));
-
-		return buttons;
+		try
+		{
+			return await FactPageService.GetFactPagesForExhibitionAsync(exhibitionId);
+		}
+		catch (HttpRequestException)
+		{
+			return [];
+		}
 	}
 
 	protected override async Task OnInitializedAsync()
@@ -83,22 +88,27 @@ else
 			return;
 		}
 
-		var quizzes = await QuizService.GetQuizzesForExhibitionByExIdAsync(exhibition.Id);
+		var quizzesTask = QuizService.GetQuizzesForExhibitionByExIdAsync(exhibition.Id);
+		var factPagesTask = GetFactPagesOrEmptyAsync(exhibition.Id);
+		var quizzes = await quizzesTask;
+		var factPages = await factPagesTask;
 
 		await minimumLoading;
 		Exhibition = exhibition;
 		ExhibitionQuizzes = quizzes;
+		LayoutState.SetExhibition(exhibition.Title, exhibition.Theme);
 
-		// Quizzen der er tilknyttet udstillingen er den aktive. Er der flere, bruges den første
-		StartButtons = CreateStartButtons(ExhibitionQuizzes.FirstOrDefault());
+		StartButtons = StartPage.Build(quizzes, factPages, exhibition.Id).Where(b => b.IsShown).ToList();
 
 		// Den udstilling man går ind på, bliver skærmens udstilling, så "Startside" og nulstilling går hertil
 		var slug = Slug.From(exhibition.Title);
-		await RememberAsScreenExhibitionAsync(exhibition.Id, slug);
+		// Ikke ved forhåndsvisning fra admin-siden
+		if (!IsPreview)
+			await RememberAsScreenExhibitionAsync(exhibition.Id, slug);
 
 		// Kom man ind med id'et, skiftes URL'en til titlen. replace: true, så "tilbage" ikke går til id-URL'en
 		if (ExhibitionSlug == null)
-			NavigationManager.NavigateTo($"/exhibition/{slug}", replace: true);
+			NavigationManager.NavigateTo($"/exhibition/{slug}" + (IsPreview ? "?preview=true" : ""), replace: true);
 
 		LayoutState.OttoSay("Hej! Jeg er Otto Odder. Tryk på en boble for at komme i gang!", OttoPose.Waving);
 	}

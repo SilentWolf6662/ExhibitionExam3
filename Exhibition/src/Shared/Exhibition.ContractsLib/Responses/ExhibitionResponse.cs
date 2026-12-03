@@ -1,3 +1,4 @@
-namespace Exhibition.ContractsLib.Responses;
+﻿namespace Exhibition.ContractsLib.Responses;
 
-public record ExhibitionResponse(Guid Id, string Title, string Description);
+// Theme: farvetemaet skærmen bruger for udstillingen (null hos ældre data = standard)
+public record ExhibitionResponse(Guid Id, string Title, string Description, string? Theme = null);

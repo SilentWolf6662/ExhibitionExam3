@@ -1,17 +1,28 @@
-@page "/admin/quizzer/{QuizId:guid}"
+﻿@page "/admin/quizzer/{QuizId:guid}"
 @inject IAdminQuizService AdminQuizzes
 @inject IExhibitionService ExhibitionService
 @inject IHighscoreService HighscoreService
 @inject DialogService Dialogs
 @inject NotificationService Notifications
 @inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
 
 <PageTitle>@(quiz?.Title ?? "Quiz") · Admin</PageTitle>
 
+<UnsavedChangesGuard HasChanges="() => IsTitleChanged || IsQuestionChanged" />
+
 <div class="admin-title">
     <h1>@(quiz?.Title ?? "Quiz")</h1>
-    <RadzenButton Text="Alle quizzer" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
-                  Click="@(() => NavigationManager.NavigateTo("admin/quizzer"))" />
+    <div class="actions">
+        @if (quiz is not null)
+        {
+                        <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light"
+                          title="Åbner quizzen som gæst. Resultatet kommer ikke på highscoren"
+                          Click="@(() => AdminPreview.Open($"quiz/{Slug.From(quiz.Title)}?preview=true"))" />
+        }
+        <RadzenButton Text="Alle quizzer" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                      Click="@(() => NavigationManager.NavigateTo("admin/quizzer"))" />
+    </div>
 </div>
 
 @if (loadError is not null)
@@ -29,9 +40,13 @@ else
     <div class="admin-card">
         <h2>Titel</h2>
         <form @onsubmit="SaveTitleAsync" class="d-flex flex-wrap gap-2 align-items-start">
-            <RadzenTextBox @bind-Value="title" MaxLength="100" Style="flex: 1; min-width: 240px" aria-label="Titel" />
+            <RadzenTextBox @bind-Value="title" Immediate="true" MaxLength="100" Style="flex: 1; min-width: 240px" aria-label="Titel" />
             <RadzenButton ButtonType="ButtonType.Submit" Text="Gem titel" Icon="save" IsBusy="isSavingTitle"
-                          Disabled="@(title.Trim() == quiz.Title)" />
+                          Disabled="@(!IsTitleChanged)" />
+            @if (IsTitleChanged)
+            {
+                <span class="tag unsaved align-self-center">Ikke gemt</span>
+            }
         </form>
         <p class="muted mt-2 mb-0">
             Adressen for gæster bliver <code>/quiz/@Slug.From(string.IsNullOrWhiteSpace(title) ? quiz.Title : title)</code>.
@@ -47,19 +62,33 @@ else
         }
         else
         {
-            <div class="d-flex flex-wrap gap-3">
+            <p class="muted">
+                Sæt flueben for at vise quizzen som "Quiz"-knappen på udstillingens startside. Ændringer gemmes med det samme.
+                <strong>Startsiden viser kun én quiz</strong>, så en udstilling bør kun have én quiz.
+            </p>
+            <div class="d-flex flex-column gap-2">
                 @foreach (var exhibition in exhibitions)
                 {
                     var id = exhibition.Id;
-                    <label class="d-flex align-items-center gap-2">
-                        <RadzenCheckBox TValue="bool" Value="@quiz.ExhibitionIds.Contains(id)"
-                                        Disabled="@(busyExhibition is not null)"
-                                        Change="@(on => ToggleExhibitionAsync(exhibition, on))" />
-                        @exhibition.Title
-                    </label>
+                    var linked = quiz.ExhibitionIds.Contains(id);
+                    var others = OtherQuizzesOn(id);
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <label class="d-flex align-items-center gap-2">
+                            <RadzenCheckBox TValue="bool" Value="@linked"
+                                            Disabled="@(busyExhibition is not null)"
+                                            Change="@(on => ToggleExhibitionAsync(exhibition, on))" />
+                            @exhibition.Title
+                        </label>
+                        @if (others.Count > 0)
+                        {
+                            <span class="tag warning"
+                                  title="Startsiden viser kun én quiz. Fjern den anden quiz fra udstillingen, så det er sikkert, hvilken der vises">
+                                @(linked ? "Har også" : "Har allerede"): @string.Join(", ", others)
+                            </span>
+                        }
+                    </div>
                 }
             </div>
-            <p class="muted mt-2 mb-0">Ændringer gemmes med det samme.</p>
         }
     </div>
 
@@ -208,8 +237,8 @@ else
         loadError = null;
         try
         {
-            var quizzes = await AdminQuizzes.GetAllQuizzesAsync();
-            quiz = quizzes.FirstOrDefault(q => q.Id == QuizId);
+            allQuizzes = await AdminQuizzes.GetAllQuizzesAsync();
+            quiz = allQuizzes.FirstOrDefault(q => q.Id == QuizId);
             if (quiz is null)
             {
                 loadError = "Quizzen findes ikke. Den kan være slettet.";
@@ -235,12 +264,26 @@ else
         }
     }
 
-    // Henter kun quizzen igen (titel og udstillinger), så åbne felter ikke nulstilles
+    // Henter kun quizzen igen (titel og udstillinger). En titel, der er ændret men ikke gemt, bliver stående
     private async Task ReloadQuizAsync()
     {
-        quiz = (await AdminQuizzes.GetAllQuizzesAsync()).FirstOrDefault(q => q.Id == QuizId) ?? quiz;
-        title = quiz?.Title ?? title;
+        var titleWasChanged = IsTitleChanged;
+        allQuizzes = await AdminQuizzes.GetAllQuizzesAsync();
+        quiz = allQuizzes.FirstOrDefault(q => q.Id == QuizId) ?? quiz;
+
+        if (!titleWasChanged)
+            title = quiz?.Title ?? title;
     }
+
+    // Alle quizzer, så siden kan advare, når en udstilling har flere (startsiden viser kun én)
+    private IReadOnlyList<QuizResponse> allQuizzes = [];
+
+    // Titlen i feltet er ændret, men ikke gemt
+    private bool IsTitleChanged => quiz is not null && title.Trim() != quiz.Title;
+
+    // De andre quizzer, der er koblet til udstillingen
+    private List<string> OtherQuizzesOn(Guid exhibitionId) =>
+        allQuizzes.Where(q => q.Id != QuizId && q.ExhibitionIds.Contains(exhibitionId)).Select(q => q.Title).ToList();
 
     // ---------- Titel ----------
 
@@ -298,10 +341,15 @@ else
 
     // ---------- Spørgsmål ----------
 
+    // Spørgsmålet, som det så ud, da redigeringen startede. Kun rigtige ændringer giver advarsel ved navigation
+    private string editSignature = "";
+    private bool IsQuestionChanged => editForm is not null && editForm.Signature() != editSignature;
+
     private void StartEdit(QuestionAdminResponse question)
     {
         editingId = question.Id;
         editForm = QuestionForm.From(question);
+        editSignature = editForm.Signature();
         editError = null;
     }
 
@@ -309,6 +357,7 @@ else
     {
         editingId = NewQuestionId;
         editForm = QuestionForm.Empty();
+        editSignature = editForm.Signature();
         editError = null;
     }
 

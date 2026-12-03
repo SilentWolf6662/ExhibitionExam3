@@ -9,7 +9,7 @@ namespace Core.ApplicationLib.Handlers;
 
 public class CreateAdministratorHandler(IAdministratorRepository repository, IPasswordHasher hasher) : ICreateAdministratorHandler
 {
-    private const int MinPasswordLength = 8;
+    public const int MinPasswordLength = 8;
 
     public async Task<Guid> HandleAsync(AdministratorCreateCommand command)
     {

@@ -1,9 +1,9 @@
-/* Ottos kolonne: står stille midt på skærmen i højden, mens siden ved siden af kan scrolle.
+﻿/* Ottos kolonne: står stille midt på skærmen i højden, mens siden ved siden af kan scrolle.
    Fast bredde, så siden ved siden af ikke skubber til ham */
 .otto-guide {
     position: sticky;
-    top: 0;
-    height: 100vh;
+    top: var(--kiosk-bar-height); /* Under baren øverst (MainLayout) */
+    height: calc(100vh - var(--kiosk-bar-height));
     flex: 0 0 var(--otto-width);
     width: var(--otto-width);
     display: flex;
@@ -32,7 +32,7 @@
     margin-left: calc((var(--otto-width) - 2rem) / -2);
     padding: 1rem 1.25rem;
     background-color: #fff;
-    border: 3px solid #46642e; /* Økolariets mørkegrønne, samme som blob-kanten */
+    border: 3px solid var(--kiosk-theme-dark, #46642e); /* Økolariets mørkegrønne, samme som blob-kanten */
     border-radius: 1.25rem;
     font-size: 1.2rem;
     line-height: 1.4;
@@ -49,8 +49,8 @@
         width: 18px;
         height: 18px;
         background-color: #fff;
-        border-right: 3px solid #46642e;
-        border-bottom: 3px solid #46642e;
+        border-right: 3px solid var(--kiosk-theme-dark, #46642e);
+        border-bottom: 3px solid var(--kiosk-theme-dark, #46642e);
         transform: translateX(-50%) rotate(45deg);
     }
 
@@ -164,3 +164,13 @@
         max-width: 120px;
     }
 }
+
+/* Otto vendt om. "scale" i stedet for "transform", da transform allerede bruges af animationerne */
+    .otto-figure {
+    transition: scale 450ms ease-in-out;
+}
+
+    .otto-figure.mirrored {
+    scale: -1 1;
+}
+
