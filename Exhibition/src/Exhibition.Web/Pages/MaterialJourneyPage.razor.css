@@ -1,0 +1,120 @@
+﻿/* ---------- Valg af ting ---------- */
+.picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 0 2rem;
+}
+
+/* "journey-card" og ikke "card", fordi .card findes i Bootstrap */
+.journey-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem;
+    border: none;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 8%);
+    color: #18332f;
+    font-size: 1.4rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+    .journey-card:active {
+        transform: scale(0.96);
+    }
+
+.card-emoji {
+    font-size: 5rem;
+    line-height: 1;
+}
+
+/* ---------- Historien ---------- */
+.stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+/* Tingen i midten "popper" frem ved hver ny replik */
+.thing {
+    font-size: 10rem;
+    line-height: 1;
+    animation: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pop-in {
+    0% {
+        opacity: 0;
+        transform: scale(0.4) rotate(-15deg);
+    }
+
+    100% {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* "dots" og ikke "progress", fordi .progress findes i Bootstrap */
+.dots {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #cfe3d6;
+    transition: background 0.3s;
+}
+
+    .dot.on {
+        background: #19763f;
+    }
+
+/* ---------- Knapper ---------- */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.big-button {
+    min-width: 220px;
+    min-height: 72px; /* stort nok til en finger på touchskærmen */
+    padding: 0 2rem;
+    border: 3px solid #19763f;
+    border-radius: 36px;
+    background: #19763f;
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+
+    .big-button:active {
+        transform: scale(0.95);
+    }
+
+    .big-button.secondary {
+        background: #fff;
+        color: #19763f;
+    }
+
+/* Respekterer "reducer bevægelse" i styresystemet */
+@media (prefers-reduced-motion: reduce) {
+    .thing {
+        animation: none;
+    }
+}
