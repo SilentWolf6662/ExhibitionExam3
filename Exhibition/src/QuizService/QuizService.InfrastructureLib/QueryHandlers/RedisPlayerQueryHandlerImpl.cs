@@ -2,9 +2,6 @@
 using QuizService.FacadeLib.Queries.Interfaces;
 using QuizService.InfrastructureLib.Persistence.Redis;
 using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.InfrastructureLib.QueryHandlers;
 

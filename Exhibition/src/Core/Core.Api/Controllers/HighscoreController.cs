@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 namespace Core.Api.Controllers;
 
 using Core.FacadeLib.Commands.DTOs;
-using Core.FacadeLib.Commands.Interfaces;
 using Core.FacadeLib.Queries.DTOs;
 using Core.FacadeLib.Queries.Interfaces;
 using Exhibition.SharedKernelLib.Security;

@@ -164,19 +164,6 @@ namespace QuizService.DomainLib.Entities
             return quiz;
         }
 
-        public void Rename(string title)
-        {
-            // Samme regel som ved oprettelse
-            if (string.IsNullOrWhiteSpace(title))
-                throw new DomainException("En quiz skal have en titel");
-
-            Title = title.Trim();
-        }
-
-        
-
-       
-
         public bool ContainsQuestion(Guid questionId) => _questions.Any(q => q.Id == questionId);
 
         // En quiz uden spørgsmål kan ikke spilles

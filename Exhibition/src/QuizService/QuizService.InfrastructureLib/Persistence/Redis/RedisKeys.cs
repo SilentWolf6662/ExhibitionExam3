@@ -63,12 +63,6 @@ public static class RedisKeys
     // Spillersvar som det ligger i JSON-feltet Answers
     public record StoredPlayerAnswer(Guid QuestionId, Guid AnswerOptionId, bool IsCorrect, DateTime AnsweredAt);
 
-    public static class AnswerOptionFields
-    {
-        public const string Id = "Id";
-        public const string Context = "Context";
-
-    }
     public static class PlayerFields
     {
         public const string Id = "Id";

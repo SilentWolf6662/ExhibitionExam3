@@ -49,7 +49,6 @@ public class HighscoreComparisonTest
     {
         var comparison = HighscoreComparison.Calculate(80, [80]);
 
-        Assert.True(comparison.IsOnlyPlayer);
         Assert.Equal(1, comparison.TotalPlayers);
         Assert.Equal(0, comparison.BetterThanPercentage);
         Assert.Equal(80, comparison.AveragePercentage);

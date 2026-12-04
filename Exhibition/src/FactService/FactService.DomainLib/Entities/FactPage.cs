@@ -184,25 +184,9 @@ public class FactPage
             _factBoxes.Select(b => new PublishedFactBox(b.Id, b.Title, b.Content)).ToList(),
             _mediaBoxes.Select(b => new PublishedMediaBox(b.Id, b.Context, b.MediaUrl)).ToList());
 
-    public void Rename(string title)
-    {
-        // Samme regel som ved oprettelse
-        if (string.IsNullOrWhiteSpace(title))
-            throw new DomainException("En faktaside skal have en titel");
-
-        Title = title.Trim();
-    }
-
-
-
-
-
     public bool ContainsFactBox(Guid factBoxId) => _factBoxes.Any(q => q.Id == factBoxId);
 
     public bool ContainsMediaBox(Guid mediaBoxId) => _mediaBoxes.Any(q => q.Id == mediaBoxId);
-
-    // En faktaside uden faktabokse kan ikke vises
-    public bool CanBeShown => _factBoxes.Count > 0 || _mediaBoxes.Count > 0;
 
     // Kobler faktasiden til en udstilling i Core-servicen
     public void LinkToExhibition(Guid exhibitionId)
@@ -278,8 +262,4 @@ public class FactPage
 
         ParentFactPageId = parent.Id;
     }
-
-    // Knappen faktasiden har på udstillingen. null hvis ingen
-    public int? ButtonSlotOn(Guid exhibitionId) =>
-        _factPageExhibitions.FirstOrDefault(e => e.ExhibitionId == exhibitionId)?.ButtonSlot;
 }

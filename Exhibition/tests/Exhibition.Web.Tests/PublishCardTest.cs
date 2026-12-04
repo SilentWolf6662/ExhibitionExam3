@@ -1,6 +1,5 @@
 ﻿using Exhibition.ContractsLib.Responses;
 using Exhibition.Web.Pages.Admin.Components;
-using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 
 namespace Exhibition.Web.Tests;

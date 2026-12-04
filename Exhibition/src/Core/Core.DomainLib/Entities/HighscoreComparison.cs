@@ -9,9 +9,6 @@ namespace Core.DomainLib.Entities;
 /// </summary>
 public record HighscoreComparison(int TotalPlayers, int BetterThanPercentage, int AveragePercentage)
 {
-    // Ingen andre har taget quizzen endnu, så der er intet at sammenligne med
-    public bool IsOnlyPlayer => TotalPlayers == 1;
-
     /// <param name="ownPercentage">Gæstens eget resultat i procent</param>
     /// <param name="allPercentages">Alle gæsters resultater i procent, inklusive gæstens eget</param>
     public static HighscoreComparison Calculate(int ownPercentage, IReadOnlyCollection<int> allPercentages)

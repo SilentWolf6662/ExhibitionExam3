@@ -1,5 +1,4 @@
 using Exhibition.SharedKernelLib.Exceptions;
-using QuizService.DomainLib.Entities;
 using static QuizService.DomainLib.Tests.TestData;
 
 namespace QuizService.DomainLib.Tests;

@@ -40,22 +40,22 @@ public class QuizTest
 
     // Admin kan omdøbe quizzen
     [Fact]
-    public void Rename_Quiz()
+    public void Update_Quiz_Title()
     {
         var quiz = CreateQuiz();
 
-        quiz.Rename("Genbrug");
+        quiz.Update("Genbrug");
 
         Assert.Equal("Genbrug", quiz.Title);
     }
 
     // En fejlet omdøbning beholder den gamle titel
     [Fact]
-    public void Rename_Quiz_Without_Title_Throws_And_Keeps_Old()
+    public void Update_Quiz_Without_Title_Throws_And_Keeps_Old()
     {
         var quiz = CreateQuiz();
 
-        Assert.Throws<DomainException>(() => quiz.Rename(""));
+        Assert.Throws<DomainException>(() => quiz.Update(""));
         Assert.Equal("Sortering", quiz.Title);
     }
 
@@ -225,7 +225,7 @@ public class QuizTest
         var quiz = CreateQuiz("Sortering");
         quiz.Publish();
 
-        quiz.Rename("Ny titel");
+        quiz.Update("Ny titel");
 
         Assert.True(quiz.HasUnpublishedChanges);
         Assert.Equal("Sortering", quiz.VersionFor(isPreview: false).Title);
@@ -237,7 +237,7 @@ public class QuizTest
     {
         var quiz = CreateQuiz("Sortering");
         quiz.Publish();
-        quiz.Rename("Ny titel");
+        quiz.Update("Ny titel");
 
         quiz.Publish();
 
@@ -269,7 +269,7 @@ public class QuizTest
         var question = quiz.Questions[0];
         var context = question.Context;
         quiz.Publish();
-        quiz.Rename("Ny titel");
+        quiz.Update("Ny titel");
         question.Update("Nyt spørgsmål?", ["A", "B"], 1, "Vidste du, at noget nyt er sket?");
         quiz.AddQuestion(NewQuestionData("Ekstra?", "Ja", "Nej"));
 

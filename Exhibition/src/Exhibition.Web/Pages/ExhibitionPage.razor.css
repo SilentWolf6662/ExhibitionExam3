@@ -17,8 +17,7 @@
      blob-shadow          = kant + stor skygge (blobben svæver)
      blob-shadow-subtle   = kant + lille skygge (blobben ligger på siden)
      + no-outline         = uden kant, fx class="blob-shadow-subtle no-outline" */
-.blob-shadow,
-.blob-shadow-subtle {
+.blob-shadow {
     /* Kant: fire skarpe drop-shadows (uden blur) i hver retning, så blobbens form tegnes op */
     --blob-outline: drop-shadow(2px 0 0 var(--blob-edge))
                     drop-shadow(-2px 0 0 var(--blob-edge))
@@ -36,12 +35,6 @@
                    drop-shadow(0 9px 23px rgb(0 0 0 / 12%));
 }
 
-/* Roligere udgave: kun en lille skygge tæt på blobben, så den ligger på siden i stedet for at svæve */
-.blob-shadow-subtle {
-    --blob-shadow: drop-shadow(0 2px 2px rgb(0 0 0 / 20%))
-                   drop-shadow(0 4px 6px rgb(0 0 0 / 14%));
-}
-
 /* Uden kant. "none" kan ikke stå i en filter-liste, så kanten erstattes af en usynlig drop-shadow */
 .no-outline {
     --blob-outline: drop-shadow(0 0 0 transparent);
@@ -53,7 +46,6 @@
    --blob-from/--blob-to: gradienten (øverst til venstre -> nederst til højre)
    --blob-edge: kanten, --blob-text: tekstfarven */
 .blob-shadow,
-.blob-shadow-subtle,
 .blob-theme-green {
     --blob-from: #4b7331;
     --blob-to: #579538;
@@ -61,50 +53,9 @@
     --blob-text: #fff;
 }
 
-/* Mørkere grøn */
-.blob-theme-moss {
-    --blob-from: #2f4a22;
-    --blob-to: #46642e;
-    --blob-edge: #243a1a;
-    --blob-text: #fff;
-}
-
-/* Sand/orange som Økolariets "Tilmeld"-knap */
-.blob-theme-sand {
-    --blob-from: #f9d79a;
-    --blob-to: #f2c172;
-    --blob-edge: #d9a650;
-    --blob-text: #3b3b37;
-}
-
-/* Lys gul som Økolariets baggrund */
-.blob-theme-lime {
-    --blob-from: #eef0b8;
-    --blob-to: #dfe59a;
-    --blob-edge: #b9c26a;
-    --blob-text: #3b3b37;
-}
-
-/* Mørk grå som Økolariets mørke flader */
-.blob-theme-charcoal {
-    --blob-from: #3b3b37;
-    --blob-to: #4d4d48;
-    --blob-edge: #2a2a27;
-    --blob-text: #eef0b8;
-}
-
-/* Petrol, bygget på #004d52: den mørke ende af gradienten, en lysere udgave i den anden ende og en mørkere kant */
-.blob-theme-petrol {
-    --blob-from: #004d52;
-    --blob-to: #0b6e73;
-    --blob-edge: #00363a;
-    --blob-text: #fff;
-}
-
 /* Touch: når fingeren trykker, bliver blobben trykket lidt ned i siden (skygge og kant følger med).
    :active rammer også wrapperen, når knappen indeni trykkes */
-.blob-shadow:active,
-.blob-shadow-subtle:active {
+.blob-shadow:active {
     transform: scale(0.95);
 }
 

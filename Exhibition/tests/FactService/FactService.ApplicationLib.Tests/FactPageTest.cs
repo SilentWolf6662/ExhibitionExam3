@@ -84,7 +84,6 @@ public class FactPageTest
         var link = Assert.Single(page.FactPageExhibitions);
         Assert.Equal(1, link.ButtonSlot);
         Assert.Equal("Mød Otto", link.ButtonText);
-        Assert.Equal(1, page.ButtonSlotOn(ExhibitionId));
     }
 
     // Knappen kan kun sættes på en udstilling, siden er koblet til
@@ -117,7 +116,7 @@ public class FactPageTest
 
         page.SetExhibitionButton(ExhibitionId, null, null);
 
-        Assert.Null(page.ButtonSlotOn(ExhibitionId));
+        Assert.Null(page.FactPageExhibitions[0].ButtonSlot);
         Assert.Null(page.FactPageExhibitions[0].ButtonText);
     }
 
@@ -184,7 +183,7 @@ public class FactPageTest
         var page = Page();
         page.Publish();
 
-        page.Rename("Ny titel");
+        page.Update("Ny titel");
         page.AddFactBox(new NewFactBox("Ny", "Ny tekst"));
 
         Assert.True(page.HasUnpublishedChanges);
@@ -199,7 +198,7 @@ public class FactPageTest
         var page = Page();
         var box = page.FactBoxes[0];
         page.Publish();
-        page.Rename("Ny titel");
+        page.Update("Ny titel");
         box.Update("Rettet", "Rettet tekst");
         page.AddFactBox(new NewFactBox("Ny", "Ny tekst"));
         page.RemoveFactBox(box.Id);
