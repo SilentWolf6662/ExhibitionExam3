@@ -21,7 +21,19 @@ namespace QuizService.DomainLib.Entities
             SortOrder = sortOrder;
         }
 
+        // Genskaber en svarmulighed fra en udgivet quiz med samme id
+        internal AnswerOption(Guid id, Guid questionId, string context, int sortOrder) : this(questionId, context, sortOrder)
+        {
+            Id = id;
+        }
+
         internal void Update(string context) => SetContext(context);
+
+        internal void Restore(string context, int sortOrder)
+        {
+            SetContext(context);
+            SortOrder = sortOrder;
+        }
 
         private void SetContext(string context)
         {

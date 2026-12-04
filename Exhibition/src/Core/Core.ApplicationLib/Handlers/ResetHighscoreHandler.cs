@@ -1,6 +1,5 @@
 ﻿using Core.ApplicationLib.Repositories;
 using Core.FacadeLib.Commands.DTOs;
-using Core.FacadeLib.Commands.Interfaces;
 
 namespace Core.ApplicationLib.Handlers;
 

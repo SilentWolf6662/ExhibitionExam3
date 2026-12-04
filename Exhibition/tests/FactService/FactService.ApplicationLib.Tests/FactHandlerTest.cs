@@ -37,7 +37,7 @@ public class FactHandlerTest
         await new SetFactPageButtonHandler(pages.Object, queries.Object)
             .HandleAsync(new SetFactPageButtonCommand(page.Id, ExhibitionId, 1, "Mød Otto"));
 
-        Assert.Equal(1, page.ButtonSlotOn(ExhibitionId));
+        Assert.Equal(1, page.FactPageExhibitions.Single(e => e.ExhibitionId == ExhibitionId).ButtonSlot);
         pages.Verify(r => r.UpdateAsync(page), Times.Once);
     }
 
@@ -56,8 +56,8 @@ public class FactHandlerTest
         await new SetFactPageButtonHandler(pages.Object, queries.Object)
             .HandleAsync(new SetFactPageButtonCommand(page.Id, ExhibitionId, 1, "Ny"));
 
-        Assert.Equal(1, page.ButtonSlotOn(ExhibitionId));
-        Assert.Null(other.ButtonSlotOn(ExhibitionId));
+        Assert.Equal(1, page.FactPageExhibitions.Single(e => e.ExhibitionId == ExhibitionId).ButtonSlot);
+        Assert.Null(other.FactPageExhibitions.Single(e => e.ExhibitionId == ExhibitionId).ButtonSlot);
         pages.Verify(r => r.UpdateAsync(other), Times.Once);
         pages.Verify(r => r.UpdateAsync(page), Times.Once);
     }

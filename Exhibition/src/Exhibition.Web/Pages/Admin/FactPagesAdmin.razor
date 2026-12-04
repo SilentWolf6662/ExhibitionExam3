@@ -47,7 +47,17 @@
                     @foreach (var factPage in factPages)
                     {
                         <tr>
-                            <td><a href="@($"admin/fakta/{factPage.Id}")"><strong>@factPage.Title</strong></a></td>
+                            <td>
+                                <a href="@($"admin/fakta/{factPage.Id}")"><strong>@factPage.Title</strong></a>
+                                @if (!factPage.IsPublished)
+                                {
+                                    <span class="tag kiosk">Kladde</span>
+                                }
+                                @if (factPage.ParentFactPageId is { } parentId)
+                                {
+                                    <div class="muted small">Underside af @(factPages.FirstOrDefault(p => p.Id == parentId)?.Title ?? "en slettet side")</div>
+                                }
+                            </td>
                             <td>
                                 @if (factPage.ExhibitionIds.Count == 0)
                                 {

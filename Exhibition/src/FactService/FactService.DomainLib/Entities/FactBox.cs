@@ -22,6 +22,9 @@ public class FactBox
         Update(title, content);
     }
 
+    // En faktaboks, der var slettet, oprettes igen med samme id, når en kladde kasseres (se FactPage.DiscardChanges)
+    internal static FactBox Restore(Guid id, Guid factPageId) => new() { Id = id, FactPageId = factPageId };
+
     // Bruges både ved oprettelse og når admin retter teksten
     public void Update(string? title, string? content)
     {

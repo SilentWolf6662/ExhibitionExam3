@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using QuizService.ApplicationLib.Handlers;
+using QuizService.ApplicationLib.Queries;
 using QuizService.FacadeLib.Commands.Interfaces;
+using QuizService.FacadeLib.Queries.Interfaces;
 
 namespace QuizService.ApplicationLib.Extensions;
 
@@ -21,6 +23,9 @@ public static class ApplicationDI
         services.AddScoped<IDeleteQuizHandler, DeleteQuizHandler>();
         services.AddScoped<ILinkQuizToExhibitionHandler, LinkQuizToExhibitionHandler>();
         services.AddScoped<IUnlinkQuizFromExhibitionHandler, UnlinkQuizFromExhibitionHandler>();
+        services.AddScoped<ISetQuizPublishedHandler, SetQuizPublishedHandler>();
+        services.AddScoped<IDiscardQuizChangesHandler, DiscardQuizChangesHandler>();
+        services.AddScoped<IQuizContentQueries, QuizContentQueries>();
 
         services.AddScoped<ICreateQuestionHandler, CreateQuestionHandler>();
         services.AddScoped<IUpdateQuestionHandler, UpdateQuestionHandler>();

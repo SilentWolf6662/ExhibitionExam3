@@ -32,6 +32,18 @@ namespace Exhibition.Web.Services
             api.SendAsync(HttpMethod.Put, $"api/fact-page/{factPageId}/exhibition/{exhibitionId}/button",
                 new FactPageButtonRequest(slot, text));
 
+        public Task SetParentAsync(Guid factPageId, Guid? parentFactPageId) =>
+            api.SendAsync(HttpMethod.Put, $"api/fact-page/{factPageId}/parent", new FactPageParentRequest(parentFactPageId));
+
+        public Task SetPublishedAsync(Guid factPageId, bool isPublished) =>
+            api.SendAsync(HttpMethod.Put, $"api/fact-page/{factPageId}/published", new PublishRequest(isPublished));
+
+        public Task<DraftStatusResponse> GetDraftStatusAsync(Guid factPageId) =>
+            api.GetAsync<DraftStatusResponse>($"api/fact-page/{factPageId}/draft-status");
+
+        public Task DiscardChangesAsync(Guid factPageId) =>
+            api.SendAsync(HttpMethod.Post, $"api/fact-page/{factPageId}/discard");
+
         // ---------- Faktabokse ----------
 
         public Task<IReadOnlyList<FactBoxResponse>> GetFactBoxesAsync(Guid factPageId) =>

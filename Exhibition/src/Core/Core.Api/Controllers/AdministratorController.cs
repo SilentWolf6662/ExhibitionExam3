@@ -9,6 +9,7 @@ using Core.FacadeLib.Queries.Interfaces;
 using Exhibition.ContractsLib.Responses;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Exhibition.SharedKernelLib.Security;
 
 namespace Core.Api.Controllers;
 
@@ -28,7 +29,7 @@ public class AdministratorController(
     // CREATE (kun en logget ind admin kan oprette nye admins.
     // Den første admin oprettes ved opstart ud fra konfigurationen, se AdministratorSeed)
     [HttpPost]
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [EndpointSummary("Create an administrator")]
     [EndpointDescription("Creates a new administrator. Requires a logged-in administrator. Username is required (max 50 characters, stored in lowercase) and must be unique. Password must be at least 8 characters.")]
     [ProducesResponseType<Guid>(StatusCodes.Status201Created)]
@@ -52,7 +53,7 @@ public class AdministratorController(
 
     // GET all administrators
     [HttpGet] // api/administrator
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [EndpointSummary("Get all administrators")]
     [EndpointDescription("Returns id and username of every administrator, sorted by username. Never returns password hashes.")]
     [ProducesResponseType<IReadOnlyList<AdministratorResponse>>(StatusCodes.Status200OK)]
@@ -65,7 +66,7 @@ public class AdministratorController(
 
     // PUT new password
     [HttpPut("{administratorId:Guid}/password")] // api/administrator/{administratorId}/password
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [EndpointSummary("Set a new password for an administrator")]
     [EndpointDescription("Sets a new password (at least 8 characters) for yourself or another administrator, e.g. if it is forgotten.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -91,7 +92,7 @@ public class AdministratorController(
 
     // DELETE administrator
     [HttpDelete("{administratorId:Guid}")] // api/administrator/{administratorId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [EndpointSummary("Delete an administrator")]
     [EndpointDescription("Deletes an administrator. You cannot delete yourself, and the last administrator cannot be deleted. Note: the administrator from the configuration (Admin:Username) is created again at startup if it is missing.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

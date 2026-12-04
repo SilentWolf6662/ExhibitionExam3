@@ -136,6 +136,12 @@
 }
 
 /* Noget gæsterne ikke ser, eller som kan give et uventet resultat */
+.admin-main ::deep .tag.published {
+    background: #e6f2ea;
+    color: #1f5f3a;
+    font-weight: 600;
+}
+
 .admin-main ::deep .tag.warning {
     background: #fde8e8;
     color: #9b1c1c;

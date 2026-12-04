@@ -15,7 +15,7 @@ public class CreateQuestionHandler(IQuizRepository quizzes) : ICreateQuestionHan
 
         // Quizzen opretter spørgsmålet, så det kun hører til den
         var question = quiz.AddQuestion(
-            new NewQuestion(command.Context, command.AnswerTexts.ToList(), command.CorrectAnswerIndex));
+            new NewQuestion(command.Context, command.AnswerTexts.ToList(), command.CorrectAnswerIndex, command.Explanation));
 
         await quizzes.UpdateAsync(quiz);
 

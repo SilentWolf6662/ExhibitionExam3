@@ -49,3 +49,15 @@
     flex-wrap: wrap;
     gap: 0.5rem;
 }
+
+/* Forklaringen under svarene */
+.explanation {
+    margin: 0.4rem 0 0;
+    color: #555;
+    font-size: 0.9rem;
+}
+
+.explanation.missing {
+    color: #b45309;
+    font-style: italic;
+}

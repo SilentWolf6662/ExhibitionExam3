@@ -36,6 +36,24 @@ else
             }
         </div>
     }
+
+    @* Undersiderne (fx RCV's tilbud), som gæsten kan vælge mellem *@
+    @if (subpages.Count > 0)
+    {
+        <nav class="subpages" aria-label="Vælg en side">
+            @foreach (var subpage in subpages)
+            {
+                <a class="subpage-button" href="@($"fakta/{Slug.From(subpage.Title)}")">@subpage.Title</a>
+            }
+        </nav>
+    }
+
+    @if (parent is not null)
+    {
+        <div class="back">
+            <a class="subpage-button secondary" href="@($"fakta/{Slug.From(parent.Title)}")">← Tilbage til @parent.Title</a>
+        </div>
+    }
 }
 
 @code {
@@ -46,6 +64,10 @@ else
     private IReadOnlyList<FactBoxResponse> factBoxes = [];
     private IReadOnlyList<MediaBoxResponse> mediaBoxes = [];
 
+    // Sidens undersider (vises som knapper) og forsiden, hvis siden selv er en underside
+    private IReadOnlyList<FactPageResponse> subpages = [];
+    private FactPageResponse? parent;
+
     protected override async Task OnParametersSetAsync()
     {
         factPage = null;
@@ -54,7 +76,9 @@ else
         // Ventetiden startes samtidig med hentningen, så man kan nå at se Otto gå (se KioskSettings)
         var minimumLoading = Task.Delay(Kiosk.MinLoadingMilliseconds);
 
-        var page = await FactPageService.GetFactPageBySlugAsync(FactPageSlug);
+        // Alle faktasider hentes, så sidens undersider og forside kan findes i samme omgang
+        var all = await FactPageService.GetAllFactPagesAsync();
+        var page = all.FirstOrDefault(p => Slug.From(p.Title) == FactPageSlug);
         if (page == null)
         {
             NavigationManager.NavigateTo("/not-found", replace: true);
@@ -69,6 +93,8 @@ else
         await minimumLoading;
         factBoxes = boxes;
         mediaBoxes = media;
+        subpages = all.Where(p => p.ParentFactPageId == page.Id).OrderBy(p => p.Title).ToList();
+        parent = page.ParentFactPageId is { } parentId ? all.FirstOrDefault(p => p.Id == parentId) : null;
         factPage = page;
 
         // Uden sidens titel, så sætningen giver mening, uanset hvad faktasiden hedder (fx "Mød Otto")

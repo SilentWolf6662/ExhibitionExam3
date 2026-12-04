@@ -1,0 +1,104 @@
+﻿@page "/admin/faste-sider/affaldshierarki"
+@using Exhibition.ContractsLib.Content
+@inherits PageContentEditorBase<WasteStepForm, WasteStepContent>
+@inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
+
+<PageTitle>Affaldshierarki · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>Affaldshierarki</h1>
+    <div class="actions">
+        <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light"
+                      title="Viser det udgivne indhold, ikke kladden"
+                      Click="@(() => AdminPreview.Open(PageContentKeys.WasteHierarchy))" />
+        <RadzenButton Text="Alle faste sider" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                      Click="@(() => NavigationManager.NavigateTo("admin/faste-sider"))" />
+    </div>
+</div>
+
+<p class="muted">
+    Siden har altid fem trin, med den bedste løsning øverst. Trappens form ligger fast, men alt indholdet kan rettes.
+    "Ottos tip" er det, Otto siger, når en gæst trykker på trinnet.
+</p>
+
+<PageContentEditorFrame Editor="this">
+    @for (var i = 0; i < Items!.Count; i++)
+    {
+        var step = Items[i];
+        var number = i + 1;
+
+        <div class="admin-card" @key="step">
+            <h2>
+                <span class="swatch" style="background: @step.Color"></span>
+                @number. @(string.IsNullOrWhiteSpace(step.Title) ? "Uden titel" : step.Title)
+            </h2>
+
+            <div class="field-grid">
+                <label>
+                    Titel
+                    <RadzenTextBox @bind-Value="step.Title" Immediate="true" MaxLength="40" />
+                </label>
+                <label class="narrow">
+                    Ikon (emoji)
+                    <RadzenTextBox @bind-Value="step.Icon" Immediate="true" MaxLength="8" />
+                </label>
+                <label class="narrow">
+                    Farve
+                    <span class="color-field">
+                        <input type="color" @bind="step.Color" @bind:event="oninput" aria-label="Vælg farve" />
+                        <RadzenTextBox @bind-Value="step.Color" Immediate="true" MaxLength="7" aria-label="Farve som #rrggbb" />
+                    </span>
+                </label>
+                <label class="wide">
+                    Beskrivelse
+                    <RadzenTextArea @bind-Value="step.Description" Immediate="true" Rows="2" MaxLength="200" />
+                </label>
+                <label class="wide">
+                    Eksempel
+                    <RadzenTextArea @bind-Value="step.Example" Immediate="true" Rows="2" MaxLength="200" />
+                </label>
+                <label class="wide">
+                    Ottos tip
+                    <RadzenTextArea @bind-Value="step.OttoTip" Immediate="true" Rows="2" MaxLength="200" />
+                </label>
+                <label class="narrow">
+                    Ottos stilling
+                    <select class="form-select" @bind="step.Pose">
+                        @foreach (var pose in PageContentForms.Poses)
+                        {
+                            <option value="@pose.Value">@pose.Text</option>
+                        }
+                    </select>
+                </label>
+                <label class="narrow checkbox">
+                    <RadzenCheckBox @bind-Value="step.Mirrored" TValue="bool" />
+                    Spejlvend Otto
+                </label>
+            </div>
+        </div>
+    }
+</PageContentEditorFrame>
+
+@code {
+    protected override string Key => PageContentKeys.WasteHierarchy;
+    protected override string DefaultsName => "standard-trinnene";
+
+    protected override IEnumerable<WasteStepContent> Defaults =>
+        WasteSteps.Defaults.Select(step => step.ToContent());
+
+    protected override Task<IReadOnlyList<WasteStepContent>?> FetchPublishedAsync() =>
+        PageContent.GetPublishedWasteHierarchyAsync();
+
+    protected override Task<IReadOnlyList<WasteStepContent>?> FetchDraftAsync() =>
+        AdminPageContent.GetWasteHierarchyDraftAsync();
+
+    protected override Task SendDraftAsync(List<WasteStepContent> content) =>
+        AdminPageContent.SaveWasteHierarchyDraftAsync(content);
+
+    protected override Task SendPublishAsync(List<WasteStepContent> content) =>
+        AdminPageContent.PublishWasteHierarchyAsync(content);
+
+    protected override WasteStepForm ToForm(WasteStepContent content) => WasteStepForm.From(content);
+    protected override WasteStepContent ToContent(WasteStepForm form) => form.ToContent();
+}

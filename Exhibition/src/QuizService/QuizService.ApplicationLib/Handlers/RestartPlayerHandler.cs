@@ -19,7 +19,7 @@
                            ?? throw new NotFoundException("Quizzen findes ikke");
 
                 // Player tjekker selv, at quizzen er gennemført, før den nulstilles
-                player.Restart(quiz);
+                player.Restart(quiz.VersionFor(player.IsPreview));
 
                 await players.UpdateAsync(player);
             }

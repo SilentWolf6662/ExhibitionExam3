@@ -1,5 +1,4 @@
 ﻿using Exhibition.SharedKernelLib.Exceptions;
-using System.Collections.ObjectModel;
 
 namespace Core.DomainLib.Tests;
 

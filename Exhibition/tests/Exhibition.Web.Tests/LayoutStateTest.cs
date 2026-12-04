@@ -60,7 +60,7 @@ public class LayoutStateTest
 
     // Baren øverst viser udstillingens titel. Uden titel viser den "Økolariet"
     [Fact]
-    public void SetExhibitionTitle_Sets_Title_And_Notifies_Only_On_Change()
+    public void SetExhibition_Sets_Title_And_Notifies_Only_On_Change()
     {
         var state = new LayoutState();
         var notified = 0;
@@ -68,8 +68,8 @@ public class LayoutStateTest
 
         Assert.Null(state.ExhibitionTitle);
 
-        state.SetExhibitionTitle("Genbrugsbyen");
-        state.SetExhibitionTitle("Genbrugsbyen");
+        state.SetExhibition("Genbrugsbyen", null);
+        state.SetExhibition("Genbrugsbyen", null);
 
         Assert.Equal("Genbrugsbyen", state.ExhibitionTitle);
         Assert.Equal(1, notified);

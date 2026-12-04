@@ -85,8 +85,14 @@ public class RedisFactPageRepositoryImpl(IConnectionMultiplexer redis, IFactBoxR
             id,
             fields[RedisKeys.FactPageFields.Title],
             exhibitionIds, buttons, factPageFactBoxes, factPageMediaBoxes,
+            RedisFactPageLookup.ParentId(fields),
+            RedisFactPageLookup.IsPublished(fields),
+            RedisFactPageLookup.Published(fields),
             RedisVersion.Read(fields));
     }
+
+    public Task<bool> HasSubpagesAsync(Guid factPageId) =>
+        RedisFactPageLookup.HasSubpagesAsync(_db, factPageId);
 
     // FactPage gemmes, og dens FactBoxes og MedieBoxes synkroniseres: nye oprettes, eksisterende opdateres, fjernede slettes
     public async Task UpdateAsync(FactPage factPage)
@@ -201,15 +207,22 @@ public class RedisFactPageRepositoryImpl(IConnectionMultiplexer redis, IFactBoxR
                 .Select(e => new FactPageButtonDto(e.ExhibitionId, e.ButtonSlot!.Value, e.ButtonText!)))),
         new HashEntry(RedisKeys.FactPageFields.FactBoxIds, JsonSerializer.Serialize(factPage.FactBoxes.Select(q => q.Id))),
         new HashEntry(RedisKeys.FactPageFields.MediaBoxIds, JsonSerializer.Serialize(factPage.MediaBoxes.Select(q => q.Id))),
+        new HashEntry(RedisKeys.FactPageFields.ParentFactPageId, factPage.ParentFactPageId?.ToString() ?? ""),
+        new HashEntry(RedisKeys.FactPageFields.IsPublished, factPage.IsPublished.ToString()),
+        new HashEntry(RedisKeys.FactPageFields.Published, factPage.Published is null ? "" : JsonSerializer.Serialize(factPage.Published)),
     ];
 
     // Genskaber en gemt FactPage på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static FactPage Restore(Guid id, string title, List<Guid> exhibitionIds, List<FactPageButtonDto> buttons, List<FactBox> factBoxes, List<MediaBox> mediaBoxes, int version)
+    private static FactPage Restore(Guid id, string title, List<Guid> exhibitionIds, List<FactPageButtonDto> buttons,
+        List<FactBox> factBoxes, List<MediaBox> mediaBoxes, Guid? parentFactPageId, bool isPublished, PublishedFactPage? published, int version)
     {
         var factPage = (FactPage)Activator.CreateInstance(typeof(FactPage), nonPublic: true)!;
         typeof(FactPage).GetProperty(nameof(FactPage.Id))!.SetValue(factPage, id);
         typeof(FactPage).GetProperty(nameof(FactPage.Version))!.SetValue(factPage, version);
+        typeof(FactPage).GetProperty(nameof(FactPage.ParentFactPageId))!.SetValue(factPage, parentFactPageId);
+        typeof(FactPage).GetProperty(nameof(FactPage.IsPublished))!.SetValue(factPage, isPublished);
+        typeof(FactPage).GetProperty(nameof(FactPage.Published))!.SetValue(factPage, published);
         factPage.Update(title);
 
         // Koblingerne til udstillinger lægges direkte i den private liste via den internal constructor

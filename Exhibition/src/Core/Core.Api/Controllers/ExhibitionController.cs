@@ -9,6 +9,7 @@ using Core.FacadeLib.Queries.Interfaces;
 using Exhibition.ContractsLib.Requests;
 using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
+using Exhibition.SharedKernelLib.Security;
 
 [ApiController]
 [Route("api/exhibition")]
@@ -55,7 +56,7 @@ public class ExhibitionController(
 
     // CREATE exhibition
     [HttpPost] // api/exhibition
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create an exhibition")]
     [EndpointDescription("Creates a new exhibition. Title is required, description is optional. Returns the new id and a Location header to the exhibition.")]
@@ -79,7 +80,7 @@ public class ExhibitionController(
 
     // UPDATE exhibition
     [HttpPut("{exhibitionId:Guid}")] // api/exhibition/{exhibitionId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update an exhibition")]
     [EndpointDescription("Changes the title and description of an existing exhibition. Title is required.")]
@@ -113,7 +114,7 @@ public class ExhibitionController(
 
     // DELETE exhibition
     [HttpDelete("{exhibitionId:Guid}")] // api/exhibition/{exhibitionId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete an exhibition")]
     [EndpointDescription("Deletes an exhibition by id.")]
@@ -136,7 +137,7 @@ public class ExhibitionController(
 
     // PUT theme
     [HttpPut("{exhibitionId:Guid}/theme")] // api/exhibition/{exhibitionId}/theme
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [EndpointSummary("Change the colour theme of an exhibition")]
     [EndpointDescription("Sets the colour theme the kiosk uses for the exhibition (e.g. \"skov\" or \"hav\"). Lowercase letters, digits and hyphens, max 30 characters. Empty means the default theme.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

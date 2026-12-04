@@ -78,6 +78,70 @@ public class QuestionTest
         Assert.False(question.HasAnswerOption(Guid.NewGuid()));
     }
 
+    // ---------- Forklaring ----------
+
+    // Gæsten skal altid have en kort forklaring efter sit svar
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Create_Question_Without_Explanation_Throws(string? explanation)
+    {
+        Assert.Throws<DomainException>(() => CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest"], 0, explanation!));
+    }
+
+    // Forklaringen må ikke afsløre det rigtige svar, ellers kan gæsten bare tage quizzen igen
+    [Theory]
+    [InlineData("Det skal i pap.")]
+    [InlineData("PAP er rigtigt")]
+    public void Explanation_That_Reveals_Correct_Answer_Throws(string explanation)
+    {
+        Assert.Throws<DomainException>(() => CreateQuestion("Hvor skal en papkasse hen?", ["Pap", "Rest"], 0, explanation));
+    }
+
+    // Kun hele ord tæller, så svaret "Ja" ikke rammer ordet "jagt"
+    [Fact]
+    public void Answer_Inside_Another_Word_Is_Not_A_Reveal()
+    {
+        var question = CreateQuestion("Må man fiske her?", ["Ja", "Nej"], 0, "Der er regler for jagt og fiskeri.");
+
+        Assert.Equal("Der er regler for jagt og fiskeri.", question.Explanation);
+    }
+
+    // Et forkert svar må gerne nævnes
+    [Fact]
+    public void Explanation_May_Mention_Wrong_Answer()
+    {
+        var question = CreateQuestion("Hvor skal en papkasse hen?", ["Pap", "Rest"], 0, "Den skal ikke i rest.");
+
+        Assert.Equal("Den skal ikke i rest.", question.Explanation);
+    }
+
+    [Fact]
+    public void Explanation_Is_Trimmed()
+    {
+        var question = CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest"], 0, "  Det kan genanvendes.  ");
+
+        Assert.Equal("Det kan genanvendes.", question.Explanation);
+    }
+
+    // Forklaringen skal kunne læses hurtigt på touchskærmen
+    [Fact]
+    public void Explanation_Longer_Than_Max_Throws()
+    {
+        var tooLong = new string('a', Question.MaxExplanationLength + 1);
+
+        Assert.Throws<DomainException>(() => CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest"], 0, tooLong));
+    }
+
+    [Fact]
+    public void Explanation_Of_Max_Length_Is_Allowed()
+    {
+        var question = CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest"], 0, new string('a', Question.MaxExplanationLength));
+
+        Assert.Equal(Question.MaxExplanationLength, question.Explanation.Length);
+    }
+
     // Admin kan rette spørgsmål og svar online
     [Fact]
     public void Update_Question()
@@ -85,7 +149,7 @@ public class QuestionTest
         var question = CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest"], 0);
         var oldId = question.Id;
 
-        question.Update("Hvor skal glas hen?", ["Glas", "Metal", "Rest"], 2);
+        question.Update("Hvor skal glas hen?", ["Glas", "Metal", "Rest"], 2, "Glas kan smeltes om.");
 
         Assert.Equal(oldId, question.Id);
         Assert.Equal("Hvor skal glas hen?", question.Context);
@@ -100,7 +164,7 @@ public class QuestionTest
         var question = CreateQuestion("Hvor skal pap hen?", ["Pap", "Rest"], 0);
         var oldCorrectId = question.CorrectAnswerId;
 
-        Assert.Throws<DomainException>(() => question.Update("Hvor skal glas hen?", ["Glas"], 0));
+        Assert.Throws<DomainException>(() => question.Update("Hvor skal glas hen?", ["Glas"], 0, Explanation));
 
         Assert.Equal("Hvor skal pap hen?", question.Context);
         Assert.Equal(2, question.AnswerOptions.Count);

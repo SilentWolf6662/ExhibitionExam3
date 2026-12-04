@@ -12,6 +12,22 @@ public class FactPage
 
     public string Title { get; private set; } = string.Empty;
 
+    // Faktasiden er en underside af en anden faktaside (fx et tilbud under "Mød Otto på RCV").
+    // Gæsten vælger undersiderne fra forsiden. null = ingen forside. Kun ét niveau, se SetParent
+    public Guid? ParentFactPageId { get; private set; }
+
+    // Kladde eller udgivet. Gæsterne ser kun udgivne faktasider. En ny faktaside starter som kladde,
+    // så admin kan gøre den færdig, før den kommer på skærmene
+    public bool IsPublished { get; private set; }
+
+    // Den udgivne udgave, som gæsterne ser, mens admin retter. null = ikke udgivet,
+    // eller udgivet før kladder kom til (så er faktasiden selv den udgivne udgave)
+    public PublishedFactPage? Published { get; private set; }
+
+    // Admin har rettet i faktasiden siden den blev udgivet, og gæsterne ser stadig den gamle udgave
+    public bool HasUnpublishedChanges =>
+        IsPublished && Published is not null && !Published.HasSameContentAs(Snapshot());
+
     private readonly List<FactBox> _factBoxes = new();
 
     // Koblingerne til faktabokse, bruges af EF Core til tabellen FactBoxes
@@ -116,25 +132,61 @@ public class FactPage
         Title = title.Trim();
     }
 
-    public void Rename(string title)
+    // Viser faktasiden, som den er nu, på skærmene. Senere rettelser ses først, når den udgives igen
+    public void Publish()
     {
-        // Samme regel som ved oprettelse
-        if (string.IsNullOrWhiteSpace(title))
-            throw new DomainException("En faktaside skal have en titel");
-
-        Title = title.Trim();
+        IsPublished = true;
+        Published = Snapshot();
     }
 
+    // Tager faktasiden af skærmene igen (den bliver en kladde)
+    public void Unpublish()
+    {
+        IsPublished = false;
+        Published = null;
+    }
 
+    // Det gæsterne ser: den udgivne udgave, eller faktasiden selv, hvis den er udgivet før kladder kom til.
+    // null = ikke udgivet
+    public PublishedFactPage? ContentForGuests =>
+        !IsPublished ? null : Published ?? Snapshot();
 
+    // Kasserer kladden, så titel og bokse igen er som den udgivne udgave. Bokse med samme id rettes tilbage,
+    // slettede bokse oprettes igen med samme id, og nye bokse fjernes. Repository gemmer ændringerne i boksene
+    public void DiscardChanges()
+    {
+        if (Published is null)
+            throw new DomainException("Faktasiden har ingen udgivet udgave at gå tilbage til");
 
+        Title = Published.Title;
+
+        var factBoxes = Published.FactBoxes.Select(p =>
+        {
+            var box = _factBoxes.FirstOrDefault(b => b.Id == p.Id) ?? FactBox.Restore(p.Id, Id);
+            box.Update(p.Title, p.Content);
+            return box;
+        }).ToList();
+        _factBoxes.Clear();
+        _factBoxes.AddRange(factBoxes);
+
+        var mediaBoxes = Published.MediaBoxes.Select(p =>
+        {
+            var box = _mediaBoxes.FirstOrDefault(b => b.Id == p.Id) ?? MediaBox.Restore(p.Id, Id);
+            box.Update(p.Context, p.MediaUrl);
+            return box;
+        }).ToList();
+        _mediaBoxes.Clear();
+        _mediaBoxes.AddRange(mediaBoxes);
+    }
+
+    private PublishedFactPage Snapshot() =>
+        new(Title,
+            _factBoxes.Select(b => new PublishedFactBox(b.Id, b.Title, b.Content)).ToList(),
+            _mediaBoxes.Select(b => new PublishedMediaBox(b.Id, b.Context, b.MediaUrl)).ToList());
 
     public bool ContainsFactBox(Guid factBoxId) => _factBoxes.Any(q => q.Id == factBoxId);
 
     public bool ContainsMediaBox(Guid mediaBoxId) => _mediaBoxes.Any(q => q.Id == mediaBoxId);
-
-    // En faktaside uden faktabokse kan ikke vises
-    public bool CanBeShown => _factBoxes.Count > 0 || _mediaBoxes.Count > 0;
 
     // Kobler faktasiden til en udstilling i Core-servicen
     public void LinkToExhibition(Guid exhibitionId)
@@ -188,7 +240,26 @@ public class FactPage
         link.SetButton(slot, text.Trim());
     }
 
-    // Knappen faktasiden har på udstillingen. null hvis ingen
-    public int? ButtonSlotOn(Guid exhibitionId) =>
-        _factPageExhibitions.FirstOrDefault(e => e.ExhibitionId == exhibitionId)?.ButtonSlot;
+    // Gør faktasiden til en underside af parent, eller til en almindelig faktaside igen (parent = null).
+    // Kun ét niveau: forsiden må ikke selv være en underside, og en side med undersider kan ikke blive underside.
+    // hasSubpages tjekkes af handleren, da faktasiden ikke selv kender sine undersider
+    public void SetParent(FactPage? parent, bool hasSubpages)
+    {
+        if (parent is null)
+        {
+            ParentFactPageId = null;
+            return;
+        }
+
+        if (parent.Id == Id)
+            throw new DomainException("En faktaside kan ikke være underside af sig selv");
+
+        if (parent.ParentFactPageId is not null)
+            throw new DomainException($"\"{parent.Title}\" er selv en underside og kan ikke have undersider");
+
+        if (hasSubpages)
+            throw new DomainException("Faktasiden har selv undersider og kan derfor ikke blive en underside");
+
+        ParentFactPageId = parent.Id;
+    }
 }

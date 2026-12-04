@@ -90,3 +90,10 @@
     .feedback.wrong {
         color: #c62828;
     }
+
+/* Spørgsmålets forklaring under rigtigt/forkert */
+.explanation {
+    margin: 0.5rem 0 0;
+    font-size: 1.05rem;
+    color: #333;
+}

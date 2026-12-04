@@ -61,6 +61,9 @@ public static class InfrastructureDI
         
         builder.Services.AddScoped<IMediaBoxQueries, RedisMediaBoxQueryHandlerImpl>();
         builder.Services.AddScoped<IMediaBoxRepository, RedisMediaBoxRepositoryImpl>();
+
+        builder.Services.AddScoped<IPageContentQueries, RedisPageContentQueryHandlerImpl>();
+        builder.Services.AddScoped<IPageContentRepository, RedisPageContentRepositoryImpl>();
     }
 
     private static void AddMySqlPersistence(this IHostApplicationBuilder builder)
@@ -81,5 +84,8 @@ public static class InfrastructureDI
 
         builder.Services.AddScoped<IMediaBoxQueries, EfMediaBoxQueryHandlerImpl>();
         builder.Services.AddScoped<IMediaBoxRepository, EfMediaBoxRepositoryImpl>();
+
+        builder.Services.AddScoped<IPageContentQueries, EfPageContentQueryHandlerImpl>();
+        builder.Services.AddScoped<IPageContentRepository, EfPageContentRepositoryImpl>();
     }
 }

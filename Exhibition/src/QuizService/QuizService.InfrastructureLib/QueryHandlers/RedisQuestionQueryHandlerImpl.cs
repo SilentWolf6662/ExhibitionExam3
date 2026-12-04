@@ -76,6 +76,8 @@ public class RedisQuestionQueryHandlerImpl(IConnectionMultiplexer redis) : IQues
         return new QuestionDto(
             questionId,
             fields[QuestionFields.Context],
+            // Spørgsmål gemt før forklaringen kom med, har ikke feltet
+            fields.GetValueOrDefault(QuestionFields.Explanation, ""),
             Guid.Parse(fields[QuestionFields.CorrectAnswerId]),
             options);
     }

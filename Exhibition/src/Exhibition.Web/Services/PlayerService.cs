@@ -1,4 +1,5 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib.Responses;
 using Exhibition.Web.ServiceInterfaces;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using System.Net.Http.Json;
@@ -26,7 +27,7 @@ namespace Exhibition.Web.Services
         }
 
         // Sender et svar: POST api/player/{playerId}/answers
-        async Task<bool> IPlayerService.AnswerAsync(Guid playerId, Guid questionId, Guid answerOptionId)
+        async Task<AnswerResultResponse> IPlayerService.AnswerAsync(Guid playerId, Guid questionId, Guid answerOptionId)
         {
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/player/{playerId}/answers")
             {
@@ -37,8 +38,8 @@ namespace Exhibition.Web.Services
             using var response = await httpClient.SendAsync(request);
             response.EnsureSuccessStatusCode();
 
-            // API'et svarer true hvis svaret var rigtigt
-            return await response.Content.ReadFromJsonAsync<bool>();
+            // API'et svarer med rigtigt/forkert og spørgsmålets forklaring
+            return (await response.Content.ReadFromJsonAsync<AnswerResultResponse>())!;
         }
 
         // Starter forfra med samme spiller: POST api/player/{playerId}/restart

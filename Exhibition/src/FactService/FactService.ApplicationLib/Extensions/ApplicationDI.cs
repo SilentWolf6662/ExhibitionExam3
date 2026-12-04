@@ -1,5 +1,7 @@
 ﻿using FactService.ApplicationLib.Handlers;
+using FactService.ApplicationLib.Queries;
 using FactService.FacadeLib.Commands.Interfaces;
+using FactService.FacadeLib.Queries.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FactService.ApplicationLib.Extensions
@@ -22,6 +24,10 @@ namespace FactService.ApplicationLib.Extensions
             services.AddScoped<ILinkFactPageToExhibitionHandler, LinkFactPageToExhibitionHandler>();
             services.AddScoped<IUnlinkFactPageFromExhibitionHandler, UnlinkFactPageFromExhibitionHandler>();
             services.AddScoped<ISetFactPageButtonHandler, SetFactPageButtonHandler>();
+            services.AddScoped<ISetFactPageParentHandler, SetFactPageParentHandler>();
+            services.AddScoped<ISetFactPagePublishedHandler, SetFactPagePublishedHandler>();
+            services.AddScoped<IDiscardFactPageChangesHandler, DiscardFactPageChangesHandler>();
+            services.AddScoped<IFactPageContentQueries, FactPageContentQueries>();
 
             services.AddScoped<ICreateFactBoxHandler, CreateFactBoxHandler>();
             services.AddScoped<IUpdateFactBoxHandler, UpdateFactBoxHandler>();
@@ -30,6 +36,12 @@ namespace FactService.ApplicationLib.Extensions
             services.AddScoped<ICreateMediaBoxHandler, CreateMediaBoxHandler>();
             services.AddScoped<IUpdateMediaBoxHandler, UpdateMediaBoxHandler>();
             services.AddScoped<IDeleteMediaBoxHandler, DeleteMediaBoxHandler>();
+
+            // Indholdet på de faste sider (Affaldshierarki og "Hvad sker der med...?")
+            services.AddScoped<ISaveWasteHierarchyHandler, SaveWasteHierarchyHandler>();
+            services.AddScoped<ISaveMaterialJourneysHandler, SaveMaterialJourneysHandler>();
+            services.AddScoped<IResetPageContentHandler, ResetPageContentHandler>();
+            services.AddScoped<IDiscardPageContentDraftHandler, DiscardPageContentDraftHandler>();
 
             return services;
         }

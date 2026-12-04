@@ -17,6 +17,7 @@ public class QuestionConfiguration : IEntityTypeConfiguration<Question>
         builder.Property(q => q.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(q => q.Context).IsRequired();
+        builder.Property(q => q.Explanation).IsRequired().HasMaxLength(Question.MaxExplanationLength);
 
         // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
         builder.Property(q => q.Version).IsConcurrencyToken();

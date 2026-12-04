@@ -13,7 +13,7 @@ public class UpdateQuestionHandler(IQuestionRepository repository) : IUpdateQues
                        ?? throw new NotFoundException("Spørgsmålet findes ikke");
 
         // Domænet tjekker reglerne (fx at teksten er påkrævet)
-        question.Update(command.Context, command.AnswerTexts, command.CorrectAnswerIndex);
+        question.Update(command.Context, command.AnswerTexts, command.CorrectAnswerIndex, command.Explanation);
 
         await repository.UpdateAsync(question);
     }

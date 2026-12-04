@@ -23,7 +23,7 @@ public class QuestionHandlerTest
         quizzes.Setup(r => r.GetByIdAsync(quiz.Id)).ReturnsAsync(quiz);
         var handler = new CreateQuestionHandler(quizzes.Object);
 
-        var id = await handler.HandleAsync(new QuestionCreateCommand(quiz.Id, "Hvor skal metal hen?", ["Metal", "Rest"], 0));
+        var id = await handler.HandleAsync(new QuestionCreateCommand(quiz.Id, "Hvor skal metal hen?", ["Metal", "Rest"], 0, TestData.Explanation));
 
         Assert.Equal(3, quiz.Questions.Count);
         Assert.Contains(quiz.Questions, q => q.Id == id && q.Context == "Hvor skal metal hen?");
@@ -39,7 +39,7 @@ public class QuestionHandlerTest
         var handler = new CreateQuestionHandler(quizzes.Object);
 
         await Assert.ThrowsAsync<DomainException>(() =>
-            handler.HandleAsync(new QuestionCreateCommand(quiz.Id, "Hvor skal metal hen?", ["Metal"], 0)));
+            handler.HandleAsync(new QuestionCreateCommand(quiz.Id, "Hvor skal metal hen?", ["Metal"], 0, TestData.Explanation)));
 
         quizzes.Verify(r => r.UpdateAsync(It.IsAny<Quiz>()), Times.Never);
     }
@@ -50,7 +50,7 @@ public class QuestionHandlerTest
         var handler = new CreateQuestionHandler(quizzes.Object);
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            handler.HandleAsync(new QuestionCreateCommand(Guid.NewGuid(), "Spørgsmål", ["A", "B"], 0)));
+            handler.HandleAsync(new QuestionCreateCommand(Guid.NewGuid(), "Spørgsmål", ["A", "B"], 0, TestData.Explanation)));
     }
 
     // ---------- Spørgsmål: ændr ----------
@@ -62,9 +62,11 @@ public class QuestionHandlerTest
         questions.Setup(r => r.GetByIdAsync(question.Id)).ReturnsAsync(question);
         var handler = new UpdateQuestionHandler(questions.Object);
 
-        await handler.HandleAsync(new QuestionUpdateCommand(question.Id, "Hvor skal karton hen?", ["Pap", "Rest", "Plast"], 0));
+        await handler.HandleAsync(new QuestionUpdateCommand(question.Id, "Hvor skal karton hen?", ["Pap", "Rest", "Plast"], 0,
+            "Kartoner sorteres for sig."));
 
         Assert.Equal("Hvor skal karton hen?", question.Context);
+        Assert.Equal("Kartoner sorteres for sig.", question.Explanation);
         Assert.Equal(3, question.AnswerOptions.Count);
         questions.Verify(r => r.UpdateAsync(question), Times.Once);
     }
@@ -75,7 +77,7 @@ public class QuestionHandlerTest
         var handler = new UpdateQuestionHandler(questions.Object);
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            handler.HandleAsync(new QuestionUpdateCommand(Guid.NewGuid(), "Spørgsmål", ["A", "B"], 0)));
+            handler.HandleAsync(new QuestionUpdateCommand(Guid.NewGuid(), "Spørgsmål", ["A", "B"], 0, TestData.Explanation)));
     }
 
     // ---------- Spørgsmål: slet ----------

@@ -1,0 +1,21 @@
+﻿@using Exhibition.ContractsLib.Responses
+
+@* Gæstens resultat sammenlignet med alle gæster, der har taget quizzen (ikke kun top 10) *@
+<div class="comparison" role="status">
+    @if (Comparison.TotalPlayers <= 1)
+    {
+        <p class="headline">Du er den første, der har taget quizzen! 🎉</p>
+    }
+    else
+    {
+        <p class="headline">Du klarede dig bedre end <strong>@Comparison.BetterThanPercentage %</strong> af gæsterne</p>
+        <p class="details">
+            @Comparison.TotalPlayers gæster har taget quizzen. Gennemsnittet er @Comparison.AveragePercentage %, og du fik @OwnPercentage %.
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public HighscoreComparisonResponse Comparison { get; set; } = default!;
+    [Parameter, EditorRequired] public int OwnPercentage { get; set; }
+}

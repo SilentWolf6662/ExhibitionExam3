@@ -6,7 +6,7 @@ namespace Exhibition.Web;
 public enum StartPageButtonKind
 {
     Quiz,          // Udstillingens quiz (vælges på quizzens admin-side)
-    FixedPage,     // Fast side (Affaldshierarki, se WasteHierarchyPage)
+    FixedPage,     // Fast side (Affaldshierarki, se WasteHierarchyPage). Indholdet rettes under /admin/faste-sider
     FactPage,      // Faktaside valgt til en fakta-knap under /admin/fakta
     DefaultPage,   // Standard-side, fordi ingen faktaside har fakta-knappen
 }
@@ -51,9 +51,9 @@ public static class StartPage
         return
         [
             quizButton,
-            // Fast side, der ikke kan ændres i admin (derfor ingen AdminUrl)
+            // Fast side: layoutet ligger fast, men indholdet rettes under Faste sider
             new StartPageButton("Affaldshierarki", "/affaldshierarki", StartPageButtonKind.FixedPage, true,
-                "Fast side, der ikke kan ændres her", ""),
+                "Fast side. Indholdet rettes under Faste sider", "/admin/faste-sider/affaldshierarki"),
             FactButton(1, DefaultFactButton1),
             FactButton(2, DefaultFactButton2),
         ];

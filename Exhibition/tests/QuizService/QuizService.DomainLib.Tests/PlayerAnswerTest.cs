@@ -35,7 +35,7 @@ public class PlayerAnswerTest
         var answer = player.Answer(quiz, question.Id, question.AnswerOptions[0].Id);
 
         // Admin retter spørgsmålet bagefter, så det gamle svar ikke længere findes
-        question.Update("Hvor skal pap hen?", ["Rest", "Pap"], 1);
+        question.Update("Hvor skal pap hen?", ["Rest", "Pap"], 1, Explanation);
 
         Assert.True(answer.IsCorrect);
         Assert.Equal(1, player.CorrectAnswers);

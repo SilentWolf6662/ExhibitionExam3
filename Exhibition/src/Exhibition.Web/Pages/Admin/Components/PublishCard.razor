@@ -1,0 +1,118 @@
+﻿@using Exhibition.Web.Services
+@inject NotificationService Notifications
+@inject DialogService Dialogs
+
+@* Kladde og udgivelse for en faktaside eller quiz. Gæsterne ser kun den udgivne udgave.
+   Admin retter i kladden, og rettelserne kommer først på skærmene, når de udgives.
+   "Se som gæst" viser kladden, fordi admin er logget ind *@
+<div class="admin-card">
+    <h2>Kladde og udgivelse</h2>
+    @if (status is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+    }
+    else if (!status.IsPublished)
+    {
+        <p><span class="tag kiosk">Kladde</span> Kun admin kan se @Noun. Udgiv, når den er klar til gæsterne.</p>
+        <RadzenButton Text="Udgiv på skærmene" Icon="publish" IsBusy="isBusy" Click="@(() => ChangeAsync(true))" />
+    }
+    else if (status.HasUnpublishedChanges)
+    {
+        <p>
+            <span class="tag unsaved">Ikke udgivne ændringer</span>
+            Gæsterne ser stadig den udgivne udgave. Udgiv ændringerne, eller kassér dem for at gå tilbage til den udgivne udgave.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <RadzenButton Text="Udgiv ændringerne" Icon="publish" IsBusy="isBusy" Click="@(() => ChangeAsync(true))" />
+            <RadzenButton Text="Kassér ændringerne" Icon="undo" ButtonStyle="ButtonStyle.Light" IsBusy="isBusy" Click="DiscardAsync" />
+            <RadzenButton Text="Afpublicér" Icon="visibility_off" ButtonStyle="ButtonStyle.Light" IsBusy="isBusy" Click="@(() => ChangeAsync(false))" />
+        </div>
+    }
+    else
+    {
+        <p><span class="tag published">Udgivet</span> Gæsterne ser @Noun, som den er nu. Nye rettelser bliver en kladde, indtil de udgives.</p>
+        <RadzenButton Text="Afpublicér (gør til kladde)" Icon="visibility_off" ButtonStyle="ButtonStyle.Light"
+                      IsBusy="isBusy" Click="@(() => ChangeAsync(false))" />
+    }
+</div>
+
+@code {
+    // Fx "faktasiden" eller "quizzen"
+    [Parameter, EditorRequired] public string Noun { get; set; } = "";
+
+    // Henter status fra API'et
+    [Parameter, EditorRequired] public Func<Task<DraftStatusResponse>> LoadStatus { get; set; } = default!;
+
+    // Gemmer den nye status (true = udgiv). Siden opdaterer selv sin kopi
+    [Parameter, EditorRequired] public Func<bool, Task> OnChange { get; set; } = default!;
+
+    // Kasserer de ikke udgivne ændringer. Siden henter selv indholdet igen
+    [Parameter, EditorRequired] public Func<Task> OnDiscard { get; set; } = default!;
+
+    private DraftStatusResponse? status;
+    private bool isBusy;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    // Kaldes af siden, når den har gemt en rettelse, så "Ikke udgivne ændringer" vises
+    public async Task RefreshAsync()
+    {
+        try
+        {
+            status = await LoadStatus();
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke hente status", ex.Message);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ChangeAsync(bool publish)
+    {
+        isBusy = true;
+        try
+        {
+            await OnChange(publish);
+            await RefreshAsync();
+            Notifications.Notify(NotificationSeverity.Success, publish ? "Udgivet" : "Gjort til kladde",
+                publish ? $"Gæsterne ser nu {Noun}, som den er." : $"{Noun} er taget af skærmene.");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task DiscardAsync()
+    {
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du kassere ændringerne? {Noun} bliver som den udgivne udgave igen. Det kan ikke fortrydes.",
+            "Kassér ændringer",
+            new ConfirmOptions { OkButtonText = "Kassér", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        isBusy = true;
+        try
+        {
+            await OnDiscard();
+            await RefreshAsync();
+            Notifications.Notify(NotificationSeverity.Success, "Kasseret", "Ændringerne er kasseret.");
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke kassere", ex.Message);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

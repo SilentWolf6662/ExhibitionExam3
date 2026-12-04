@@ -1,14 +1,137 @@
 @page "/hvad-sker-der-med"
+@using Exhibition.Web.ServiceInterfaces
 @inject Exhibition.Web.Services.LayoutState LayoutState
+@inject IPageContentService PageContent
 
 <PageTitle>Hvad sker der med...?</PageTitle>
 
 <h1 class="page-title">Hvad sker der med...?</h1>
 
-@* Pladsholder: her kommer en lille animeret rejse, hvor forskellige materialer følges
-   fra skraldespanden til et nyt produkt eller deres endestation *@
+@if (journeys is null)
+{
+    <p class="loading-text">Indlæser...</p>
+}
+else if (journey is null)
+{
+    @* Trin 1: gæsten vælger, hvilken ting Otto skal fortælle om *@
+    <div class="picker">
+        @foreach (var j in journeys)
+        {
+            <button class="journey-card" @onclick="() => Start(j)">
+                <span class="card-emoji">@j.Emoji</span>
+                @j.Name
+            </button>
+        }
+    </div>
+}
+else
+{
+    @* Trin 2: Otto fortæller i sin taleboble, og tingen her forvandler sig *@
+    <div class="stage">
+        @* @key gør, at emojien bygges på ny ved hver replik, så animationen kører igen *@
+        <div class="thing" @key="@($"{lineIndex}-{answered}")">@CurrentEmoji</div>
+
+        @* Prikker, der viser hvor langt man er i historien *@
+        <div class="dots">
+            @for (var i = 0; i < journey.Lines.Count; i++)
+            {
+                <span class="dot @(i <= lineIndex ? "on" : "")"></span>
+            }
+        </div>
+
+        <div class="actions">
+            @if (Current.IsQuestion && !answered)
+            {
+                @foreach (var answerIndex in answerOrder)
+                {
+                    <button class="big-button secondary" @onclick="() => Answer(answerIndex)">
+                        @Current.Answers![answerIndex]
+                    </button>
+                }
+            }
+            else if (IsLast)
+            {
+                <button class="big-button" @onclick="() => Start(journey)">↻ Hør historien igen</button>
+                <button class="big-button secondary" @onclick="ChooseJourney">Følg en anden ting</button>
+            }
+            else
+            {
+                <button class="big-button" @onclick="Next">Hvad så? →</button>
+            }
+        </div>
+    </div>
+}
 
 @code {
-    protected override void OnInitialized() =>
-        LayoutState.OttoSay("Følg med, når affaldet rejser fra skraldespanden til et nyt produkt!", OttoPose.Walking);
+    // Tingene hentes fra admin (FactService). Er intet udgivet, bruges standard-historierne i MaterialJourneys.cs.
+    // Layoutet ligger fast her, kun indholdet kan rettes under /admin/faste-sider/hvad-sker-der-med
+    private IReadOnlyList<MaterialJourney>? journeys;
+    private MaterialJourney? journey;
+    private int lineIndex;
+    private bool answered;
+
+    // Rækkefølgen svarene vises i, fx [1, 0]. Tallene peger på pladsen i Answers,
+    // så det rigtige svar stadig kan findes, selvom knapperne er blandet
+    private int[] answerOrder = [];
+
+    private OttoLine Current => journey!.Lines[lineIndex];
+    private bool IsLast => lineIndex == journey!.Lines.Count - 1;
+
+    // Efter et svar vises det rigtige svars emoji
+    private string CurrentEmoji =>
+        Current.IsQuestion && answered
+            ? Current.Answers![Current.CorrectAnswer].Split(' ')[0]
+            : Current.Emoji;
+
+    protected override async Task OnInitializedAsync()
+    {
+        journeys = await PageContent.GetMaterialJourneysAsync();
+        ChooseJourney();
+    }
+
+    // Tilbage til valget af ting
+    private void ChooseJourney()
+    {
+        journey = null;
+        LayoutState.OttoSay("Hvad vil du høre om i dag? Tryk på en ting!", OttoPose.Waving);
+    }
+
+    // Starter en historie forfra
+    private void Start(MaterialJourney selected)
+    {
+        journey = selected;
+        lineIndex = 0;
+        ShowLine();
+    }
+
+    private void Next()
+    {
+        lineIndex++;
+        ShowLine();
+    }
+
+    // Otto siger den nuværende replik med dens pose og retning
+    private void ShowLine()
+    {
+        answered = false;
+
+        // Ved et spørgsmål blandes svarene, så det rigtige ikke altid står samme sted
+        if (Current.IsQuestion)
+        {
+            answerOrder = Enumerable.Range(0, Current.Answers!.Length).ToArray();
+            Random.Shared.Shuffle(answerOrder);
+        }
+
+        LayoutState.OttoSay(Current.Text, Current.Pose, Current.Mirrored);
+    }
+
+    // Otto svarer på gættet og forklarer det rigtige svar, uanset hvad man valgte
+    private void Answer(int index)
+    {
+        answered = true;
+        var correct = index == Current.CorrectAnswer;
+
+        var reply = (correct ? "Rigtigt! " : "Godt gæt, men ikke helt. ") + Current.Explanation;
+        LayoutState.OttoSay(reply, correct ? OttoPose.Waving : OttoPose.Standing, Current.Mirrored);
+    }
 }

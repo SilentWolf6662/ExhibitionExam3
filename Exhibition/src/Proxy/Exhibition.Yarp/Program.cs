@@ -1,4 +1,3 @@
-using Shared.Exhibition.BuildingBlocksLib.DependencyInjection;
 using Exhibition.Yarp.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);

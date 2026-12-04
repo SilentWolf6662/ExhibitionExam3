@@ -24,6 +24,9 @@ public class EfFactPageRepositoryImpl(FactServiceDbContext db) : IFactPageReposi
             .Include(q => q.MediaBoxes)
             .FirstOrDefaultAsync(q => q.Id == id);
 
+    public Task<bool> HasSubpagesAsync(Guid factPageId) =>
+        db.FactPages.AnyAsync(p => p.ParentFactPageId == factPageId);
+
     // Versionen tælles op, og EF gemmer kun hvis den i databasen stadig er den hentede (se FactPageConfiguration)
     public async Task UpdateAsync(FactPage factPage)
     {

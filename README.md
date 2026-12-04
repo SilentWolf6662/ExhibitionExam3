@@ -57,5 +57,3 @@ xUnit v3, Moq og bUnit. FactService har endnu ingen testprojekt.
 - Uploadede billeder gemmes som tekst (base64) i databasen. Videoer indsættes som link (fx YouTube).
 - Spillere slettes automatisk efter et døgn i Redis, ikke i MySQL.
 - Admin-login gemmes i fanen (sessionStorage) og udløber efter 60 minutter.
-
-Se `PROJEKT-GENNEMGANG.md` for åbne punkter og hvad der er rettet.

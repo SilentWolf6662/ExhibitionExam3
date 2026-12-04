@@ -1,11 +1,14 @@
-﻿using Exhibition.ContractsLib.Requests;
+﻿using Exhibition.ContractsLib;
+using Exhibition.ContractsLib.Requests;
 using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
+using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
+using Exhibition.SharedKernelLib.Security;
 
 namespace QuizService.Api.Controllers;
 
@@ -18,6 +21,9 @@ public class QuizController(
     IDeleteQuizHandler delete,
     ILinkQuizToExhibitionHandler linkToExhibition,
     IUnlinkQuizFromExhibitionHandler unlinkFromExhibition,
+    ISetQuizPublishedHandler setPublished,
+    IDiscardQuizChangesHandler discardChanges,
+    IQuizContentQueries content,
     IQuizQueries queries) : ControllerBase
 {
     // GET all quizzes
@@ -29,7 +35,7 @@ public class QuizController(
     {
         var list = await queries.GetAllAsync();
 
-        return Ok(list);
+        return Ok(ShowDraft ? list : AsPublished(list));
     }
 
     // GET quiz by id
@@ -42,10 +48,11 @@ public class QuizController(
     {
         var quiz = await queries.GetQuizByIdAsync(quizId);
 
-        if (quiz is null)
+        // En kladde findes ikke for gæster
+        if (quiz is null || (!quiz.IsPublished && !ShowDraft))
             return NotFound();
 
-        return Ok(quiz);
+        return Ok(ShowDraft ? quiz : AsPublished([quiz])[0]);
     }
 
     // GET quizzes by exhibition id
@@ -61,13 +68,16 @@ public class QuizController(
         if (list is null)
             return NotFound();
 
+        if (!ShowDraft)
+            list = AsPublished(list);
+
         // 200 Også OK med tom liste, hvis ingen quizzer er koblet til udstillingen
         return Ok(list);
     }
 
     // POST create quiz
     [HttpPost] // api/quiz
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create a quiz")]
     [EndpointDescription("Creates a new quiz with at least 2 Questions. Title is required. Returns the new id and a Location header to the quiz.")]
@@ -79,7 +89,7 @@ public class QuizController(
         {
             var id = await create.HandleAsync(new QuizCreateCommand(
                 request.Title,
-                (request.Questions ?? []).Select(q => new NewQuestionDto(q.Context, q.AnswerTexts, q.CorrectAnswerIndex))));
+                (request.Questions ?? []).Select(q => new NewQuestionDto(q.Context, q.AnswerTexts, q.CorrectAnswerIndex, q.Explanation))));
 
             // 201 Created med Location-header til GET api/quiz/{id}
             return CreatedAtRoute("GetQuizById", new { quizId = id }, id);
@@ -93,7 +103,7 @@ public class QuizController(
 
     // PUT update quiz
     [HttpPut("{quizId:Guid}")] // api/quiz/{quizId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a quiz")]
     [EndpointDescription("Changes the title of an existing quiz. Title is required.")]
@@ -127,7 +137,7 @@ public class QuizController(
 
     // DELETE quiz
     [HttpDelete("{quizId:Guid}")] // api/quiz/{quizId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a quiz")]
     [EndpointDescription("Deletes a quiz by id. Its Questions are deleted too.")]
@@ -150,7 +160,7 @@ public class QuizController(
 
     // POST link quiz to exhibition
     [HttpPost("{quizId:Guid}/exhibition/{exhibitionId:Guid}")] // api/quiz/{quizId}/exhibition/{exhibitionId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Link a quiz to an exhibition")]
     [EndpointDescription("Adds the exhibition to the quiz. A quiz can be linked to several exhibitions, but only once to each.")]
@@ -185,7 +195,7 @@ public class QuizController(
 
     // DELETE unlink quiz from exhibition
     [HttpDelete("{quizId:Guid}/exhibition/{exhibitionId:Guid}")] // api/quiz/{quizId}/exhibition/{exhibitionId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Unlink a quiz from an exhibition")]
     [EndpointDescription("Removes the link between the quiz and the exhibition. The exhibition itself is not deleted.")]
@@ -217,4 +227,87 @@ public class QuizController(
             return BadRequest(ex.Message);
         }
     }
+
+    // PUT published (udgiv eller gør til kladde)
+    [HttpPut("{quizId:Guid}/published")] // api/quiz/{quizId}/published
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Publish or unpublish a quiz")]
+    [EndpointDescription("IsPublished true shows the quiz to guests. False makes it a draft again, which only a logged-in administrator can see. New quizzes start as drafts.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetQuizPublished(Guid quizId, PublishRequest request)
+    {
+        try
+        {
+            await setPublished.HandleAsync(new SetQuizPublishedCommand(quizId, request.IsPublished));
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            // En anden har gemt imellem, så ændringen afvises i stedet for at overskrive deres
+            return Conflict(ex.Message);
+        }
+    }
+
+    // GET draft status (admin)
+    [HttpGet("{quizId:Guid}/draft-status")] // api/quiz/{quizId}/draft-status
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Get the draft status of a quiz")]
+    [EndpointDescription("IsPublished tells if guests can see the quiz. HasUnpublishedChanges tells if the quiz has been edited since it was published (guests still see the published version).")]
+    [ProducesResponseType<DraftStatusResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DraftStatusResponse>> GetDraftStatus(Guid quizId)
+    {
+        var status = await content.GetDraftStatusAsync(quizId);
+        if (status is null)
+            return NotFound();
+
+        return Ok(new DraftStatusResponse(status.IsPublished, status.HasUnpublishedChanges));
+    }
+
+    // POST discard changes (admin)
+    [HttpPost("{quizId:Guid}/discard")] // api/quiz/{quizId}/discard
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Discard the unpublished changes of a quiz")]
+    [EndpointDescription("Sets the title and questions back to the published version. Only possible if the quiz has been published.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DiscardChanges(Guid quizId)
+    {
+        try
+        {
+            await discardChanges.HandleAsync(new DiscardQuizChangesCommand(quizId));
+            return NoContent();
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ConcurrencyException ex)
+        {
+            return Conflict(ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    // Gæster ser den udgivne udgave. Kladden vises kun, når en administrator beder om den (admin og "Se som gæst")
+    private bool ShowDraft =>
+        Request.Headers[DraftHeader.Name] == DraftHeader.Value && User.IsInRole(ExhibitionRoles.Administrator);
+
+    // Kun udgivne quizzer, med titlen fra den udgivne udgave
+    private static List<QuizDto> AsPublished(IEnumerable<QuizDto> list) =>
+        list.Where(q => q.IsPublished).Select(q => q with { Title = q.PublishedTitle ?? q.Title }).ToList();
 }
