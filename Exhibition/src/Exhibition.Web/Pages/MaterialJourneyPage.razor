@@ -1,15 +1,21 @@
 @page "/hvad-sker-der-med"
+@using Exhibition.Web.ServiceInterfaces
 @inject Exhibition.Web.Services.LayoutState LayoutState
+@inject IPageContentService PageContent
 
 <PageTitle>Hvad sker der med...?</PageTitle>
 
 <h1 class="page-title">Hvad sker der med...?</h1>
 
-@if (journey == null)
+@if (journeys is null)
+{
+    <p class="loading-text">Indlæser...</p>
+}
+else if (journey is null)
 {
     @* Trin 1: gæsten vælger, hvilken ting Otto skal fortælle om *@
     <div class="picker">
-        @foreach (var j in MaterialJourneys.All)
+        @foreach (var j in journeys)
         {
             <button class="journey-card" @onclick="() => Start(j)">
                 <span class="card-emoji">@j.Emoji</span>
@@ -57,6 +63,9 @@ else
 }
 
 @code {
+    // Tingene hentes fra admin (FactService). Er intet udgivet, bruges standard-historierne i MaterialJourneys.cs.
+    // Layoutet ligger fast her, kun indholdet kan rettes under /admin/faste-sider/hvad-sker-der-med
+    private IReadOnlyList<MaterialJourney>? journeys;
     private MaterialJourney? journey;
     private int lineIndex;
     private bool answered;
@@ -74,7 +83,11 @@ else
             ? Current.Answers![Current.CorrectAnswer].Split(' ')[0]
             : Current.Emoji;
 
-    protected override void OnInitialized() => ChooseJourney();
+    protected override async Task OnInitializedAsync()
+    {
+        journeys = await PageContent.GetMaterialJourneysAsync();
+        ChooseJourney();
+    }
 
     // Tilbage til valget af ting
     private void ChooseJourney()

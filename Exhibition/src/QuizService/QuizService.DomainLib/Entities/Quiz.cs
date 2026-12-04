@@ -11,6 +11,18 @@ namespace QuizService.DomainLib.Entities
 
         public string Title { get; private set; } = string.Empty;
 
+        // Kladde eller udgivet. Gæsterne ser kun udgivne quizzer. En ny quiz starter som kladde,
+        // så admin kan gøre den færdig, før den kommer på skærmene
+        public bool IsPublished { get; private set; }
+
+        // Den udgivne udgave, som gæsterne ser, mens admin retter i quizzen. null = ikke udgivet,
+        // eller udgivet før kladder kom til (så er quizzen selv den udgivne udgave)
+        public PublishedQuiz? Published { get; private set; }
+
+        // Admin har rettet i quizzen siden den blev udgivet, og gæsterne ser stadig den gamle udgave
+        public bool HasUnpublishedChanges =>
+            IsPublished && Published is not null && !Published.HasSameContentAs(Snapshot());
+
         private readonly List<Question> _questions = new();
 
         // Quizzens spørgsmål. Quizzen ejer dem, og de ligger i tabellen Questions med QuizId
@@ -55,7 +67,7 @@ namespace QuizService.DomainLib.Entities
         // Spørgsmålet oprettes af quizzen og kan kun bruges her. Kommer altid sidst
         public Question AddQuestion(NewQuestion data)
         {
-            var question = new Question(Id, data.Context, data.AnswerTexts, data.CorrectAnswerIndex);
+            var question = new Question(Id, data.Context, data.AnswerTexts, data.CorrectAnswerIndex, data.Explanation);
             _questions.Add(question);
             return question;
         }
@@ -84,6 +96,74 @@ namespace QuizService.DomainLib.Entities
 
             Title = title.Trim();
         }
+        // Viser quizzen, som den er nu, på skærmene. Senere rettelser ses først, når den udgives igen
+        public void Publish()
+        {
+            IsPublished = true;
+            Published = Snapshot();
+        }
+
+        // Tager quizzen af skærmene igen (den bliver en kladde)
+        public void Unpublish()
+        {
+            IsPublished = false;
+            Published = null;
+        }
+
+        // Den udgave en spiller får: en forhåndsvisning fra admin bruger kladden, gæster den udgivne
+        public Quiz VersionFor(bool isPreview)
+        {
+            if (isPreview)
+                return this;
+
+            if (!IsPublished)
+                throw new DomainException("Quizzen er ikke udgivet");
+
+            return Published is null ? this : FromSnapshot(Published);
+        }
+
+        // Kasserer kladden, så quizzen igen er som den udgivne udgave.
+        // Returnerer de spørgsmål, der fandtes i forvejen og er rettet tilbage. Dem gemmer handleren
+        // selv, da spørgsmål gemmes for sig (se IQuestionRepository). Nye og slettede klares af quizzen
+        public IReadOnlyList<Question> DiscardChanges()
+        {
+            if (Published is null)
+                throw new DomainException("Quizzen har ingen udgivet udgave at gå tilbage til");
+
+            Title = Published.Title;
+
+            var restored = new List<Question>();
+            var questions = new List<Question>();
+            foreach (var published in Published.Questions)
+            {
+                var existing = _questions.FirstOrDefault(q => q.Id == published.Id);
+                if (existing is null)
+                {
+                    questions.Add(Question.FromPublished(Id, published));
+                    continue;
+                }
+
+                existing.RestoreFrom(published);
+                restored.Add(existing);
+                questions.Add(existing);
+            }
+
+            _questions.Clear();
+            _questions.AddRange(questions);
+            return restored;
+        }
+
+        private PublishedQuiz Snapshot() =>
+            new(Title, _questions.Select(q => q.ToPublished()).ToList());
+
+        // En løs kopi af den udgivne udgave (gemmes ikke), så Player kan bedømme svarene som før
+        private Quiz FromSnapshot(PublishedQuiz published)
+        {
+            var quiz = new Quiz { Id = Id, Title = published.Title, IsPublished = true, Published = published };
+            quiz._questions.AddRange(published.Questions.Select(q => Question.FromPublished(Id, q)));
+            return quiz;
+        }
+
         public void Rename(string title)
         {
             // Samme regel som ved oprettelse

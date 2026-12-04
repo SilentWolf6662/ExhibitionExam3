@@ -20,6 +20,16 @@ namespace Exhibition.Web.ServiceInterfaces
         // Vælger hvilken fakta-knap (1 eller 2) på udstillingens startside der åbner faktasiden. slot = null fjerner knappen
         Task SetButtonAsync(Guid factPageId, Guid exhibitionId, int? slot, string? text);
 
+        // Gør faktasiden til en underside af en anden faktaside (gæsten vælger den fra forsiden). null = ikke en underside
+        Task SetParentAsync(Guid factPageId, Guid? parentFactPageId);
+
+        // true = udgiv (gæsterne ser den), false = gør til kladde
+        Task SetPublishedAsync(Guid factPageId, bool isPublished);
+        Task<DraftStatusResponse> GetDraftStatusAsync(Guid factPageId);
+
+        // Kasserer de ikke udgivne ændringer (titel og indhold bliver som den udgivne udgave)
+        Task DiscardChangesAsync(Guid factPageId);
+
         // ---------- Faktabokse ----------
         Task<IReadOnlyList<FactBoxResponse>> GetFactBoxesAsync(Guid factPageId);
         Task<Guid> CreateFactBoxAsync(Guid factPageId, string title, string content);

@@ -23,12 +23,20 @@
     <div class="feedback @(IsCorrect ? "correct" : "wrong")">
         @(IsCorrect ? "Dit svar er rigtigt." : "Dit svar er forkert.")
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(Explanation))
+    {
+        <p class="explanation">@Explanation</p>
+    }
 </div>
 
 @code {
     [EditorRequired, Parameter] public QuestionResponse Question { get; set; } = default!;
     [EditorRequired, Parameter] public Guid ChosenAnswerId { get; set; }
     [EditorRequired, Parameter] public bool IsCorrect { get; set; }
+
+    // Spørgsmålets korte forklaring. Tom for spørgsmål oprettet, før forklaringen kom med
+    [Parameter] public string? Explanation { get; set; }
 
     // Bruges til "Spørgsmål 1 af 3"
     [Parameter] public int Number { get; set; }

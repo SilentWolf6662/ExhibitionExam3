@@ -69,10 +69,10 @@ else
                         {
                             <span class="tag warning">Vises ikke for gæster</span>
                         }
-                        @if (button.Kind is StartPageButtonKind.Quiz or StartPageButtonKind.FactPage && button.IsShown)
+                        @if ((button.Kind is StartPageButtonKind.Quiz or StartPageButtonKind.FactPage or StartPageButtonKind.FixedPage) && button.IsShown)
                         {
                             <RadzenButton Text="Ret indhold" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall"
-                                          title="Åbn quizzen/faktasiden og ret teksterne"
+                                          title="Åbn quizzen, faktasiden eller den faste side og ret teksterne"
                                           Disabled="@(editingTile is not null)"
                                           Click="@(() => NavigationManager.NavigateTo(button.AdminUrl.TrimStart('/')))" />
                         }

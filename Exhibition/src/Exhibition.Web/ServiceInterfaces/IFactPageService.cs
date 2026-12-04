@@ -11,6 +11,9 @@ namespace Exhibition.Web.ServiceInterfaces
         // Hent en faktaside ud fra titlen i URL'en (se Slug). null hvis ingen passer
         Task<FactPageResponse?> GetFactPageBySlugAsync(string slug);
 
+        // Alle faktasider, fx til at finde en sides undersider og forside
+        Task<IReadOnlyList<FactPageResponse>> GetAllFactPagesAsync();
+
         Task<IReadOnlyList<FactBoxResponse>> GetFactBoxesAsync(Guid factPageId);
 
         // Faktasidens billeder og videoer

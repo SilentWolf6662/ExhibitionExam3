@@ -11,11 +11,12 @@ public class QuizResultTest : BunitContext
     private static readonly AnswerOptionResponse Rest = new(Guid.NewGuid(), QuestionId, "Rest");
     private static readonly QuestionResponse Question = new(QuestionId, "Hvor skal pap hen?", [Pap, Rest]);
 
-    private IRenderedComponent<QuizResult> RenderResult(Guid chosen, bool isCorrect) =>
+    private IRenderedComponent<QuizResult> RenderResult(Guid chosen, bool isCorrect, string? explanation = null) =>
         Render<QuizResult>(p => p
             .Add(c => c.Question, Question)
             .Add(c => c.ChosenAnswerId, chosen)
             .Add(c => c.IsCorrect, isCorrect)
+            .Add(c => c.Explanation, explanation)
             .Add(c => c.Number, 1)
             .Add(c => c.Total, 3));
 
@@ -57,5 +58,23 @@ public class QuizResultTest : BunitContext
         Assert.Contains("✗", chosen.TextContent);
         Assert.Empty(cut.FindAll(".option.correct"));
         Assert.Contains("Dit svar er forkert.", cut.Find(".feedback.wrong").TextContent);
+    }
+
+    // Forklaringen står under rigtigt/forkert, så gæsten kan læse den igen på resultatsiden
+    [Fact]
+    public void Shows_Explanation()
+    {
+        var cut = RenderResult(Rest.Id, false, "Det kan genanvendes, hvis det er rent og tørt.");
+
+        Assert.Equal("Det kan genanvendes, hvis det er rent og tørt.", cut.Find(".explanation").TextContent);
+    }
+
+    // Ældre spørgsmål uden forklaring viser ikke en tom linje
+    [Fact]
+    public void No_Explanation_Shows_Nothing()
+    {
+        var cut = RenderResult(Pap.Id, true);
+
+        Assert.Empty(cut.FindAll(".explanation"));
     }
 }

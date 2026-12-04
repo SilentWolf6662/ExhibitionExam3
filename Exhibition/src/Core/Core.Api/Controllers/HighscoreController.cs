@@ -7,6 +7,7 @@ using Core.FacadeLib.Commands.DTOs;
 using Core.FacadeLib.Commands.Interfaces;
 using Core.FacadeLib.Queries.DTOs;
 using Core.FacadeLib.Queries.Interfaces;
+using Exhibition.SharedKernelLib.Security;
 
 [ApiController]
 [Route("api/highscore")]
@@ -47,9 +48,25 @@ public class HighscoreController(
         return Ok(highscore);
     }
 
+    // GET a player's result compared with all guests
+    [HttpGet("{playerId:Guid}/comparison")] // api/highscore/{playerId}/comparison
+    [EndpointSummary("Compare a player's result with all guests")]
+    [EndpointDescription("Returns how many guests have taken the same quiz, the percentage of the other guests the player did better than, and the average score in percent. 404 if the player has not finished a quiz yet.")]
+    [ProducesResponseType<HighscoreComparisonDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<HighscoreComparisonDto>> GetComparison(Guid playerId)
+    {
+        var comparison = await queries.GetComparisonAsync(playerId);
+
+        if (comparison is null)
+            return NotFound();
+
+        return Ok(comparison);
+    }
+
     // DELETE a quiz's highscores
     [HttpDelete("quiz/{quizId:Guid}")] // api/highscore/quiz/{quizId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Reset the highscores for a quiz")]
     [EndpointDescription("Deletes every highscore for the quiz. Also succeeds if the list is already empty.")]

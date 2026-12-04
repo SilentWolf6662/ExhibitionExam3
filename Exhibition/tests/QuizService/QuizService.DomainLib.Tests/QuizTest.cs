@@ -196,4 +196,105 @@ public class QuizTest
     {
         Assert.Throws<DomainException>(() => CreateQuiz().UnlinkFromExhibition(Guid.NewGuid()));
     }
+
+    // En ny quiz er en kladde, så gæsterne ikke ser den, før admin udgiver den
+    [Fact]
+    public void New_Quiz_Is_A_Draft()
+    {
+        Assert.False(CreateQuiz("Sortering").IsPublished);
+    }
+
+    [Fact]
+    public void Publish_And_Unpublish_Change_The_State()
+    {
+        var quiz = CreateQuiz("Sortering");
+
+        quiz.Publish();
+        Assert.True(quiz.IsPublished);
+
+        quiz.Unpublish();
+        Assert.False(quiz.IsPublished);
+    }
+
+    // ---------- Kladde og udgivet udgave ----------
+
+    // Rettelser efter udgivelse ses ikke af gæsterne, før quizzen udgives igen
+    [Fact]
+    public void Changes_After_Publish_Are_A_Draft()
+    {
+        var quiz = CreateQuiz("Sortering");
+        quiz.Publish();
+
+        quiz.Rename("Ny titel");
+
+        Assert.True(quiz.HasUnpublishedChanges);
+        Assert.Equal("Sortering", quiz.VersionFor(isPreview: false).Title);
+        Assert.Equal("Ny titel", quiz.VersionFor(isPreview: true).Title);
+    }
+
+    [Fact]
+    public void Publish_Again_Shows_The_Changes()
+    {
+        var quiz = CreateQuiz("Sortering");
+        quiz.Publish();
+        quiz.Rename("Ny titel");
+
+        quiz.Publish();
+
+        Assert.False(quiz.HasUnpublishedChanges);
+        Assert.Equal("Ny titel", quiz.VersionFor(isPreview: false).Title);
+    }
+
+    // Gæster bedømmes efter den udgivne udgave, også når et spørgsmål er rettet i kladden
+    [Fact]
+    public void Guests_Answer_The_Published_Question()
+    {
+        var quiz = CreateQuiz("Sortering");
+        var question = quiz.Questions[0];
+        var publishedCorrect = question.CorrectAnswerId;
+        quiz.Publish();
+
+        question.Update("Nyt spørgsmål?", ["A", "B"], 1, "Vidste du, at noget nyt er sket?");
+
+        var published = quiz.VersionFor(isPreview: false).GetQuestion(question.Id);
+        Assert.True(published.IsCorrect(publishedCorrect));
+        Assert.NotEqual("Nyt spørgsmål?", published.Context);
+    }
+
+    // Kassér: titel, spørgsmål og svar bliver som den udgivne udgave igen
+    [Fact]
+    public void Discard_Restores_The_Published_Version()
+    {
+        var quiz = CreateQuiz("Sortering");
+        var question = quiz.Questions[0];
+        var context = question.Context;
+        quiz.Publish();
+        quiz.Rename("Ny titel");
+        question.Update("Nyt spørgsmål?", ["A", "B"], 1, "Vidste du, at noget nyt er sket?");
+        quiz.AddQuestion(NewQuestionData("Ekstra?", "Ja", "Nej"));
+
+        var restored = quiz.DiscardChanges();
+
+        Assert.False(quiz.HasUnpublishedChanges);
+        Assert.Equal("Sortering", quiz.Title);
+        Assert.Equal(2, quiz.Questions.Count);
+        Assert.Equal(context, quiz.GetQuestion(question.Id).Context);
+        Assert.Equal(2, restored.Count);
+    }
+
+    [Fact]
+    public void Discard_Without_Published_Version_Throws()
+    {
+        Assert.Throws<DomainException>(() => CreateQuiz().DiscardChanges());
+    }
+
+    // En kladde kan ikke spilles af gæster, kun forhåndsvises af admin
+    [Fact]
+    public void Guests_Cannot_Play_A_Draft()
+    {
+        var quiz = CreateQuiz();
+
+        Assert.Throws<DomainException>(() => quiz.VersionFor(isPreview: false));
+        Assert.Same(quiz, quiz.VersionFor(isPreview: true));
+    }
 }

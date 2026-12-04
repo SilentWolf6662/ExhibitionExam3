@@ -23,14 +23,16 @@ namespace Exhibition.Web.Services
         }
 
         // API'et kan kun slå op på id, så alle faktasider hentes og titlerne sammenlignes
-        public async Task<FactPageResponse?> GetFactPageBySlugAsync(string slug)
+        public async Task<FactPageResponse?> GetFactPageBySlugAsync(string slug) =>
+            (await GetAllFactPagesAsync()).FirstOrDefault(p => Slug.From(p.Title) == slug);
+
+        public async Task<IReadOnlyList<FactPageResponse>> GetAllFactPagesAsync()
         {
             using var response = await SendAsync("api/fact-page");
             response.EnsureSuccessStatusCode();
 
-            var all = await response.Content.ReadFromJsonAsync<IReadOnlyList<FactPageResponse>>()
+            return await response.Content.ReadFromJsonAsync<IReadOnlyList<FactPageResponse>>()
                 ?? throw new InvalidOperationException("Could not deserialize fact pages");
-            return all.FirstOrDefault(p => Slug.From(p.Title) == slug);
         }
 
         public async Task<IReadOnlyList<FactBoxResponse>> GetFactBoxesAsync(Guid factPageId)

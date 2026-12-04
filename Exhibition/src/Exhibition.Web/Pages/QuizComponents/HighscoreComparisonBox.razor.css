@@ -1,0 +1,21 @@
+.comparison {
+    margin: 0 auto 1.25rem;
+    max-width: 900px;
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    background: white;
+    border-left: 8px solid var(--kiosk-theme, #46642e);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+.headline {
+    margin: 0;
+    font-size: 1.6rem;
+}
+
+.details {
+    margin: 0.4rem 0 0;
+    font-size: 1.15rem;
+    color: #444;
+}

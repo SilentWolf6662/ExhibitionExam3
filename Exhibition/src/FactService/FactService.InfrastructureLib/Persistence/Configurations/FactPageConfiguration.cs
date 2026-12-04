@@ -1,4 +1,5 @@
 ﻿using FactService.DomainLib.Entities;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,6 +18,18 @@ public class FactPageConfiguration : IEntityTypeConfiguration<FactPage>
         builder.Property(fb => fb.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(fb => fb.Title).IsRequired();
+        builder.Property(fb => fb.IsPublished);
+
+        // Den udgivne udgave gemmes som JSON i én kolonne. Den læses og skrives altid samlet
+        builder.Property(fb => fb.Published)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<PublishedFactPage>(v, (JsonSerializerOptions?)null))
+            .HasColumnType("longtext");
+
+        // Forsiden, hvis faktasiden er en underside. Ingen fremmednøgle, så en forside kan slettes uden at slette undersiderne
+        builder.Property(fb => fb.ParentFactPageId);
+        builder.HasIndex(fb => fb.ParentFactPageId);
 
         // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
         builder.Property(fb => fb.Version).IsConcurrencyToken();

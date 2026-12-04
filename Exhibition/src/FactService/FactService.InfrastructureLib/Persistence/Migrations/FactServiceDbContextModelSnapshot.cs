@@ -49,6 +49,15 @@ namespace FactService.InfrastructureLib.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid?>("ParentFactPageId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Published")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -58,6 +67,8 @@ namespace FactService.InfrastructureLib.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ParentFactPageId");
 
                     b.ToTable("FactPages", (string)null);
                 });
@@ -85,6 +96,27 @@ namespace FactService.InfrastructureLib.Persistence.Migrations
                     b.HasIndex("FactPageId");
 
                     b.ToTable("MediaBoxes", (string)null);
+                });
+
+            modelBuilder.Entity("FactService.DomainLib.Entities.PageContent", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("DraftJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Json")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("PageContents", (string)null);
                 });
 
             modelBuilder.Entity("FactService.DomainLib.Entities.FactBox", b =>

@@ -25,16 +25,58 @@ public static class DemoDataSeed
 
         var repository = scope.ServiceProvider.GetRequiredService<IFactPageRepository>();
 
-        // Fakta-knap 1 på "Affaldets rejse". Billedet er Otto fra web-appens egne filer
-        await repository.CreateAsync(Create("Mød Otto", DemoIds.WasteJourney, slot: 1, buttonText: "Mød Otto",
+        // Fakta-knap 1 på "Affaldets rejse": RessourceCenter Vejle (RCV), hvor Otto Odder er maskot på Læringsbroen.
+        // Forsiden fortæller, hvor man finder Otto, og gæsten vælger et af RCV's fire tilbud (undersider).
+        // Fakta og billeder fra Vejle Kommune (december 2026):
+        // https://www.vejle.dk/da/service-og-selvbetjening/borger/affald-og-genbrug/genbrugspladser/ressourcecenter-vejle-rcv/
+        var rcv = Create("Mød Otto på RCV", DemoIds.WasteJourney, slot: 1, buttonText: "Mød Otto på RCV",
         [
-            new("Hej, jeg er Otto!", "Jeg er Økolariets odder og din guide på skærmen. Jeg viser dig rundt og hjælper dig, hvis du er i tvivl."),
-            new("Hvorfor en odder?", "Odderen lever ved rene søer og åer. Når odderen trives, er det et tegn på, at naturen har det godt."),
-            new("Mit bedste råd", "Sortér dit affald. Så kan det blive til noget nyt i stedet for at blive brændt."),
+            new("Hej, jeg er Otto Odder!", "Jeg er maskot på Læringsbroen på RessourceCenter Vejle. Find mit skilt ved trappen, og gå op ad trappen."),
+            new("Tag med på skattejagt", "Scan QR-koden ved indgangen og hent appen Genbrugskarrusellen. Så viser jeg dig rundt med historier og quizzer."),
+            new("Besøg RCV", "Voervej 12, 7120 Vejle Ø. Åbent hverdage 7-18, weekend og helligdage 9-18. Vælg et tilbud herunder."),
         ],
         [
-            new("Otto siger hej!", "/ottoOdder/OttoOdderWaving.svg"),
-        ]));
+            new("Ottos skilt ved trappen op til Læringsbroen (foto: Vejle Kommune)",
+                "https://www.vejle.dk/media/uychm0bs/otto-foto-til-artikel.png?width=1300&height=635&v=1dd5a36506b5c50&rmode=crop&autoorient=true&format=webp&quality=80"),
+        ]);
+        await repository.CreateAsync(rcv);
+
+        await CreateSubpageAsync(repository, rcv, "Læringsbroen",
+        [
+            new("Kig ned i affaldet", "En gangbro i første sals højde rundt om hele RCV. Herfra ser du ned i hallerne, hvor affaldet bliver sorteret."),
+            new("Godt at vide", "Gratis for både børn og voksne. Hent appen Genbrugskarrusellen og vælg ruten for de mindste eller for voksne og større børn."),
+        ],
+        [
+            new("Læringsbroen på RCV (foto: Vejle Kommune)", "https://www.vejle.dk/media/14hkygpj/image.jpeg"),
+        ]);
+
+        await CreateSubpageAsync(repository, rcv, "Laboratoriet",
+        [
+            new("Reparér i stedet for at smide ud", "Et kreativt værksted, hvor du kan reparere eller upcycle dine ting i stedet for at købe nyt."),
+            new("Godt at vide", "Gratis og åbent for alle i RCV's åbningstid. Der er værktøj, symaskiner og hobbyudstyr. Tag dit eget projekt med."),
+        ],
+        [
+            new("I værkstedet (foto: Vejle Kommune)", "https://www.vejle.dk/media/aiiia5qq/c19e658c.jpg"),
+            new("Laboratoriet udefra (foto: Vejle Kommune)", "https://www.vejle.dk/media/oapdqzob/due_8735.jpeg"),
+        ]);
+
+        await CreateSubpageAsync(repository, rcv, "Escaperummet",
+        [
+            new("Operation Genbrug", "Et escape room, hvor I løser gåder med ting, tal og fakta om genbrug."),
+            new("Godt at vide", "Gratis. Ca. 30 minutter, og I har 20 minutter til at løse gåden. For familier, skoleklasser og SFO. Book en tid på vejle.dk."),
+        ],
+        [
+            new("Operation Genbrug (foto: Vejle Kommune)", "https://www.vejle.dk/media/1awfzral/hero-til-hjemmeside.jpg"),
+        ]);
+
+        await CreateSubpageAsync(repository, rcv, "Genbrugsbutikken",
+        [
+            new("Gratis genbrugsguld", "Butikken er fyldt med ting, der kan bruges igen: bestik, porcelæn, møbler, cykler og legetøj. Alt er gratis."),
+            new("Godt at vide", "Åbent hverdage 7-17.30 og weekend 9-17.30. Lukket 24., 25. og 31. december og 1. januar. Drives sammen med JOBVejle."),
+        ],
+        [
+            new("Butikken på RCV (foto: Vejle Kommune)", "https://www.vejle.dk/media/2gvlcqbb/butikken.jpg"),
+        ]);
 
         // Fakta-knap 2 på "Affaldets rejse"
         await repository.CreateAsync(Create("Hvad sker der med...?", DemoIds.WasteJourney, slot: 2, buttonText: "Hvad sker der med...?",
@@ -57,7 +99,7 @@ public static class DemoDataSeed
             new("Otto er klar til at cykle", "/ottoOdder/OttoOdderWalking.svg"),
         ]));
 
-        app.Logger.LogInformation("Demo-data oprettet: 3 faktasider");
+        app.Logger.LogInformation("Demo-data oprettet: 7 faktasider");
     }
 
     // Faktasiden bygges af domænet (samme regler som API'et), kobles til udstillingen og får en fakta-knap
@@ -67,6 +109,17 @@ public static class DemoDataSeed
         var page = FactPage.Create(title, factBoxes, mediaBoxes);
         page.LinkToExhibition(exhibitionId);
         page.SetExhibitionButton(exhibitionId, slot, buttonText);
+        page.Publish(); // Demo-data vises på skærmene med det samme
         return page;
+    }
+
+    // Et tilbud under "Mød Otto på RCV". Gæsten vælger det fra forsiden, så det får ingen knap på startsiden
+    private static async Task CreateSubpageAsync(IFactPageRepository repository, FactPage parent, string title,
+        IReadOnlyList<NewFactBox> factBoxes, IReadOnlyList<NewMediaBox> mediaBoxes)
+    {
+        var page = FactPage.Create(title, factBoxes, mediaBoxes);
+        page.SetParent(parent, hasSubpages: false);
+        page.Publish();
+        await repository.CreateAsync(page);
     }
 }

@@ -41,6 +41,8 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
             id,
             Guid.Parse(fields[RedisKeys.QuestionFields.QuizId]),
             fields[RedisKeys.QuestionFields.Context],
+            // Spørgsmål gemt før forklaringen kom med, har ikke feltet
+            fields.GetValueOrDefault(RedisKeys.QuestionFields.Explanation, ""),
             Guid.Parse(fields[RedisKeys.QuestionFields.CorrectAnswerId]),
             JsonSerializer.Deserialize<List<RedisKeys.StoredAnswerOption>>(fields[RedisKeys.QuestionFields.AnswerOptions]) ?? [],
             RedisVersion.Read(fields));
@@ -107,6 +109,7 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
         new HashEntry(RedisKeys.QuestionFields.Id, question.Id.ToString()),
         new HashEntry(RedisKeys.QuestionFields.QuizId, question.QuizId.ToString()),
         new HashEntry(RedisKeys.QuestionFields.Context, question.Context),
+        new HashEntry(RedisKeys.QuestionFields.Explanation, question.Explanation),
         new HashEntry(RedisKeys.QuestionFields.CorrectAnswerId, question.CorrectAnswerId.ToString()),
         new HashEntry(RedisKeys.QuestionFields.AnswerOptions, JsonSerializer.Serialize(
             question.AnswerOptions.Select(o => new RedisKeys.StoredAnswerOption(o.Id, o.Context, o.SortOrder)))),
@@ -120,12 +123,13 @@ public class RedisQuestionRepositoryImpl(IConnectionMultiplexer redis) : IQuesti
     // Genskaber et gemt spørgsmål på samme måde som EF Core gør: via private constructors og private setters.
     // Question.Update kan ikke bruges her, da den laver nye svarmuligheder med nye Id'er,
     // så CorrectAnswerId ikke længere ville passe
-    private static Question Restore(Guid id, Guid quizId, string context, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions, int version)
+    private static Question Restore(Guid id, Guid quizId, string context, string explanation, Guid correctAnswerId, List<RedisKeys.StoredAnswerOption> storedOptions, int version)
     {
         var question = (Question)Activator.CreateInstance(typeof(Question), nonPublic: true)!;
         SetProperty(question, nameof(Question.Id), id);
         SetProperty(question, nameof(Question.QuizId), quizId);
         SetProperty(question, nameof(Question.Context), context);
+        SetProperty(question, nameof(Question.Explanation), explanation);
         SetProperty(question, nameof(Question.CorrectAnswerId), correctAnswerId);
         SetProperty(question, nameof(Question.Version), version);
 

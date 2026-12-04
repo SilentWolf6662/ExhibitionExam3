@@ -67,7 +67,10 @@ public class RedisFactPageQueryHandlerImpl(IConnectionMultiplexer redis) : IFact
             Guid.Parse(fields[RedisKeys.FactPageFields.Id]),
             fields[RedisKeys.FactPageFields.Title],
             GetExhibitionIds(hash),
-            GetButtons(fields));
+            GetButtons(fields),
+            RedisFactPageLookup.ParentId(fields),
+            RedisFactPageLookup.IsPublished(fields),
+            RedisFactPageLookup.Published(fields)?.Title);
     }
 
     // Faktasider gemt før knapperne kom til har ikke feltet

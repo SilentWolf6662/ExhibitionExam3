@@ -8,6 +8,8 @@
 /// Alle FactBox-id'er ligger i et set: "FactBoxes".
 /// En MediaBox gemmes som et hash: "MediaBox:{id}" med felterne Id, Context og MediaUrl.
 /// Alle MediaBox-id'er ligger i et set: "MediaBoxes".
+/// Indholdet på en fast side gemmes som et hash: "PageContent:{key}" med felterne Json (udgivet), DraftJson (kladde) og Version.
+/// Et felt, der mangler, betyder at der intet udgivet indhold eller ingen kladde er.
 /// </summary>
 public class RedisKeys
 {
@@ -23,6 +25,8 @@ public class RedisKeys
 
     public static string MediaBox(Guid id) => $"MediaBox:{id}";
 
+    public static string PageContent(string key) => $"PageContent:{key}";
+
     public static class FactPageFields
     {
         public const string Id = "Id";
@@ -31,6 +35,15 @@ public class RedisKeys
 
         // Fakta-knapperne på udstillingernes startsider gemmes som JSON: [{ExhibitionId, Slot, Text}]
         public const string ExhibitionButtons = "ExhibitionButtons";
+
+        // Forsidens id, hvis faktasiden er en underside. Tom tekst = ingen forside
+        public const string ParentFactPageId = "ParentFactPageId";
+
+        // "True" = udgivet, "False" = kladde. Mangler feltet, er faktasiden gemt før kladder kom til, og den er udgivet
+        public const string IsPublished = "IsPublished";
+
+        // Den udgivne udgave som JSON (PublishedFactPage). Tom = ingen
+        public const string Published = "Published";
 
         // faktabox-id'erne gemmes som JSON: [[...], [...]]
         public const string FactBoxIds = "FactBoxIds";
@@ -52,5 +65,11 @@ public class RedisKeys
         public const string FactPageId = "FactPageId";
         public const string Context = "Context";
         public const string MediaUrl = "MediaUrl";
+    }
+
+    public static class PageContentFields
+    {
+        public const string Json = "Json";
+        public const string DraftJson = "DraftJson";
     }
 }

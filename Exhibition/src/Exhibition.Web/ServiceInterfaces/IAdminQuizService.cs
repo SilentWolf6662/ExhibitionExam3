@@ -16,6 +16,13 @@ namespace Exhibition.Web.ServiceInterfaces
         Task LinkToExhibitionAsync(Guid quizId, Guid exhibitionId);
         Task UnlinkFromExhibitionAsync(Guid quizId, Guid exhibitionId);
 
+        // true = udgiv (gæsterne ser den), false = gør til kladde
+        Task SetPublishedAsync(Guid quizId, bool isPublished);
+        Task<DraftStatusResponse> GetDraftStatusAsync(Guid quizId);
+
+        // Kasserer de ikke udgivne ændringer (titel og indhold bliver som den udgivne udgave)
+        Task DiscardChangesAsync(Guid quizId);
+
         // ---------- Spørgsmål (med det rigtige svar) ----------
         Task<IReadOnlyList<QuestionAdminResponse>> GetQuestionsAsync(Guid quizId);
         Task<Guid> CreateQuestionAsync(Guid quizId, QuestionCreateRequest request);

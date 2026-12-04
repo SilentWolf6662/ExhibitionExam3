@@ -1,4 +1,4 @@
-﻿@* Felter til ét spørgsmål: tekst, svarmuligheder og hvilket svar der er rigtigt.
+﻿@* Felter til ét spørgsmål: tekst, svarmuligheder, hvilket svar der er rigtigt og forklaringen.
    Knapperne til at gemme/annullere lægges af siden, der bruger editoren *@
 <div class="question-editor">
     <div class="field">
@@ -29,6 +29,15 @@
             </li>
         }
     </ul>
+
+    <div class="field">
+        <label for="@($"{id}-explanation")">
+            Forklaring <span class="muted">(vises efter svaret, både ved rigtigt og forkert. Skriv en kort "Vidste du?"-fakta om emnet, som ikke afslører eller peger på svaret, så quizzen stadig kan tages igen. Højst @QuestionForm.MaxExplanationLength tegn)</span>
+        </label>
+        <RadzenTextArea id="@($"{id}-explanation")" @bind-Value="Form.Explanation" Immediate="true" Rows="2"
+                        MaxLength="QuestionForm.MaxExplanationLength" Style="width: 100%"
+                        Placeholder="Fx: Vidste du, at genopladelige batterier kan bruges hundredvis af gange?" />
+    </div>
 
     <div class="actions">
         <RadzenButton Text="Tilføj svarmulighed" Icon="add" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"

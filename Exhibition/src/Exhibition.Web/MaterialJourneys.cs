@@ -12,11 +12,11 @@ public record OttoLine(string Text, string Emoji, OttoPose Pose, bool Mirrored =
 // En ting, som Otto kan fortælle historien om, på siden "Hvad sker der med...?" (MaterialJourneyPage)
 public record MaterialJourney(string Name, string Emoji, IReadOnlyList<OttoLine> Lines);
 
-// Historierne ligger i koden, så indholdet ikke kan ændres udefra.
-// Nye ting tilføjes bare som en ny MaterialJourney i listen
+// Standard-historierne. Vises, når intet er udgivet under /admin/faste-sider/hvad-sker-der-med,
+// eller hvis indholdet ikke kan hentes. Admin kan også starte forfra med dem ("Nulstil til standard")
 public static class MaterialJourneys
 {
-    public static readonly IReadOnlyList<MaterialJourney> All =
+    public static readonly IReadOnlyList<MaterialJourney> Defaults =
 [
     // ---------- Aluminium ----------
     new("Dåsen", "🥫",

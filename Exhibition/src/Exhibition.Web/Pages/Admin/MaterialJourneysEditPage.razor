@@ -1,0 +1,200 @@
+﻿@page "/admin/faste-sider/hvad-sker-der-med"
+@using Exhibition.ContractsLib.Content
+@inherits PageContentEditorBase<JourneyForm, MaterialJourneyContent>
+@inject NavigationManager NavigationManager
+@inject AdminPreview AdminPreview
+
+<PageTitle>Hvad sker der med...? · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>Hvad sker der med...?</h1>
+    <div class="actions">
+        <RadzenButton Text="Se som gæst" Icon="visibility" ButtonStyle="ButtonStyle.Light"
+                      title="Viser det udgivne indhold, ikke kladden"
+                      Click="@(() => AdminPreview.Open(PageContentKeys.MaterialJourneys))" />
+        <RadzenButton Text="Alle faste sider" Icon="arrow_back" ButtonStyle="ButtonStyle.Light"
+                      Click="@(() => NavigationManager.NavigateTo("admin/faste-sider"))" />
+    </div>
+</div>
+
+<p class="muted">
+    Gæsten vælger en ting, og Otto fortæller dens historie én replik ad gangen. Emojien vises stort ved hver replik.
+    En replik kan være et gættespørgsmål: hvert svar bør starte med en emoji (fx "🧲 En magnet"), som vises, når der er svaret.
+    Alt gemmes samlet nederst: "Gem som kladde" gemmer uden at skærmene viser det, "Udgiv på skærmene" viser det med det samme.
+</p>
+
+<PageContentEditorFrame Editor="this">
+    @* ---------- Tingene ---------- *@
+    <div class="admin-card">
+        <h2>Ting (@Items!.Count)</h2>
+        <div class="journey-tabs">
+            @foreach (var journey in Items)
+            {
+                <button type="button" class="journey-tab @(journey == selected ? "selected" : "")" @onclick="() => selected = journey">
+                    @journey.Emoji @NameOf(journey)
+                </button>
+            }
+            <RadzenButton Text="Ny ting" Icon="add" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="AddJourney" />
+        </div>
+    </div>
+
+    @* ---------- Den valgte ting ---------- *@
+    @if (selected is not null)
+    {
+        var journey = selected;
+
+        <div class="admin-card" @key="journey">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <h2>@journey.Emoji @NameOf(journey)</h2>
+                <div class="actions">
+                    <RadzenButton Icon="arrow_upward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Flyt tingen frem"
+                                  Disabled="@(Items.IndexOf(journey) == 0)" Click="@(() => PageContentForms.Move(Items, journey, -1))" />
+                    <RadzenButton Icon="arrow_downward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Flyt tingen tilbage"
+                                  Disabled="@(Items.IndexOf(journey) == Items.Count - 1)" Click="@(() => PageContentForms.Move(Items, journey, 1))" />
+                    <RadzenButton Text="Slet tingen" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Small"
+                                  Click="() => RemoveJourneyAsync(journey)" />
+                </div>
+            </div>
+
+            <div class="field-grid">
+                <label>
+                    Navn
+                    <RadzenTextBox @bind-Value="journey.Name" Immediate="true" MaxLength="30" />
+                </label>
+                <label class="narrow">
+                    Emoji
+                    <RadzenTextBox @bind-Value="journey.Emoji" Immediate="true" MaxLength="8" />
+                </label>
+            </div>
+
+            <h3 class="lines-title">Replikker (@journey.Lines.Count)</h3>
+            <ol class="line-list">
+                @foreach (var line in journey.Lines)
+                {
+                    <li @key="line.Id" class="line @(line.IsQuestion ? "question" : "")">
+                        <div class="field-grid">
+                            <label class="wide">
+                                @(line.IsQuestion ? "Spørgsmål" : "Otto siger")
+                                <RadzenTextArea @bind-Value="line.Text" Immediate="true" Rows="2" MaxLength="300" />
+                            </label>
+                            <label class="narrow">
+                                Emoji
+                                <RadzenTextBox @bind-Value="line.Emoji" Immediate="true" MaxLength="8" />
+                            </label>
+                            <label class="narrow">
+                                Ottos stilling
+                                <select class="form-select" @bind="line.Pose">
+                                    @foreach (var pose in PageContentForms.Poses)
+                                    {
+                                        <option value="@pose.Value">@pose.Text</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="narrow checkbox">
+                                <RadzenCheckBox @bind-Value="line.Mirrored" TValue="bool" />
+                                Spejlvend Otto
+                            </label>
+                        </div>
+
+                        @if (line.IsQuestion)
+                        {
+                            <div class="answers">
+                                <span class="muted">Svar (marker det rigtige)</span>
+                                @for (var a = 0; a < line.Answers.Count; a++)
+                                {
+                                    var answer = line.Answers[a];
+                                    var answerIndex = a;
+
+                                    <div class="answer" @key="answer">
+                                        <input type="radio" name="@($"correct-{line.Id}")" checked="@(line.CorrectAnswer == answerIndex)"
+                                               @onchange="() => line.CorrectAnswer = answerIndex" aria-label="Det rigtige svar" />
+                                        <RadzenTextBox @bind-Value="answer.Text" Immediate="true" MaxLength="60" Placeholder="🧲 En magnet" Style="flex: 1" />
+                                        <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Fjern svaret"
+                                                      Disabled="@(line.Answers.Count <= JourneyLineForm.MinAnswers)" Click="() => line.RemoveAnswer(answer)" />
+                                    </div>
+                                }
+                                @if (line.Answers.Count < JourneyLineForm.MaxAnswers)
+                                {
+                                    <RadzenButton Text="Tilføj svar" Icon="add" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  Click="line.AddAnswer" />
+                                }
+                                <label>
+                                    Ottos forklaring efter svaret
+                                    <RadzenTextArea @bind-Value="line.Explanation" Immediate="true" Rows="2" MaxLength="300" />
+                                </label>
+                            </div>
+                        }
+
+                        <div class="actions">
+                            <RadzenButton Text="@(line.IsQuestion ? "Gør til almindelig replik" : "Gør til spørgsmål")" Icon="quiz"
+                                          ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="line.ToggleQuestion" />
+                            <RadzenButton Icon="arrow_upward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Flyt op"
+                                          Disabled="@(journey.Lines.IndexOf(line) == 0)" Click="@(() => PageContentForms.Move(journey.Lines, line, -1))" />
+                            <RadzenButton Icon="arrow_downward" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Flyt ned"
+                                          Disabled="@(journey.Lines.IndexOf(line) == journey.Lines.Count - 1)" Click="@(() => PageContentForms.Move(journey.Lines, line, 1))" />
+                            <RadzenButton Text="Slet" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Small"
+                                          Disabled="@(journey.Lines.Count <= 1)" Click="() => journey.Lines.Remove(line)" />
+                        </div>
+                    </li>
+                }
+            </ol>
+            <RadzenButton Text="Tilføj replik" Icon="add" ButtonStyle="ButtonStyle.Light" Click="() => journey.Lines.Add(new JourneyLineForm())" />
+        </div>
+    }
+</PageContentEditorFrame>
+
+@code {
+    // Den ting, der rettes lige nu
+    private JourneyForm? selected;
+
+    protected override string Key => PageContentKeys.MaterialJourneys;
+    protected override string DefaultsName => "standard-historierne";
+
+    protected override IEnumerable<MaterialJourneyContent> Defaults =>
+        MaterialJourneys.Defaults.Select(journey => journey.ToContent());
+
+    protected override Task<IReadOnlyList<MaterialJourneyContent>?> FetchPublishedAsync() =>
+        PageContent.GetPublishedMaterialJourneysAsync();
+
+    protected override Task<IReadOnlyList<MaterialJourneyContent>?> FetchDraftAsync() =>
+        AdminPageContent.GetMaterialJourneysDraftAsync();
+
+    protected override Task SendDraftAsync(List<MaterialJourneyContent> content) =>
+        AdminPageContent.SaveMaterialJourneysDraftAsync(content);
+
+    protected override Task SendPublishAsync(List<MaterialJourneyContent> content) =>
+        AdminPageContent.PublishMaterialJourneysAsync(content);
+
+    protected override JourneyForm ToForm(MaterialJourneyContent content) => JourneyForm.From(content);
+    protected override MaterialJourneyContent ToContent(JourneyForm form) => form.ToContent();
+
+    // Den første ting er valgt fra start, så der altid er noget at rette
+    protected override void OnContentLoaded() => selected = Items!.FirstOrDefault();
+
+    private static string NameOf(JourneyForm journey) =>
+        string.IsNullOrWhiteSpace(journey.Name) ? "Ny ting" : journey.Name;
+
+    private void AddJourney()
+    {
+        var journey = JourneyForm.Empty();
+        Items!.Add(journey);
+        selected = journey;
+    }
+
+    // Tingen fjernes kun fra felterne. Gæsterne ser det først, når siden udgives
+    private async Task RemoveJourneyAsync(JourneyForm journey)
+    {
+        var name = string.IsNullOrWhiteSpace(journey.Name) ? "den nye ting" : $"\"{journey.Name}\"";
+        var confirmed = await Dialogs.Confirm(
+            $"Vil du slette {name} med alle replikker? Det sker først for gæsterne, når du udgiver siden.",
+            "Slet ting",
+            new ConfirmOptions { OkButtonText = "Slet", CancelButtonText = "Annuller" });
+
+        if (confirmed != true)
+            return;
+
+        var index = Items!.IndexOf(journey);
+        Items.Remove(journey);
+        selected = Items.Count == 0 ? null : Items[Math.Min(index, Items.Count - 1)];
+    }
+}

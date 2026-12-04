@@ -1,6 +1,7 @@
 ﻿using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
 using QuizService.InfrastructureLib.Persistence.Redis;
+using QuizService.InfrastructureLib.Repositories;
 using StackExchange.Redis;
 using System.Text.Json;
 
@@ -66,6 +67,8 @@ public class RedisQuizQueryHandlerImpl(IConnectionMultiplexer redis) : IQuizQuer
         return new QuizDto(
             Guid.Parse(fields[RedisKeys.QuizFields.Id]),
             fields[RedisKeys.QuizFields.Title],
-            GetExhibitionIds(hash));
+            GetExhibitionIds(hash),
+            RedisQuizRepositoryImpl.IsPublished(fields),
+            RedisQuizRepositoryImpl.Published(fields)?.Title);
     }
 }

@@ -203,7 +203,7 @@
                 Notifications.Notify(NotificationSeverity.Warning, "Faktasiden er oprettet",
                     "Men den kunne ikke kobles til alle udstillinger. Prøv igen her.");
             else
-                Notifications.Notify(NotificationSeverity.Success, "Oprettet", $"\"{title.Trim()}\" er oprettet.");
+                Notifications.Notify(NotificationSeverity.Success, "Oprettet", $"\"{title.Trim()}\" er oprettet som kladde. Udgiv den, når den er klar.");
 
             isCreated = true;
             NavigationManager.NavigateTo($"admin/fakta/{id}");

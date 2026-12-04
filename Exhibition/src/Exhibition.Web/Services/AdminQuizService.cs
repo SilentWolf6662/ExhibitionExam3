@@ -26,6 +26,15 @@ namespace Exhibition.Web.Services
         public Task UnlinkFromExhibitionAsync(Guid quizId, Guid exhibitionId) =>
             api.SendAsync(HttpMethod.Delete, $"api/quiz/{quizId}/exhibition/{exhibitionId}");
 
+        public Task SetPublishedAsync(Guid quizId, bool isPublished) =>
+            api.SendAsync(HttpMethod.Put, $"api/quiz/{quizId}/published", new PublishRequest(isPublished));
+
+        public Task<DraftStatusResponse> GetDraftStatusAsync(Guid quizId) =>
+            api.GetAsync<DraftStatusResponse>($"api/quiz/{quizId}/draft-status");
+
+        public Task DiscardChangesAsync(Guid quizId) =>
+            api.SendAsync(HttpMethod.Post, $"api/quiz/{quizId}/discard");
+
         // ---------- Spørgsmål ----------
 
         public Task<IReadOnlyList<QuestionAdminResponse>> GetQuestionsAsync(Guid quizId) =>

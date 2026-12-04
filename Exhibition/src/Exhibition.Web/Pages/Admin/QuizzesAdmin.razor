@@ -43,6 +43,10 @@
                         <tr>
                             <td>
                                 <a href="@($"admin/quizzer/{quiz.Id}")"><strong>@quiz.Title</strong></a>
+                                @if (!quiz.IsPublished)
+                                {
+                                    <span class="tag kiosk">Kladde</span>
+                                }
                             </td>
                             <td>
                                 @if (quiz.ExhibitionIds.Count == 0)

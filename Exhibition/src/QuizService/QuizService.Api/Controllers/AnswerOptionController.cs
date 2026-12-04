@@ -6,6 +6,7 @@ using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
 using QuizService.FacadeLib.Queries.DTOs;
 using QuizService.FacadeLib.Queries.Interfaces;
+using Exhibition.SharedKernelLib.Security;
 
 namespace QuizService.Api.Controllers;
 
@@ -47,7 +48,7 @@ public class AnswerOptionController(
 
     // GET answer options by question id
     [HttpPost] // api/answeroption
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Create an answer option")]
     [EndpointDescription("Adds a new answer option to a question. QuestionId and context are required. Returns the new id and a Location header to the answer option.")]
@@ -83,7 +84,7 @@ public class AnswerOptionController(
 
     // PUT update answer option
     [HttpPut("{answerOptionId:Guid}")] // api/answeroption/{answerOptionId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update an answer option")]
     [EndpointDescription("Replaces the text of an existing AnswerOption. The same rules as create apply.")]
@@ -117,7 +118,7 @@ public class AnswerOptionController(
 
     // DELETE answer option
     [HttpDelete("{answerOptionId:Guid}")] // api/answeroption/{answerOptionId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete an answer option")]
     [EndpointDescription("Deletes an answer option by id. The correct answer cannot be deleted, and a question must keep at least 2 answer options.")]

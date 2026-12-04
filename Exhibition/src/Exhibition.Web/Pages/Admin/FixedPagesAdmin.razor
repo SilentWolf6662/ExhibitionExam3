@@ -1,0 +1,50 @@
+﻿@page "/admin/faste-sider"
+@inject NavigationManager NavigationManager
+
+<PageTitle>Faste sider · Admin</PageTitle>
+
+<div class="admin-title">
+    <h1>Faste sider</h1>
+</div>
+
+<p class="muted">
+    De faste sider har et layout, der er bygget til netop dem, fx trappen på Affaldshierarki.
+    Layoutet kan ikke ændres, men indholdet kan: tekster, ikoner, farver og hvad Otto siger.
+    Har en side ikke rettet indhold, viser den standard-indholdet.
+</p>
+
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Side</th>
+                    <th>Indhold</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a href="admin/faste-sider/affaldshierarki"><strong>Affaldshierarki</strong></a></td>
+                    <td class="muted">De fem trin, fra forebyggelse til bortskaffelse</td>
+                    <td>
+                        <div class="actions justify-content-end">
+                            <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                          Click="@(() => NavigationManager.NavigateTo("admin/faste-sider/affaldshierarki"))" />
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td><a href="admin/faste-sider/hvad-sker-der-med"><strong>Hvad sker der med...?</strong></a></td>
+                    <td class="muted">Tingene Otto fortæller om, med replikker og gættespørgsmål</td>
+                    <td>
+                        <div class="actions justify-content-end">
+                            <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                          Click="@(() => NavigationManager.NavigateTo("admin/faste-sider/hvad-sker-der-med"))" />
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

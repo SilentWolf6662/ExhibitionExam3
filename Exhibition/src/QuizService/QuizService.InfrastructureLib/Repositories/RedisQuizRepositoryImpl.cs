@@ -62,6 +62,8 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
             id,
             fields[RedisKeys.QuizFields.Title],
             exhibitionIds, quizQuestions,
+            IsPublished(fields),
+            Published(fields),
             RedisVersion.Read(fields));
     }
 
@@ -129,16 +131,31 @@ public class RedisQuizRepositoryImpl(IConnectionMultiplexer redis, IQuestionRepo
         new HashEntry(RedisKeys.QuizFields.Id, quiz.Id.ToString()),
         new HashEntry(RedisKeys.QuizFields.Title, quiz.Title),
         new HashEntry(RedisKeys.QuizFields.ExhibitionIds, JsonSerializer.Serialize(quiz.ExhibitionIds)),
+        new HashEntry(RedisKeys.QuizFields.IsPublished, quiz.IsPublished.ToString()),
+        new HashEntry(RedisKeys.QuizFields.Published, quiz.Published is null ? "" : JsonSerializer.Serialize(quiz.Published)),
         new HashEntry(RedisKeys.QuizFields.QuestionIds, JsonSerializer.Serialize(quiz.Questions.Select(q => q.Id))),
     ];
 
     // Genskaber en gemt Quiz på samme måde som EF Core gør:
     // via den private constructor og private setter på Id, så domænet ikke skal ændres for Redis' skyld
-    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds, List<Question> questions, int version)
+    // Quizzer gemt før kladder kom til har ikke feltet, og de er udgivet
+    internal static bool IsPublished(Dictionary<string, string> fields) =>
+        !fields.TryGetValue(RedisKeys.QuizFields.IsPublished, out var value) || !bool.TryParse(value, out var published) || published;
+
+    // Den udgivne udgave. Mangler feltet (ældre data) eller er det tomt, er der ingen
+    internal static PublishedQuiz? Published(Dictionary<string, string> fields) =>
+        fields.TryGetValue(RedisKeys.QuizFields.Published, out var json) && !string.IsNullOrEmpty(json)
+            ? JsonSerializer.Deserialize<PublishedQuiz>(json)
+            : null;
+
+    private static Quiz Restore(Guid id, string title, List<Guid> exhibitionIds, List<Question> questions, bool isPublished,
+        PublishedQuiz? published, int version)
     {
         var quiz = (Quiz)Activator.CreateInstance(typeof(Quiz), nonPublic: true)!;
         typeof(Quiz).GetProperty(nameof(Quiz.Id))!.SetValue(quiz, id);
         typeof(Quiz).GetProperty(nameof(Quiz.Version))!.SetValue(quiz, version);
+        typeof(Quiz).GetProperty(nameof(Quiz.IsPublished))!.SetValue(quiz, isPublished);
+        typeof(Quiz).GetProperty(nameof(Quiz.Published))!.SetValue(quiz, published);
         quiz.Update(title);
 
         // Koblingerne til udstillinger lægges direkte i den private liste via den internal constructor

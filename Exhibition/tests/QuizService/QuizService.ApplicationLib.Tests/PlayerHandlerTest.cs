@@ -64,30 +64,33 @@ public class PlayerHandlerTest
 
     // ---------- Svar ----------
 
-    // Rigtigt svar giver true, og spilleren gemmes. Ingen event før quizzen er færdig
+    // Rigtigt svar giver true og forklaringen, og spilleren gemmes. Ingen event før quizzen er færdig
     [Fact]
-    public async Task Answer_Returns_True_For_Correct_Answer()
+    public async Task Answer_Returns_True_And_Explanation_For_Correct_Answer()
     {
         var player = StoredPlayer();
         var question = quiz.Questions[0];
 
-        var isCorrect = await AnswerHandler().HandleAsync(Answer(player, question, TestData.CorrectAnswer(question)));
+        var result = await AnswerHandler().HandleAsync(Answer(player, question, TestData.CorrectAnswer(question)));
 
-        Assert.True(isCorrect);
+        Assert.True(result.IsCorrect);
+        Assert.Equal(TestData.Explanation, result.Explanation);
         Assert.Equal(1, player.CorrectAnswers);
         players.Verify(r => r.UpdateAsync(player), Times.Once);
         events.Verify(e => e.PublishAsync(It.IsAny<string>(), It.IsAny<QuizCompletedEvent>()), Times.Never);
     }
 
     [Fact]
-    public async Task Answer_Returns_False_For_Wrong_Answer()
+    public async Task Answer_Returns_False_And_Explanation_For_Wrong_Answer()
     {
         var player = StoredPlayer();
         var question = quiz.Questions[0];
 
-        var isCorrect = await AnswerHandler().HandleAsync(Answer(player, question, TestData.WrongAnswer(question)));
+        var result = await AnswerHandler().HandleAsync(Answer(player, question, TestData.WrongAnswer(question)));
 
-        Assert.False(isCorrect);
+        // Forklaringen vises også ved et forkert svar, så gæsten lærer det rigtige
+        Assert.False(result.IsCorrect);
+        Assert.Equal(TestData.Explanation, result.Explanation);
         Assert.Equal(0, player.CorrectAnswers);
         players.Verify(r => r.UpdateAsync(player), Times.Once);
     }

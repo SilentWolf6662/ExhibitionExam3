@@ -40,6 +40,12 @@ else if (currentIndex < Questions.Count)
               ChosenAnswerId="feedback?.AnswerId"
               ChosenIsCorrect="feedback?.IsCorrect"
               OnAnswered="HandleAnswer" />
+
+    @if (feedback is not null)
+    {
+        <AnswerFeedbackPanel IsCorrect="feedback.IsCorrect" Explanation="@feedback.Explanation"
+                             IsLastQuestion="IsLastQuestion" OnNext="GoToNext" />
+    }
 }
 else
 {
@@ -56,6 +62,7 @@ else
             <QuizResult Question="result.Question"
                         ChosenAnswerId="result.ChosenAnswerId"
                         IsCorrect="result.IsCorrect"
+                        Explanation="@result.Explanation"
                         Number="i + 1"
                         Total="results.Count" />
         }
@@ -112,7 +119,7 @@ else
     private Guid playerId;
 
     // Resultatet af hvert svar, vises når quizzen er færdig
-    private record AnswerResult(QuestionResponse Question, Guid ChosenAnswerId, bool IsCorrect);
+    private record AnswerResult(QuestionResponse Question, Guid ChosenAnswerId, bool IsCorrect, string Explanation);
     private readonly List<AnswerResult> results = new();
 
     protected override async Task OnInitializedAsync()
@@ -184,25 +191,19 @@ else
         LayoutState.OttoSay("Læs spørgsmålet, og tryk på det svar, du tror er rigtigt!");
     }
 
-    // Hvor længe Otto når at sige "rigtigt/forkert" efter sidste svar, før resultatet vises
-    private const int LastAnswerDelayMilliseconds = 2000;
-
     // Sat mens et svar behandles, så et hurtigt dobbelttryk ikke sender svaret to gange
     private bool isAnswering;
 
-    // Sat når siden forlades, så en ventende pause ikke skjuler Otto på den næste side
-    private bool isDisposed;
+    // Det svar gæsten lige har valgt, om det var rigtigt, og forklaringen. null = intet vises
+    private record ChosenAnswer(Guid AnswerId, bool IsCorrect, string Explanation);
+    private ChosenAnswer? feedback;
 
-    // Det svar gæsten lige har valgt, og om det var rigtigt. null = intet vises
-    private record AnswerFeedback(Guid AnswerId, bool IsCorrect);
-    private AnswerFeedback? feedback;
-
-    // Så længe står det valgte svar farvet, før næste spørgsmål vises
-    private const int AnswerFeedbackMilliseconds = 900;
+    private bool IsLastQuestion => currentIndex + 1 >= Questions.Count;
 
     private async Task HandleAnswer(Guid answerOptionId)
     {
-        if (isAnswering) return;
+        // Spørgsmålet er allerede besvaret, og feedbacken vises
+        if (isAnswering || feedback is not null) return;
         isAnswering = true;
 
         try
@@ -210,52 +211,16 @@ else
             var question = Questions[currentIndex];
 
             // QuizService bedømmer svaret. Det rigtige svar kendes ikke i browseren
-            var isCorrect = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
-            results.Add(new AnswerResult(question, answerOptionId, isCorrect));
+            var result = await PlayerService.AnswerAsync(playerId, question.Id, answerOptionId);
+            results.Add(new AnswerResult(question, answerOptionId, result.IsCorrect, result.Explanation));
 
-            // Det valgte svar farves grønt/rødt et øjeblik, før næste spørgsmål (se AnswerOptions)
-            feedback = new AnswerFeedback(answerOptionId, isCorrect);
+            // Det valgte svar farves grønt/rødt, og forklaringen vises, indtil gæsten trykker videre
+            feedback = new ChosenAnswer(answerOptionId, result.IsCorrect, result.Explanation);
 
-            var isLastQuestion = currentIndex + 1 >= Questions.Count;
-
-            if (isLastQuestion)
-            {
-                // Otto siger, om det sidste svar var rigtigt, før resultatet vises
-                if (isCorrect)
-                    LayoutState.OttoSay("Rigtigt! Det var det sidste spørgsmål. Lad os se dit resultat!", OttoPose.Waving);
-                else
-                    LayoutState.OttoSay("Ikke helt, men godt forsøgt! Det var det sidste spørgsmål. Lad os se dit resultat!");
-
-                // Tegn siden igen, så fremdriftslinjen står på 100 % i pausen
-                StateHasChanged();
-                await Task.Delay(LastAnswerDelayMilliseconds);
-
-                // Gæsten kan have forladt siden under pausen (fx "Er du der stadig?")
-                if (isDisposed) return;
-
-                // Skjul dekorationen, når resultatet vises
-                currentIndex++;
-                LayoutState.SetDecoration(false);
-                return;
-            }
-
-            // Otto reagerer, mens svaret står farvet et øjeblik
-            if (isCorrect)
+            if (result.IsCorrect)
                 LayoutState.OttoSay("Rigtigt! Godt gået!", OttoPose.Waving);
             else
-                LayoutState.OttoSay("Ikke helt, men godt forsøgt!");
-            StateHasChanged();
-            await Task.Delay(AnswerFeedbackMilliseconds);
-            if (isDisposed) return;
-
-            feedback = null;
-            currentIndex++;
-
-            // Otto reagerer på svaret, mens næste spørgsmål vises
-            if (isCorrect)
-                LayoutState.OttoSay("Rigtigt! Godt gået! Her er det næste spørgsmål.", OttoPose.Waving);
-            else
-                LayoutState.OttoSay("Ikke helt, men godt forsøgt! Prøv det næste.");
+                LayoutState.OttoSay("Ikke helt, men godt forsøgt! Læs hvorfor.");
         }
         finally
         {
@@ -263,10 +228,28 @@ else
         }
     }
 
+    // "Næste spørgsmål" eller "Se dit resultat" i feedbacken
+    private void GoToNext()
+    {
+        var wasLastQuestion = IsLastQuestion;
+        feedback = null;
+        currentIndex++;
+
+        if (wasLastQuestion)
+        {
+            // Skjul dekorationen, når resultatet vises
+            LayoutState.SetDecoration(false);
+            LayoutState.OttoSay("Godt klaret! Her er dit resultat.", OttoPose.Waving);
+        }
+        else
+        {
+            LayoutState.OttoSay("Her er det næste spørgsmål.");
+        }
+    }
+
     // Slå dekorationen til igen, når man forlader siden, ellers forbliver den skjult
     public void Dispose()
     {
-        isDisposed = true;
         LayoutState.SetDecoration(true);
     }
 }

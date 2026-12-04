@@ -1,4 +1,5 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib;
 using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using FactService.FacadeLib.Commands.DTOs;
@@ -6,6 +7,7 @@ using FactService.FacadeLib.Commands.Interfaces;
 using FactService.FacadeLib.Queries.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Exhibition.SharedKernelLib.Security;
 
 namespace FactService.Api.Controllers;
 
@@ -16,7 +18,8 @@ public class FactBoxController(
     ICreateFactBoxHandler create,
     IUpdateFactBoxHandler update,
     IDeleteFactBoxHandler delete,
-    IFactBoxQueries queries) : ControllerBase
+    IFactBoxQueries queries,
+    IFactPageContentQueries content) : ControllerBase
 {
     // GET all factboxes
     [HttpGet] // api/fact-box
@@ -54,7 +57,9 @@ public class FactBoxController(
     [ProducesResponseType<IReadOnlyList<FactBoxResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<FactBoxResponse>>> GetByFactPageIdAsync(Guid factPageId)
     {
-        var list = await queries.GetByFactPageIdAsync(factPageId);
+        // Gæster får den udgivne udgave. Kladden kun når en administrator beder om den (admin og "Se som gæst")
+        var showDraft = Request.Headers[DraftHeader.Name] == DraftHeader.Value && User.IsInRole(ExhibitionRoles.Administrator);
+        var list = showDraft ? await queries.GetByFactPageIdAsync(factPageId) : await content.GetPublishedFactBoxesAsync(factPageId) ?? [];
         
         // Mappes til FactBoxResponse
         var response = list
@@ -67,7 +72,7 @@ public class FactBoxController(
     // POST create factbox
     // Route tilføjes til fact-page, ikke fact-box med "~"
     [HttpPost("~/api/fact-page/{factPageId:Guid}/fact-box")] // api/fact-page/{factPageId}/fact-box
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a factbox to a fact page")]
     [EndpointDescription("Adds a new factbox to the fact page. Context is required. Returns the new id and a Location header to the factbox.")]
@@ -101,7 +106,7 @@ public class FactBoxController(
 
     // PUT update factbox
     [HttpPut("{factBoxId:Guid}")] // api/fact-box/{factBoxId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a factbox")]
     [EndpointDescription("Replaces the title and/or content of an existing factbox. The same rules as create apply.")]
@@ -135,7 +140,7 @@ public class FactBoxController(
 
     // DELETE factbox
     [HttpDelete("{factBoxId:Guid}")] // api/fact-box/{factBoxId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a factbox")]
     [EndpointDescription("Deletes a factbox by id.")]

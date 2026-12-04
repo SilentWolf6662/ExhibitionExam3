@@ -6,3 +6,47 @@
     max-width: 1100px;
     margin: 1.5rem auto 0;
 }
+
+/* ---------- Undersider (fx RCV's tilbud) ---------- */
+.subpages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    max-width: 1100px;
+    margin: 2rem auto 0;
+}
+
+.subpage-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Stort nok til en finger på touchskærmen */
+    min-height: 88px;
+    padding: 1rem 1.5rem;
+    border-radius: 22px;
+    background: var(--kiosk-theme, #19763f);
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 800;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 10%);
+    transition: transform 0.15s;
+}
+
+    .subpage-button:active {
+        transform: scale(0.97);
+    }
+
+    .subpage-button.secondary {
+        display: inline-flex;
+        min-height: 64px;
+        background: #fff;
+        color: inherit;
+        font-size: 1.15rem;
+    }
+
+.back {
+    max-width: 1100px;
+    margin: 1.5rem auto 0;
+}
