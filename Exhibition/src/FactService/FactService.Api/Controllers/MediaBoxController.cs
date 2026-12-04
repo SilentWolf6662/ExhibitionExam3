@@ -1,4 +1,5 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib;
 using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
 using FactService.FacadeLib.Commands.DTOs;
@@ -6,6 +7,7 @@ using FactService.FacadeLib.Commands.Interfaces;
 using FactService.FacadeLib.Queries.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Exhibition.SharedKernelLib.Security;
 
 namespace FactService.Api.Controllers;
 
@@ -16,7 +18,8 @@ public class MediaBoxController(
     ICreateMediaBoxHandler create,
     IUpdateMediaBoxHandler update,
     IDeleteMediaBoxHandler delete,
-    IMediaBoxQueries queries) : ControllerBase
+    IMediaBoxQueries queries,
+    IFactPageContentQueries content) : ControllerBase
 {
     // GET all mediaboxes
     [HttpGet] // api/media-box
@@ -53,7 +56,9 @@ public class MediaBoxController(
     [ProducesResponseType<IReadOnlyList<MediaBoxResponse>>(StatusCodes.Status200OK)]
     public async Task <ActionResult<IReadOnlyList<MediaBoxResponse>>> GetByFactPageIdAsync(Guid factPageId)
     {
-        var list = await queries.GetByFactPageIdAsync(factPageId);
+        // Gæster får den udgivne udgave. Kladden kun når en administrator beder om den (admin og "Se som gæst")
+        var showDraft = Request.Headers[DraftHeader.Name] == DraftHeader.Value && User.IsInRole(ExhibitionRoles.Administrator);
+        var list = showDraft ? await queries.GetByFactPageIdAsync(factPageId) : await content.GetPublishedMediaBoxesAsync(factPageId) ?? [];
 
         // Mappes til MediaBoxResponse
         var response = list
@@ -66,7 +71,7 @@ public class MediaBoxController(
     // POST create mediabox
     // Route tilføjes til fact-page, ikke media-box med "~"
     [HttpPost("~/api/fact-page/{factPageId:Guid}/media-box")] // api/fact-page/{factPageId}/media-box
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Add a mediabox to a fact page")]
     [EndpointDescription("Adds a new mediabox to the fact page. Context is required. Returns the new id and a Location header to the mediabox.")]
@@ -100,7 +105,7 @@ public class MediaBoxController(
 
     // PUT update mediebox
     [HttpPut("{mediaBoxId:Guid}")] // api/medie-box/{mediaBoxId}
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Update a mediaBox")]
     [EndpointDescription("Replaces the title and/or content of an existing mediaBox. The same rules as create apply.")]
@@ -134,7 +139,7 @@ public class MediaBoxController(
 
     // DELETE mediebox
     [HttpDelete("{mediaBoxId:Guid}")] // api/media-box/{mediaBox
-    [Authorize] // Kun administratorer med gyldig JWT
+    [Authorize(Roles = ExhibitionRoles.Administrator)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [EndpointSummary("Delete a mediaBox")]
     [EndpointDescription("Deletes a mediaBox by id.")]

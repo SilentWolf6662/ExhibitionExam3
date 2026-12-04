@@ -15,6 +15,13 @@ namespace Exhibition.Web.Services
             return await ReadAsync<T>(response);
         }
 
+        // Som GetAsync, men 404 giver null i stedet for en fejl (fx når en side ingen kladde har)
+        public async Task<T?> GetOrNullAsync<T>(string url) where T : class
+        {
+            using var response = await SendRawAsync(HttpMethod.Get, url, null, allowNotFound: true);
+            return response.StatusCode == HttpStatusCode.NotFound ? null : await ReadAsync<T>(response);
+        }
+
         // Til POST, der returnerer fx det nye id
         public async Task<T> SendAsync<T>(HttpMethod method, string url, object? body = null)
         {
@@ -28,7 +35,7 @@ namespace Exhibition.Web.Services
             using var response = await SendRawAsync(method, url, body);
         }
 
-        private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string url, object? body)
+        private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string url, object? body, bool allowNotFound = false)
         {
             // Tokenet er udløbet: der sendes ikke noget, og login vises ovenpå siden
             if (session.Token is not null && !session.IsLoggedIn)
@@ -56,7 +63,7 @@ namespace Exhibition.Web.Services
                 throw new AdminApiException("Kunne ikke få forbindelse til serveren. Prøv igen om lidt.");
             }
 
-            if (response.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode || (allowNotFound && response.StatusCode == HttpStatusCode.NotFound))
                 return response;
 
             using (response)

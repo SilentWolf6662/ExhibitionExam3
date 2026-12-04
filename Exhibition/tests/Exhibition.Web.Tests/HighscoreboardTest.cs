@@ -102,5 +102,9 @@ public class HighscoreboardTest : BunitContext
 
         public Task<HighscoreResponse?> GetForPlayerAsync(Guid playerId) =>
             Task.FromResult(Scores.FirstOrDefault());
+
+        // Bruges ikke af Highscoreboard
+        public Task<HighscoreComparisonResponse?> GetComparisonAsync(Guid playerId) =>
+            Task.FromResult<HighscoreComparisonResponse?>(null);
     }
 }

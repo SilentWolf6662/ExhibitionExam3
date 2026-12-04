@@ -1,0 +1,63 @@
+﻿@* Gem som kladde, udgiv og nulstil nederst på de faste siders admin-sider.
+   Kladde: gemt, men skærmene viser stadig det udgivne. Udgiv: skærmene viser det med det samme *@
+
+<div class="admin-card">
+    @if (Error is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@Error</RadzenAlert>
+    }
+
+    <div class="actions align-items-center">
+        <RadzenButton Text="Gem som kladde" Icon="draft" ButtonStyle="ButtonStyle.Light"
+                      IsBusy="@(Busy == SaveBarAction.Draft)" Disabled="@(!HasChanges || IsBusy)" Click="OnSaveDraft"
+                      title="Gemmer ændringerne uden at skærmene viser dem endnu" />
+
+        <RadzenButton Text="Udgiv på skærmene" Icon="publish"
+                      IsBusy="@(Busy == SaveBarAction.Publish)" Disabled="@(!(HasChanges || HasDraft) || IsBusy)" Click="OnPublish"
+                      title="Skærmene viser indholdet med det samme" />
+
+        @if (HasDraft)
+        {
+            <RadzenButton Text="Slet kladde" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                          Disabled="IsBusy" Click="OnDiscardDraft"
+                          title="Sletter kladden. Skærmene viser stadig det udgivne" />
+        }
+
+        <RadzenButton Text="Nulstil til standard" Icon="restart_alt" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                      Disabled="@(!(IsPublished || HasDraft) || IsBusy)" Click="OnReset"
+                      title="Sletter det udgivne indhold og kladden, så siden viser standard-indholdet igen" />
+    </div>
+
+    <div class="d-flex flex-wrap gap-1 mt-2">
+        @if (HasChanges)
+        {
+            <span class="tag unsaved">Ikke gemt</span>
+        }
+        @if (HasDraft)
+        {
+            <span class="tag kiosk" title="Kladden vises ikke på skærmene, før den udgives">Kladde, ikke udgivet</span>
+        }
+        <span class="tag">@(IsPublished ? "Skærmene viser rettet indhold" : "Skærmene viser standard-indholdet")</span>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool HasChanges { get; set; }
+
+    // Siden har en gemt kladde
+    [Parameter] public bool HasDraft { get; set; }
+
+    // Siden har udgivet indhold (ellers viser skærmene standard-indholdet)
+    [Parameter] public bool IsPublished { get; set; }
+
+    // Hvilken knap der arbejder lige nu
+    [Parameter] public SaveBarAction Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback OnSaveDraft { get; set; }
+    [Parameter] public EventCallback OnPublish { get; set; }
+    [Parameter] public EventCallback OnDiscardDraft { get; set; }
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    private bool IsBusy => Busy != SaveBarAction.None;
+}

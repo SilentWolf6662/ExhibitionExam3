@@ -84,7 +84,6 @@ public class FactPageTest
         var link = Assert.Single(page.FactPageExhibitions);
         Assert.Equal(1, link.ButtonSlot);
         Assert.Equal("Mød Otto", link.ButtonText);
-        Assert.Equal(1, page.ButtonSlotOn(ExhibitionId));
     }
 
     // Knappen kan kun sættes på en udstilling, siden er koblet til
@@ -117,7 +116,105 @@ public class FactPageTest
 
         page.SetExhibitionButton(ExhibitionId, null, null);
 
-        Assert.Null(page.ButtonSlotOn(ExhibitionId));
+        Assert.Null(page.FactPageExhibitions[0].ButtonSlot);
         Assert.Null(page.FactPageExhibitions[0].ButtonText);
+    }
+
+    // ---------- Undersider ----------
+
+    [Fact]
+    public void SetParent_Makes_The_Page_A_Subpage_And_Back_Again()
+    {
+        var parent = Page();
+        var page = Page();
+
+        page.SetParent(parent, hasSubpages: false);
+        Assert.Equal(parent.Id, page.ParentFactPageId);
+
+        page.SetParent(null, hasSubpages: false);
+        Assert.Null(page.ParentFactPageId);
+    }
+
+    [Fact]
+    public void SetParent_Rejects_The_Page_Itself()
+    {
+        var page = Page();
+
+        Assert.Throws<DomainException>(() => page.SetParent(page, hasSubpages: false));
+    }
+
+    // Kun ét niveau: en underside kan ikke have undersider, og en side med undersider kan ikke blive underside
+    [Fact]
+    public void SetParent_Allows_Only_One_Level()
+    {
+        var top = Page();
+        var subpage = Page();
+        subpage.SetParent(top, hasSubpages: false);
+
+        Assert.Throws<DomainException>(() => Page().SetParent(subpage, hasSubpages: false));
+        Assert.Throws<DomainException>(() => top.SetParent(Page(), hasSubpages: true));
+    }
+
+    // ---------- Kladde og udgivet ----------
+
+    // En ny faktaside er en kladde, så gæsterne ikke ser den, før admin udgiver den
+    [Fact]
+    public void New_Page_Is_A_Draft()
+    {
+        Assert.False(Page().IsPublished);
+    }
+
+    [Fact]
+    public void Publish_And_Unpublish_Change_The_State()
+    {
+        var page = Page();
+
+        page.Publish();
+        Assert.True(page.IsPublished);
+
+        page.Unpublish();
+        Assert.False(page.IsPublished);
+    }
+
+    // Rettelser efter udgivelse ses ikke af gæsterne, før faktasiden udgives igen
+    [Fact]
+    public void Changes_After_Publish_Are_A_Draft()
+    {
+        var page = Page();
+        page.Publish();
+
+        page.Update("Ny titel");
+        page.AddFactBox(new NewFactBox("Ny", "Ny tekst"));
+
+        Assert.True(page.HasUnpublishedChanges);
+        Assert.Equal("Mød Otto", page.ContentForGuests!.Title);
+        Assert.Single(page.ContentForGuests.FactBoxes);
+    }
+
+    // Kassér: titel og bokse bliver som den udgivne udgave igen, også en slettet boks
+    [Fact]
+    public void Discard_Restores_Title_And_Boxes()
+    {
+        var page = Page();
+        var box = page.FactBoxes[0];
+        page.Publish();
+        page.Update("Ny titel");
+        box.Update("Rettet", "Rettet tekst");
+        page.AddFactBox(new NewFactBox("Ny", "Ny tekst"));
+        page.RemoveFactBox(box.Id);
+
+        page.DiscardChanges();
+
+        Assert.False(page.HasUnpublishedChanges);
+        Assert.Equal("Mød Otto", page.Title);
+        var restored = Assert.Single(page.FactBoxes);
+        Assert.Equal(box.Id, restored.Id);
+        Assert.Equal("Hej", restored.Title);
+    }
+
+    [Fact]
+    public void Draft_Is_Not_Shown_To_Guests()
+    {
+        Assert.Null(Page().ContentForGuests);
     }
 }

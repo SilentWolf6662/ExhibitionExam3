@@ -18,36 +18,56 @@ public class RedisHighscoreQueryHandlerImpl(IConnectionMultiplexer redis) : IHig
 
     public async Task<IReadOnlyList<HighscoreDto>> GetTopForQuizAsync(Guid quizId, int count)
     {
-        var ids = await _db.SetMembersAsync(RedisKeys.HighscoresForQuiz(quizId));
-        if (ids.Length == 0)
-            return [];
+        var highscores = await GetAllForQuizAsync(quizId);
 
-        // Henter alle hashes i én omgang (pipelining) i stedet for én request ad gangen
-        var tasks = ids
-            .Select(id => _db.HashGetAllAsync(RedisKeys.Highscore(Guid.Parse(id.ToString()))))
-            .ToArray();
-        var hashes = await Task.WhenAll(tasks);
-
-        // Redis kan ikke sortere hashes, så det sker her. Fint til den midlertidige løsning
-        return hashes
-            .Where(h => h.Length > 0)
-            .Select(Restore)
+        // Redis kan ikke sortere hashes, så det sker her
+        return highscores
             .OrderByDescending(h => h.ScorePercentage)
             .ThenBy(h => h.AchievedAt)
             .Take(count)
-            .Select(h => new HighscoreDto(h.PlayerNumber.ToString(), h.ScorePercentage, h.CorrectAnswers, h.TotalQuestions, h.AchievedAt))
+            .Select(ToDto)
             .ToList();
     }
 
     public async Task<HighscoreDto?> GetByIdAsync(Guid id)
     {
-        var hash = await _db.HashGetAllAsync(RedisKeys.Highscore(id));
-        if (hash.Length == 0)
+        var highscore = await GetHighscoreAsync(id);
+        return highscore is null ? null : ToDto(highscore);
+    }
+
+    public async Task<HighscoreComparisonDto?> GetComparisonAsync(Guid playerId)
+    {
+        var own = await GetHighscoreAsync(playerId);
+        if (own is null)
             return null;
 
-        var h = Restore(hash);
-        return new HighscoreDto(h.PlayerNumber.ToString(), h.ScorePercentage, h.CorrectAnswers, h.TotalQuestions, h.AchievedAt);
+        var all = await GetAllForQuizAsync(own.QuizId);
+
+        var comparison = HighscoreComparison.Calculate(own.ScorePercentage, all.Select(h => h.ScorePercentage).ToList());
+        return new HighscoreComparisonDto(comparison.TotalPlayers, comparison.BetterThanPercentage, comparison.AveragePercentage);
     }
+
+    private async Task<Highscore?> GetHighscoreAsync(Guid id)
+    {
+        var hash = await _db.HashGetAllAsync(RedisKeys.Highscore(id));
+        return hash.Length == 0 ? null : Restore(hash);
+    }
+
+    // Alle resultater for quizzen. Hashene hentes i én omgang (pipelining) i stedet for én request ad gangen
+    private async Task<List<Highscore>> GetAllForQuizAsync(Guid quizId)
+    {
+        var ids = await _db.SetMembersAsync(RedisKeys.HighscoresForQuiz(quizId));
+        if (ids.Length == 0)
+            return [];
+
+        var hashes = await Task.WhenAll(ids
+            .Select(id => _db.HashGetAllAsync(RedisKeys.Highscore(Guid.Parse(id.ToString())))));
+
+        return hashes.Where(h => h.Length > 0).Select(Restore).ToList();
+    }
+
+    private static HighscoreDto ToDto(Highscore h) =>
+        new(h.PlayerNumber.ToString(), h.ScorePercentage, h.CorrectAnswers, h.TotalQuestions, h.AchievedAt);
 
     private static Highscore Restore(HashEntry[] hash)
     {

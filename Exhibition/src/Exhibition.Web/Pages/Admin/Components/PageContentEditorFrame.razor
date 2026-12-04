@@ -1,0 +1,33 @@
+﻿@* Rammen om admin-siderne for de faste sider: indlæsning, fejl, sidens felter (ChildContent) og knapperne nederst.
+   Editor er siden selv (se PageContentEditorBase) *@
+
+<UnsavedChangesGuard HasChanges="() => Editor.HasChanges" />
+
+@if (Editor.LoadError is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">@Editor.LoadError</RadzenAlert>
+    <RadzenButton Text="Prøv igen" Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="@Callback(Editor.LoadAsync)" />
+}
+else if (!Editor.IsLoaded)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+}
+else
+{
+    <div class="content-edit">
+        @ChildContent
+
+        <SaveBar HasChanges="Editor.HasChanges" HasDraft="Editor.HasDraft" IsPublished="Editor.IsPublished"
+                 Busy="Editor.Busy" Error="@Editor.SaveError"
+                 OnSaveDraft="@Callback(Editor.SaveDraftAsync)" OnPublish="@Callback(Editor.PublishAsync)"
+                 OnDiscardDraft="@Callback(Editor.DiscardDraftAsync)" OnReset="@Callback(Editor.ResetAsync)" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IPageContentEditor Editor { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Kaldet sendes til siden (Editor), så det er siden, der tegnes om bagefter
+    private EventCallback Callback(Func<Task> action) => EventCallback.Factory.Create(Editor, action);
+}

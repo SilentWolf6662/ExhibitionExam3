@@ -12,13 +12,16 @@ public class CreatePlayerAnswerHandler(
     IQuizRepository quizzes,
     IEventPublisher events) : ICreatePlayerAnswerHandler
 {
-    public async Task<bool> HandleAsync(PlayerAnswerCreateCommand command)
+    public async Task<PlayerAnswerResultDto> HandleAsync(PlayerAnswerCreateCommand command)
     {
         var player = await players.GetByIdAsync(command.PlayerId)
                      ?? throw new NotFoundException("Spilleren findes ikke");
 
-        var quiz = await quizzes.GetByIdAsync(player.QuizId)
-                   ?? throw new NotFoundException("Quizzen findes ikke");
+        var storedQuiz = await quizzes.GetByIdAsync(player.QuizId)
+                         ?? throw new NotFoundException("Quizzen findes ikke");
+
+        // Svaret bedømmes efter den udgave spilleren ser: den udgivne, eller kladden ved forhåndsvisning
+        var quiz = storedQuiz.VersionFor(player.IsPreview);
 
         // Player finder selv spørgsmålet i quizzen og tjekker alle reglerne
         var answer = player.Answer(quiz, command.QuestionId, command.AnswerOptionId);
@@ -32,6 +35,9 @@ public class CreatePlayerAnswerHandler(
             await events.PublishAsync("quiz-completed", new QuizCompletedEvent(
                 player.Id, player.QuizId, player.CorrectAnswers, player.TotalQuestions, player.FinishedAt!.Value));
 
-        return answer.IsCorrect;
+        // Player.Answer har allerede tjekket, at spørgsmålet findes i quizzen
+        var question = quiz.Questions.First(q => q.Id == command.QuestionId);
+
+        return new PlayerAnswerResultDto(answer.IsCorrect, question.Explanation);
     }
 }

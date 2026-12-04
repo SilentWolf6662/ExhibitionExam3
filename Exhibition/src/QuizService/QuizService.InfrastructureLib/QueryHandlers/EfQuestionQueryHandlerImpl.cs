@@ -14,7 +14,7 @@ public class EfQuestionQueryHandlerImpl(QuizServiceDbContext db) : IQuestionQuer
     public async Task<IReadOnlyList<QuestionDto>> GetAllAsync() =>
         await db.Questions
             .AsNoTracking()
-            .Select(q => new QuestionDto(q.Id, q.Context, q.CorrectAnswerId,
+            .Select(q => new QuestionDto(q.Id, q.Context, q.Explanation, q.CorrectAnswerId,
                 q.AnswerOptions
                     .OrderBy(a => a.SortOrder)
                     .Select(a => new AnswerOptionDto(a.Id, a.QuestionId, a.Context))
@@ -25,7 +25,7 @@ public class EfQuestionQueryHandlerImpl(QuizServiceDbContext db) : IQuestionQuer
         await db.Questions
             .AsNoTracking()
             .Where(q => q.Id == id)
-            .Select(q => new QuestionDto(q.Id, q.Context, q.CorrectAnswerId,
+            .Select(q => new QuestionDto(q.Id, q.Context, q.Explanation, q.CorrectAnswerId,
                 q.AnswerOptions
                     .OrderBy(a => a.SortOrder)
                     .Select(a => new AnswerOptionDto(a.Id, a.QuestionId, a.Context))
@@ -36,7 +36,7 @@ public class EfQuestionQueryHandlerImpl(QuizServiceDbContext db) : IQuestionQuer
         await db.Questions
             .AsNoTracking()
             .Where(q => q.QuizId == quizId)
-            .Select(q => new QuestionDto(q.Id, q.Context, q.CorrectAnswerId,
+            .Select(q => new QuestionDto(q.Id, q.Context, q.Explanation, q.CorrectAnswerId,
                 q.AnswerOptions
                     .OrderBy(a => a.SortOrder)
                     .Select(a => new AnswerOptionDto(a.Id, a.QuestionId, a.Context))

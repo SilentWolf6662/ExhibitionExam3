@@ -8,5 +8,8 @@ namespace Exhibition.Web.ServiceInterfaces
 
         // Spillerens bedste resultat. null hvis spilleren ikke har gennemført quizzen
         Task<HighscoreResponse?> GetForPlayerAsync(Guid playerId);
+
+        // Spillerens resultat sammenlignet med alle gæster på quizzen. null hvis spilleren ikke har gennemført
+        Task<HighscoreComparisonResponse?> GetComparisonAsync(Guid playerId);
     }
 }

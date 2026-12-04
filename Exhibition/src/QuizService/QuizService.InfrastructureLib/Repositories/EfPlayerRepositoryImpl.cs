@@ -2,9 +2,6 @@
 using Microsoft.EntityFrameworkCore;
 using QuizService.ApplicationLib.Repositories;
 using QuizService.DomainLib.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using QuizService.InfrastructureLib.Persistence;
 
 namespace QuizService.InfrastructureLib.Repositories;

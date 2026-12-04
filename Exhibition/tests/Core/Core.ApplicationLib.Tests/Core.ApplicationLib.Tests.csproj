@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\..\src\Core\Core.DomainLib\Core.DomainLib.csproj" />
     <ProjectReference Include="..\..\..\src\Core\Core.FacadeLib\Core.FacadeLib.csproj" />
     <ProjectReference Include="..\..\..\src\Core\Core.ApplicationLib\Core.ApplicationLib.csproj" />
+    <ProjectReference Include="..\..\..\src\Core\Core.InfrastructureLib\Core.InfrastructureLib.csproj" />
   </ItemGroup>
 
 </Project>

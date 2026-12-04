@@ -1,5 +1,8 @@
 ﻿using Exhibition.ContractsLib.Requests;
+using Exhibition.ContractsLib.Responses;
 using Exhibition.SharedKernelLib.Exceptions;
+using Exhibition.SharedKernelLib.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuizService.FacadeLib.Commands.DTOs;
 using QuizService.FacadeLib.Commands.Interfaces;
@@ -19,9 +22,10 @@ public class PlayerController(
     IPlayerQueries queries) : ControllerBase
 {
     // GET player by id
+    [Authorize(Roles = ExhibitionRoles.Administrator)] // Kun til admin. Gæster bruger kun opret, svar og start forfra
     [HttpGet("{playerId:Guid}", Name = "GetPlayerById")] // api/player/{playerId}
     [EndpointSummary("Get a player by id")]
-    [EndpointDescription("Returns the player id and quizId")]
+    [EndpointDescription("Returns the player id and quizId. Requires a logged-in administrator.")]
     [ProducesResponseType<PlayerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlayerDto>> GetPlayerByIdAsync(Guid playerId)
@@ -35,9 +39,10 @@ public class PlayerController(
     }
 
     // GET all players
+    [Authorize(Roles = ExhibitionRoles.Administrator)] // Kun til admin. Gæster bruger kun opret, svar og start forfra
     [HttpGet] // api/player
     [EndpointSummary("Get all players")]
-    [EndpointDescription("Returns every player. The list is empty if no players exist.")]
+    [EndpointDescription("Returns every player. Requires a logged-in administrator, so guests cannot find other players. The list is empty if no players exist.")]
     [ProducesResponseType<IReadOnlyList<PlayerDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<PlayerDto>>> GetAllAsync()
     {
@@ -77,20 +82,20 @@ public class PlayerController(
     // POST answer question
     [HttpPost("{playerId:Guid}/answers")] // api/player/{playerId}/answers
     [EndpointSummary("Answer a question")]
-    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns true if the answer was correct.")]
-    [ProducesResponseType<bool>(StatusCodes.Status200OK)]
+    [EndpointDescription("Saves the player's answer to a question in the quiz. Returns whether the answer was correct and the question's short explanation. The correct answer itself is not returned.")]
+    [ProducesResponseType<AnswerResultResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<bool>> AnswerQuestion(Guid playerId, PlayerAnswerCreateRequest request)
+    public async Task<ActionResult<AnswerResultResponse>> AnswerQuestion(Guid playerId, PlayerAnswerCreateRequest request)
     {
         try
         {
-            var isCorrect = await answer.HandleAsync(
+            var result = await answer.HandleAsync(
                 new PlayerAnswerCreateCommand(playerId, request.QuestionId, request.AnswerOptionId));
 
-            // 200 OK med om svaret var rigtigt, så skærmen kan vise det med det samme
-            return Ok(isCorrect);
+            // 200 OK med rigtigt/forkert og forklaringen, så skærmen kan vise feedback med det samme
+            return Ok(new AnswerResultResponse(result.IsCorrect, result.Explanation));
         }
         catch (NotFoundException)
         {
@@ -138,9 +143,10 @@ public class PlayerController(
     }
 
     // DELETE player
+    [Authorize(Roles = ExhibitionRoles.Administrator)] // Kun til admin. Gæster bruger kun opret, svar og start forfra
     [HttpDelete("{playerId:Guid}")] // api/player/{playerId}
     [EndpointSummary("Delete a player")]
-    [EndpointDescription("Deletes a player by id.")]
+    [EndpointDescription("Deletes a player by id. Requires a logged-in administrator.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletePlayer(Guid playerId)

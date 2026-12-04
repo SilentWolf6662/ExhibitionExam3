@@ -35,5 +35,20 @@ namespace Exhibition.Web.Services
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadFromJsonAsync<HighscoreResponse>();
         }
+
+        // Sammenligner med alle gæster: GET api/highscore/{playerId}/comparison
+        async Task<HighscoreComparisonResponse?> IHighscoreService.GetComparisonAsync(Guid playerId)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"api/highscore/{playerId}/comparison");
+            request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
+
+            using var response = await httpClient.SendAsync(request);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return null;
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<HighscoreComparisonResponse>();
+        }
     }
 }

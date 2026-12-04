@@ -8,7 +8,7 @@
 
 <PageTitle>@(factPage?.Title ?? "Faktaside") · Admin</PageTitle>
 
-<UnsavedChangesGuard HasChanges="() => IsTitleChanged || IsBoxChanged || IsMediaChanged || buttonForms.Values.Any(f => f.IsChanged)" />
+<UnsavedChangesGuard HasChanges="() => IsTitleChanged || IsParentChanged || IsBoxChanged || IsMediaChanged || buttonForms.Values.Any(f => f.IsChanged)" />
 
 <div class="admin-title">
     <h1>@(factPage?.Title ?? "Faktaside")</h1>
@@ -34,6 +34,10 @@ else if (factPage is null || factBoxes is null)
 }
 else
 {
+    @* ---------- Kladde eller udgivet ---------- *@
+    <PublishCard @ref="publishCard" Noun="faktasiden" LoadStatus="@(() => AdminFacts.GetDraftStatusAsync(FactPageId))"
+                 OnChange="SetPublishedAsync" OnDiscard="DiscardChangesAsync" />
+
     @* ---------- Titel ---------- *@
     <div class="admin-card">
         <h2>Titel</h2>
@@ -46,6 +50,44 @@ else
                 <span class="tag unsaved align-self-center">Ikke gemt</span>
             }
         </form>
+    </div>
+
+    @* ---------- Underside ---------- *@
+    <div class="admin-card">
+        <h2>Underside</h2>
+        @if (subpages.Count > 0)
+        {
+            <p class="muted mb-2">
+                Gæsterne kan vælge mellem sidens undersider nederst på siden:
+                @foreach (var subpage in subpages)
+                {
+                    <a class="tag" href="@($"admin/fakta/{subpage.Id}")">@subpage.Title</a>
+                }
+            </p>
+            <p class="muted mb-0">En side med undersider kan ikke selv blive en underside.</p>
+        }
+        else
+        {
+            <p class="muted">
+                Gør siden til en underside af en anden faktaside (fx et tilbud under "Mød Otto på RCV").
+                Gæsterne vælger den så fra forsiden og kan gå tilbage igen. En underside behøver ingen knap på startsiden.
+            </p>
+            <form @onsubmit="SaveParentAsync" class="d-flex flex-wrap gap-2 align-items-start">
+                <select class="form-select" style="flex: 1; min-width: 240px" @bind="parentId" aria-label="Underside af">
+                    <option value="@Guid.Empty">Ikke en underside</option>
+                    @foreach (var candidate in ParentCandidates)
+                    {
+                        <option value="@candidate.Id">Underside af "@candidate.Title"</option>
+                    }
+                </select>
+                <RadzenButton ButtonType="ButtonType.Submit" Text="Gem" Icon="save" IsBusy="isSavingParent"
+                              Disabled="@(!IsParentChanged)" />
+                @if (IsParentChanged)
+                {
+                    <span class="tag unsaved align-self-center">Ikke gemt</span>
+                }
+            </form>
+        }
     </div>
 
     @* ---------- Udstillinger ---------- *@
@@ -257,9 +299,9 @@ else
 
     @* ---------- Slet ---------- *@
     <div class="admin-card">
-        <h2>Slet faktaside</h2>
+        <h2>@(factPage.IsPublished ? "Slet faktaside" : "Kassér kladde")</h2>
         <p class="muted">Sletter faktasiden med alle faktabokse. Det kan ikke fortrydes.</p>
-        <RadzenButton Text="Slet faktaside" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeletePageAsync" />
+        <RadzenButton Text="@(factPage.IsPublished ? "Slet faktaside" : "Kassér kladde")" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeletePageAsync" />
     </div>
 }
 
@@ -277,6 +319,65 @@ else
 
     private string title = "";
     private bool isSavingTitle;
+
+    private PublishCard? publishCard;
+
+    // Kaldes af PublishCard. Kun status ændres, så den lokale kopi opdateres uden at hente alt igen
+    private async Task SetPublishedAsync(bool publish)
+    {
+        await AdminFacts.SetPublishedAsync(factPage!.Id, publish);
+        factPage = factPage with { IsPublished = publish };
+    }
+
+    // Kaldes af PublishCard. Titel og bokse bliver som den udgivne udgave, så alt hentes igen
+    private async Task DiscardChangesAsync()
+    {
+        await AdminFacts.DiscardChangesAsync(FactPageId);
+        CancelEdit();
+        CancelMediaEdit();
+        await LoadAsync();
+    }
+
+    // Alle faktasider, så undersider og mulige forsider kan findes
+    private IReadOnlyList<FactPageResponse> allPages = [];
+    private IReadOnlyList<FactPageResponse> subpages = [];
+
+    // Forsiden i dropdown'en. Guid.Empty = ikke en underside
+    private Guid parentId;
+    private bool isSavingParent;
+
+    private bool IsParentChanged => factPage is not null && parentId != (factPage.ParentFactPageId ?? Guid.Empty);
+
+    // Kun ét niveau: en forside må ikke selv være en underside
+    private IEnumerable<FactPageResponse> ParentCandidates =>
+        allPages.Where(p => p.Id != FactPageId && p.ParentFactPageId is null).OrderBy(p => p.Title);
+
+    private void FillParent(bool keepChanges)
+    {
+        subpages = allPages.Where(p => p.ParentFactPageId == FactPageId).OrderBy(p => p.Title).ToList();
+        if (!keepChanges)
+            parentId = factPage?.ParentFactPageId ?? Guid.Empty;
+    }
+
+    private async Task SaveParentAsync()
+    {
+        isSavingParent = true;
+        try
+        {
+            await AdminFacts.SetParentAsync(FactPageId, parentId == Guid.Empty ? null : parentId);
+            Notifications.Notify(NotificationSeverity.Success, "Gemt",
+                parentId == Guid.Empty ? "Siden er ikke længere en underside." : "Siden er nu en underside.");
+            await ReloadPageAsync();
+        }
+        catch (AdminApiException ex)
+        {
+            Notifications.Notify(NotificationSeverity.Error, "Kunne ikke gemme", ex.Message);
+        }
+        finally
+        {
+            isSavingParent = false;
+        }
+    }
     private bool isLinking;
 
     // Titlen i feltet er ændret, men ikke gemt
@@ -378,7 +479,8 @@ else
         loadError = null;
         try
         {
-            factPage = (await AdminFacts.GetAllFactPagesAsync()).FirstOrDefault(p => p.Id == FactPageId);
+            allPages = await AdminFacts.GetAllFactPagesAsync();
+            factPage = allPages.FirstOrDefault(p => p.Id == FactPageId);
             if (factPage is null)
             {
                 loadError = "Faktasiden findes ikke. Den kan være slettet.";
@@ -387,6 +489,7 @@ else
 
             title = factPage.Title;
             FillButtonForms();
+            FillParent(keepChanges: false);
             var boxesTask = AdminFacts.GetFactBoxesAsync(FactPageId);
             var mediaTask = AdminFacts.GetMediaBoxesAsync(FactPageId);
             var exhibitionsTask = ExhibitionService.GetAllExhibitionsAsync();
@@ -408,7 +511,10 @@ else
     private async Task ReloadPageAsync()
     {
         var titleWasChanged = IsTitleChanged;
-        factPage = (await AdminFacts.GetAllFactPagesAsync()).FirstOrDefault(p => p.Id == FactPageId) ?? factPage;
+        var parentWasChanged = IsParentChanged;
+        allPages = await AdminFacts.GetAllFactPagesAsync();
+        factPage = allPages.FirstOrDefault(p => p.Id == FactPageId) ?? factPage;
+        FillParent(keepChanges: parentWasChanged);
 
         if (!titleWasChanged)
             title = factPage?.Title ?? title;
@@ -432,6 +538,7 @@ else
             await AdminFacts.UpdateFactPageAsync(FactPageId, title.Trim());
             await ReloadPageAsync();
             Notifications.Notify(NotificationSeverity.Success, "Gemt", "Titlen er gemt.");
+            await publishCard!.RefreshAsync();
         }
         catch (AdminApiException ex)
         {
@@ -533,6 +640,7 @@ else
                 await AdminFacts.UpdateMediaBoxAsync(id, mediaCaption.Trim(), mediaUrl.Trim());
 
             Notifications.Notify(NotificationSeverity.Success, "Gemt", "Billedet/videoen er gemt.");
+            await publishCard!.RefreshAsync();
             CancelMediaEdit();
             mediaBoxes = await AdminFacts.GetMediaBoxesAsync(FactPageId);
         }
@@ -560,6 +668,7 @@ else
         {
             await AdminFacts.DeleteMediaBoxAsync(media.Id);
             Notifications.Notify(NotificationSeverity.Success, "Slettet", "Billedet/videoen er slettet.");
+            await publishCard!.RefreshAsync();
             mediaBoxes = await AdminFacts.GetMediaBoxesAsync(FactPageId);
         }
         catch (AdminApiException ex)
@@ -609,6 +718,7 @@ else
                 await AdminFacts.UpdateFactBoxAsync(id, editTitle.Trim(), editContent.Trim());
 
             Notifications.Notify(NotificationSeverity.Success, "Gemt", "Tekstboksen er gemt.");
+            await publishCard!.RefreshAsync();
             CancelEdit();
             factBoxes = await AdminFacts.GetFactBoxesAsync(FactPageId);
         }
@@ -636,6 +746,7 @@ else
         {
             await AdminFacts.DeleteFactBoxAsync(box.Id);
             Notifications.Notify(NotificationSeverity.Success, "Slettet", "Tekstboksen er slettet.");
+            await publishCard!.RefreshAsync();
             factBoxes = await AdminFacts.GetFactBoxesAsync(FactPageId);
         }
         catch (AdminApiException ex)

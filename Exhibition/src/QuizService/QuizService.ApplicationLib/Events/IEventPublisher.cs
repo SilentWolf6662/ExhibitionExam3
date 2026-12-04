@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace QuizService.ApplicationLib.Events;
+﻿namespace QuizService.ApplicationLib.Events;
 
 // Sender events til andre services. Implementeres i Infrastructure (Dapr)
 public interface IEventPublisher

@@ -4,6 +4,7 @@ using System.Text;
 using Core.ApplicationLib.Security;
 using Core.DomainLib.Entities;
 using Core.FacadeLib.Commands.DTOs;
+using Exhibition.SharedKernelLib.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
@@ -14,8 +15,6 @@ namespace Core.InfrastructureLib.Security;
 /// </summary>
 public class JwtTokenService(IConfiguration configuration) : ITokenService
 {
-    public const string AdministratorRole = "Administrator";
-
     public LoginResultDto CreateToken(Administrator administrator)
     {
         var key = configuration["Jwt:Key"]
@@ -29,7 +28,7 @@ public class JwtTokenService(IConfiguration configuration) : ITokenService
             new(JwtRegisteredClaimNames.Sub, administrator.Id.ToString()),
             new(JwtRegisteredClaimNames.UniqueName, administrator.Username),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new(ClaimTypes.Role, AdministratorRole),
+            new(ClaimTypes.Role, ExhibitionRoles.Administrator),
         ];
 
         var token = new JwtSecurityToken(

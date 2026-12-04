@@ -28,9 +28,6 @@
 
         public event Action? Changed;
 
-        // Sættes af udstillingssiden (og af layoutet, hvis man starter på en underside)
-        public void SetExhibitionTitle(string? title) => SetExhibition(title, ExhibitionTheme);
-
         // Titel og farvetema på én gang, så layoutet kun tegnes om én gang
         public void SetExhibition(string? title, string? theme)
         {

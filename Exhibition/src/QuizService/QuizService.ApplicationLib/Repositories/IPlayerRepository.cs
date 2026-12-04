@@ -1,7 +1,4 @@
 ﻿using QuizService.DomainLib.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QuizService.ApplicationLib.Repositories;
 public interface IPlayerRepository

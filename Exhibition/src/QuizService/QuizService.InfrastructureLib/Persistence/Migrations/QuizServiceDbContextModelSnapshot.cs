@@ -85,6 +85,11 @@ namespace QuizService.InfrastructureLib.Persistence.Migrations
                     b.Property<Guid>("CorrectAnswerId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
                     b.Property<Guid>("QuizId")
                         .HasColumnType("char(36)");
 
@@ -103,6 +108,12 @@ namespace QuizService.InfrastructureLib.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Published")
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Title")
                         .IsRequired()

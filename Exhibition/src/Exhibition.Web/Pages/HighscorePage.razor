@@ -19,6 +19,11 @@ else
 {
     <h1 class="page-title">@quiz.Title</h1>
 
+    @if (comparison is not null && ownScore is not null)
+    {
+        <HighscoreComparisonBox Comparison="comparison" OwnPercentage="ownScore.ScorePercentage" />
+    }
+
     <Highscoreboard QuizId="quiz.Id" OwnScore="ownScore" />
 
     <div class="highscore-actions">
@@ -38,6 +43,9 @@ else
 
     private QuizResponse? quiz;
     private HighscoreResponse? ownScore;
+
+    // Gæstens resultat sammenlignet med alle gæster på quizzen
+    private HighscoreComparisonResponse? comparison;
 
     // Highscoren gemmes af Core, når QuizService sender et event, så den kan komme lidt efter.
     // Så mange gange og så længe imellem prøver siden igen, før den viser listen uden gæstens egen score
@@ -61,12 +69,20 @@ else
 
         // Gæstens egen score, så den kan fremhæves på listen
         if (PlayerId is Guid id)
+        {
             ownScore = await GetOwnScoreAsync(id);
+
+            // Sammenligningen findes først, når gæstens egen score er gemt
+            if (ownScore is not null)
+                comparison = await HighscoreService.GetComparisonAsync(id);
+        }
 
         await minimumLoading;
         quiz = foundQuiz;
 
-        if (ownScore != null)
+        if (ownScore != null && comparison is { TotalPlayers: > 1 })
+            LayoutState.OttoSay($"Du fik {ownScore.ScorePercentage} % og klarede dig bedre end {comparison.BetterThanPercentage} % af gæsterne!", OttoPose.Waving);
+        else if (ownScore != null)
             LayoutState.OttoSay($"Du fik {ownScore.ScorePercentage} %. Se hvordan du klarede dig mod de andre!", OttoPose.Waving);
         else
             LayoutState.OttoSay("Se hvem der har klaret quizzen bedst!");

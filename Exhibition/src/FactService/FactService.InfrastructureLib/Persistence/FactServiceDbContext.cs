@@ -12,6 +12,9 @@ public class FactServiceDbContext(DbContextOptions<FactServiceDbContext> options
     public DbSet<FactBox> FactBoxes => Set<FactBox>();
     public DbSet<MediaBox> MediaBoxes => Set<MediaBox>();
 
+    // Indholdet på de faste sider (Affaldshierarki og "Hvad sker der med...?")
+    public DbSet<PageContent> PageContents => Set<PageContent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Henter alle IEntityTypeConfiguration-klasser fra Persistence/Configurations

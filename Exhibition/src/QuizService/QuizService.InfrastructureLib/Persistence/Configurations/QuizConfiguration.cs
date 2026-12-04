@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using QuizService.DomainLib.Entities;
 
@@ -17,6 +18,14 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
         builder.Property(q => q.Id).ValueGeneratedNever(); // Det Id laves i domænet (Guid.NewGuid)
 
         builder.Property(q => q.Title).IsRequired();
+        builder.Property(q => q.IsPublished);
+
+        // Den udgivne udgave gemmes som JSON i én kolonne. Den læses og skrives altid samlet
+        builder.Property(q => q.Published)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<PublishedQuiz>(v, (JsonSerializerOptions?)null))
+            .HasColumnType("longtext");
 
         // Optimistisk concurrency: UPDATE ... WHERE Version = <den hentede version>, ellers DbUpdateConcurrencyException
         builder.Property(q => q.Version).IsConcurrencyToken();

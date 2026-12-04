@@ -34,6 +34,22 @@ public class EfHighscoreQueryHandlerImpl(CoreDbContext db) : IHighscoreQueries
         return highscore is null ? null : ToDto(highscore);
     }
 
+    public async Task<HighscoreComparisonDto?> GetComparisonAsync(Guid playerId)
+    {
+        var own = await db.Highscores.AsNoTracking().FirstOrDefaultAsync(h => h.Id == playerId);
+        if (own is null)
+            return null;
+
+        // Procenten beregnes i domænet, så alle resultater for quizzen hentes (kun få kolonner pr. række)
+        var all = await db.Highscores
+            .AsNoTracking()
+            .Where(h => h.QuizId == own.QuizId)
+            .ToListAsync();
+
+        var comparison = HighscoreComparison.Calculate(own.ScorePercentage, all.Select(h => h.ScorePercentage).ToList());
+        return new HighscoreComparisonDto(comparison.TotalPlayers, comparison.BetterThanPercentage, comparison.AveragePercentage);
+    }
+
     private static HighscoreDto ToDto(Highscore h) =>
         new(h.PlayerNumber.ToString(), h.ScorePercentage, h.CorrectAnswers, h.TotalQuestions, h.AchievedAt);
 }

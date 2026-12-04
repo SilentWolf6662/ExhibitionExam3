@@ -1,85 +1,69 @@
 ﻿@page "/affaldshierarki"
 @using Exhibition.Web.Services
+@using Exhibition.Web.ServiceInterfaces
 @inject Exhibition.Web.Services.LayoutState LayoutState
+@inject IPageContentService PageContent
 
 <PageTitle>Affaldshierarki</PageTitle>
 
 <h1 class="page-title">Affaldshierarkiet</h1>
 
-<div class="hierarchy">
-    <div class="steps">
-        <p class="intro">Tryk på et trin. De bedste løsninger er øverst.</p>
+@if (steps is null || Selected is null)
+{
+    <p class="loading-text">Indlæser...</p>
+}
+else
+{
+    <div class="hierarchy">
+        <div class="steps">
+            <p class="intro">Tryk på et trin. De bedste løsninger er øverst.</p>
 
-        @for (var i = 0; i < steps.Length; i++)
-        {
-            var step = steps[i];
+            @for (var i = 0; i < steps.Count; i++)
+            {
+                var step = steps[i];
+                var index = i;
 
-            @* Hvert trin bliver lidt bredere end det forrige, så det ligner en trappe *@
-            <button class="step @(step == selected ? "selected" : "")"
-                    style="--step-color: @step.Color; --step-width: @(72 + i * 7)%"
-                    @onclick="() => Select(step)">
-                @step.Number. @step.Title
-            </button>
-        }
+                @* Hvert trin bliver lidt bredere end det forrige, så det ligner en trappe *@
+                <button class="step @(index == selectedIndex ? "selected" : "")"
+                        style="--step-color: @step.Color; --step-width: @(72 + index * 7)%"
+                        @onclick="() => Select(index)">
+                    @(index + 1). @step.Title
+                </button>
+            }
+        </div>
+
+        @* @key gør, at boksen bygges på ny ved hvert valg, så fade-in-animationen kører igen *@
+        <div class="details" @key="selectedIndex">
+            <span class="icon">@Selected.Icon</span>
+            <h2>@Selected.Title</h2>
+            <p class="subtitle">@Selected.Description</p>
+            <p><strong>Eksempel:</strong> @Selected.Example</p>
+        </div>
     </div>
-
-    @* @key gør, at boksen bygges på ny ved hvert valg, så fade-in-animationen kører igen *@
-    <div class="details" @key="selected.Number">
-        <span class="icon">@selected.Icon</span>
-        <h2>@selected.Title</h2>
-        <p class="subtitle">@selected.Description</p>
-        <p><strong>Eksempel:</strong> @selected.Example</p>
-    </div>
-</div>
+}
 
 @code {
-    // Ét trin i affaldshierarkiet
-    private record WasteStep(int Number, string Title, string Icon, string Color,
-                         string Description, string Example, string OttoTip,
-                         OttoPose Pose, bool Mirrored = false);
-
-    // Bedste løsning først. Tekster og farver fra udstillingsprototypen.
-    // Ligger i koden, så indholdet ikke kan ændres udefra
-    private static readonly WasteStep[] steps =
-  [
-      new(1, "Forebyggelse", "🌱", "#19763f",
-            "Undgå at skabe affald i første omgang.",
-            "Tag en drikkedunk med i stedet for at købe en ny flaske.",
-            "Det bedste affald er det, vi slet ikke skaber.",
-            OttoPose.Waving),
-        new(2, "Forberedelse til genbrug", "🔧", "#3b8f4e",
-            "Gør en ting klar, så den kan bruges igen.",
-            "Reparer en cykel med et punkteret dæk.",
-            "Reparer det, før du smider det ud.",
-            OttoPose.Waving, Mirrored: true),
-        new(3, "Genanvendelse", "♻️", "#73a942",
-            "Materialet bliver lavet om til et nyt råmateriale.",
-            "En aluminiumsdåse smeltes og bliver til nyt metal.",
-            "Sorter rigtigt, så materialerne kan bruges igen.",
-            OttoPose.Standing),
-        new(4, "Anden nyttiggørelse", "⚡", "#c28b25",
-            "Affaldet bruges på en anden måde, ofte til energi.",
-            "Noget restaffald kan bruges til at lave varme.",
-            "Se først, om tingen kan bruges eller materialet genanvendes.",
-            OttoPose.Standing, Mirrored: true),
-        new(5, "Bortskaffelse", "🗑️", "#9b5934",
-            "Affaldet kan ikke udnyttes og ender som sidste løsning.",
-            "Særligt affald kan kræve sikker deponering.",
-            "Prøv altid de andre trin først.",
-            OttoPose.Waving),
-    ];
+    // Trinnene hentes fra admin (FactService). Er intet udgivet, bruges standard-trinnene i WasteSteps.cs.
+    // Layoutet ligger fast her, kun indholdet kan rettes under /admin/faste-sider/affaldshierarki
+    private IReadOnlyList<WasteStep>? steps;
 
     // Første trin er valgt fra start, så boksen til højre aldrig er tom
-    private WasteStep selected = steps[0];
+    private int selectedIndex;
+    private WasteStep? Selected => steps?[selectedIndex];
 
-    // Otto byder velkommen, når siden åbnes
-    protected override void OnInitialized() =>
+    protected override async Task OnInitializedAsync()
+    {
+        steps = await PageContent.GetWasteHierarchyAsync();
+
+        // Otto byder velkommen, når siden er klar
         LayoutState.OttoSay("Jo højere oppe, jo bedre passer vi på ressourcerne. Tryk på et trin!");
+    }
 
     // Hvert trin har sin egen pose og retning, så samme knap altid giver samme Otto
-    private void Select(WasteStep step)
+    private void Select(int index)
     {
-        selected = step;
+        selectedIndex = index;
+        var step = steps![index];
         LayoutState.OttoSay(step.OttoTip, step.Pose, step.Mirrored);
     }
 }

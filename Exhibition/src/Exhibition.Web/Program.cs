@@ -13,7 +13,15 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // Services bruger relative stier, fx "api/exhibition"
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"]
     ?? throw new InvalidOperationException("Api:BaseUrl mangler i wwwroot/appsettings.json");
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
+// DraftHeaderHandler beder om kladden, når admin arbejder eller ser siden som gæst
+builder.Services.AddScoped(sp => new HttpClient(new DraftHeaderHandler(
+        sp.GetRequiredService<AdminPreview>(), sp.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>())
+    {
+        InnerHandler = new HttpClientHandler()
+    })
+{
+    BaseAddress = new Uri(apiBaseUrl)
+});
 
 // Skærmens udstilling og inaktivitets-tid, se KioskSettings
 var exhibitionId = builder.Configuration["Kiosk:ExhibitionId"]
@@ -30,6 +38,7 @@ builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<IPlayerService, PlayerService>();
 builder.Services.AddScoped<IHighscoreService, HighscoreService>();
 builder.Services.AddScoped<IFactPageService, FactPageService>();
+builder.Services.AddScoped<IPageContentService, PageContentService>(); // Indholdet på de faste sider
 
 // Admin-siderne (/admin): login-tilstand og kald der kræver JWT
 builder.Services.AddScoped<AdminSession>();
@@ -39,6 +48,7 @@ builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<IAdminExhibitionService, AdminExhibitionService>();
 builder.Services.AddScoped<IAdminQuizService, AdminQuizService>();
 builder.Services.AddScoped<IAdminFactService, AdminFactService>();
+builder.Services.AddScoped<IAdminPageContentService, AdminPageContentService>();
 
 // Lader en side skjule dekorationen (Otto) i layoutet
 builder.Services.AddScoped<LayoutState>();

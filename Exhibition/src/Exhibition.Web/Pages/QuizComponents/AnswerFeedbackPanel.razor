@@ -1,0 +1,24 @@
+﻿@using Radzen
+@using Radzen.Blazor
+
+@* Feedback efter et svar: rigtigt/forkert, spørgsmålets korte forklaring og knappen videre.
+   Gæsten bestemmer selv, hvornår der skal fortsættes, så forklaringen kan nå at blive læst *@
+<div class="answer-feedback @(IsCorrect ? "correct" : "wrong")" role="status">
+    <p class="verdict">@(IsCorrect ? "✓ Rigtigt!" : "✗ Ikke helt")</p>
+    @if (!string.IsNullOrWhiteSpace(Explanation))
+    {
+        <p class="explanation">@Explanation</p>
+    }
+    <RadzenButton Text="@(IsLastQuestion ? "Se dit resultat" : "Næste spørgsmål")" Icon="arrow_forward"
+                  Size="ButtonSize.Large" ButtonStyle="ButtonStyle.Primary" Click="OnNext" class="next-button" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public bool IsCorrect { get; set; }
+
+    // Kan være tom for spørgsmål oprettet, før forklaringen kom med
+    [Parameter] public string? Explanation { get; set; }
+
+    [Parameter] public bool IsLastQuestion { get; set; }
+    [Parameter] public EventCallback OnNext { get; set; }
+}

@@ -22,6 +22,9 @@ public class MediaBox
         Update(context, mediaUrl);
     }
     
+    // En medieboks, der var slettet, oprettes igen med samme id, når en kladde kasseres (se FactPage.DiscardChanges)
+    internal static MediaBox Restore(Guid id, Guid factPageId) => new() { Id = id, FactPageId = factPageId };
+
     public void Update(string? context, string? mediaUrl)
     {
         if (string.IsNullOrWhiteSpace(context) && string.IsNullOrWhiteSpace(mediaUrl))

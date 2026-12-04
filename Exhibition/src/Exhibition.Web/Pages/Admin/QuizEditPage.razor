@@ -36,6 +36,10 @@ else if (quiz is null || questions is null)
 }
 else
 {
+    @* ---------- Kladde eller udgivet ---------- *@
+    <PublishCard @ref="publishCard" Noun="quizzen" LoadStatus="@(() => AdminQuizzes.GetDraftStatusAsync(QuizId))"
+                 OnChange="SetPublishedAsync" OnDiscard="DiscardChangesAsync" />
+
     @* ---------- Titel ---------- *@
     <div class="admin-card">
         <h2>Titel</h2>
@@ -130,6 +134,15 @@ else
                                         </li>
                                     }
                                 </ul>
+                                @* Ældre spørgsmål kan mangle forklaringen. Den skal skrives, næste gang spørgsmålet rettes *@
+                                @if (string.IsNullOrWhiteSpace(question.Explanation))
+                                {
+                                    <p class="explanation missing">Mangler forklaring – tryk "Ret" og skriv en.</p>
+                                }
+                                else
+                                {
+                                    <p class="explanation">💬 @question.Explanation</p>
+                                }
                             </div>
                             <div class="actions align-items-start">
                                 <RadzenButton Text="Ret" Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
@@ -202,9 +215,9 @@ else
 
     @* ---------- Slet ---------- *@
     <div class="admin-card">
-        <h2>Slet quiz</h2>
+        <h2>@(quiz.IsPublished ? "Slet quiz" : "Kassér kladde")</h2>
         <p class="muted">Sletter quizzen med alle spørgsmål. Det kan ikke fortrydes.</p>
-        <RadzenButton Text="Slet quiz" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeleteQuizAsync" />
+        <RadzenButton Text="@(quiz.IsPublished ? "Slet quiz" : "Kassér kladde")" Icon="delete" ButtonStyle="ButtonStyle.Danger" Click="DeleteQuizAsync" />
     </div>
 }
 
@@ -223,6 +236,23 @@ else
 
     private string title = "";
     private bool isSavingTitle;
+
+    private PublishCard? publishCard;
+
+    // Kaldes af PublishCard. Kun status ændres, så den lokale kopi opdateres uden at hente alt igen
+    private async Task SetPublishedAsync(bool publish)
+    {
+        await AdminQuizzes.SetPublishedAsync(quiz!.Id, publish);
+        quiz = quiz with { IsPublished = publish };
+    }
+
+    // Kaldes af PublishCard. Titel og spørgsmål bliver som den udgivne udgave, så alt hentes igen
+    private async Task DiscardChangesAsync()
+    {
+        await AdminQuizzes.DiscardChangesAsync(QuizId);
+        editingId = null;
+        await LoadAsync();
+    }
     private Guid? busyExhibition;
 
     private Guid? editingId;
@@ -301,6 +331,7 @@ else
             await AdminQuizzes.UpdateQuizAsync(QuizId, title.Trim());
             await ReloadQuizAsync();
             Notifications.Notify(NotificationSeverity.Success, "Gemt", "Titlen er gemt.");
+            await publishCard!.RefreshAsync();
         }
         catch (AdminApiException ex)
         {
@@ -386,6 +417,7 @@ else
                 await AdminQuizzes.UpdateQuestionAsync(id, editForm.ToUpdateRequest());
 
             Notifications.Notify(NotificationSeverity.Success, "Gemt", "Spørgsmålet er gemt.");
+            await publishCard!.RefreshAsync();
             CancelEdit();
             questions = await AdminQuizzes.GetQuestionsAsync(QuizId);
         }
@@ -413,6 +445,7 @@ else
         {
             await AdminQuizzes.DeleteQuestionAsync(question.Id);
             Notifications.Notify(NotificationSeverity.Success, "Slettet", "Spørgsmålet er slettet.");
+            await publishCard!.RefreshAsync();
             questions = await AdminQuizzes.GetQuestionsAsync(QuizId);
         }
         catch (AdminApiException ex)
