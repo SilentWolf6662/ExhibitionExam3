@@ -12,7 +12,7 @@ services:
     labels:
       com.centurylinklabs.watchtower.enable: "true" # Watchtower må opdatere containeren
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost"]
+      test: ["CMD", "curl", "-f", "http://localhost"] # Tjekker om nginx svarer
       interval: 30s
       timeout: 3s
       retries: 3
@@ -49,13 +49,13 @@ services:
       ConnectionStrings__exhibitiondb: redis:6379 # Samme navn som AddRedis("exhibitiondb") i AppHost
       Database__Provider: Redis # Samme som AppHost, ellers forventes MySQL ("coredb")
       # JWT: samme værdier som AppHost. Nøglen læses fra .env (se .env.example)
-      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env}
+      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env} # Hvis ikke sat, stopper containeren med fejl.
       Jwt__Issuer: exhibition-core
       Jwt__Audience: exhibition-apis
       Jwt__ExpiresMinutes: 60
       # Første admin oprettes ved opstart, hvis den ikke findes. Adgangskoden læses fra .env
       Admin__Username: ${ADMIN_USERNAME:-admin}
-      Admin__Password: ${ADMIN_PASSWORD:?Sæt ADMIN_PASSWORD i .env}
+      Admin__Password: ${ADMIN_PASSWORD:?Sæt ADMIN_PASSWORD i .env} # Hvis ikke sat, stopper containeren med fejl.
     labels:
       com.centurylinklabs.watchtower.enable: "true"
 
@@ -113,7 +113,7 @@ services:
       ConnectionStrings__exhibitiondb: redis:6379
       Database__Provider: Redis
       # Validerer tokens fra coreapi, så nøgle, issuer og audience skal være ens
-      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env}
+      Jwt__Key: ${JWT_KEY:?Sæt JWT_KEY i .env} # Hvis ikke sat, stopper containeren med fejl.
       Jwt__Issuer: exhibition-core
       Jwt__Audience: exhibition-apis
     labels:
