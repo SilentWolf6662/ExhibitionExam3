@@ -43,11 +43,10 @@ jobs:
         include:
           - service: coreapi
             dockerfile: Exhibition/src/Core/Core.Api/Dockerfile
-          - service: quizapi
-            dockerfile: Exhibition/src/QuizService/QuizService.Api/Dockerfile
-          # Samme navn som i docker-compose.yml (ghcr.io/.../fact-api)
           - service: fact-api
             dockerfile: Exhibition/src/FactService/FactService.Api/Dockerfile
+          - service: quizapi
+            dockerfile: Exhibition/src/QuizService/QuizService.Api/Dockerfile
           - service: gateway
             dockerfile: Exhibition/src/Proxy/Exhibition.Yarp/Dockerfile
           - service: web
@@ -69,6 +68,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      # Logger ind til ghcr.io, hvis der er et push til main (merged PR)
       - name: Login til ghcr.io
         if: env.PUSH == 'true'
         uses: docker/login-action@v3
@@ -81,6 +81,7 @@ jobs:
       - name: Image navn
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.service }}" >> $GITHUB_ENV
 
+      # Bygger og pusher image, med cache fra tidligere builds
       - name: Build og push
         uses: docker/build-push-action@v6
         with:

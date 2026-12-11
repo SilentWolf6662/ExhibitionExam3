@@ -122,7 +122,9 @@ else
             Random.Shared.Shuffle(answerOrder);
         }
 
-        LayoutState.OttoSay(Current.Text, Current.Pose, Current.Mirrored);
+        // Otto går ikke på denne side, så "Går" vises som "Står"
+        var pose = Current.Pose == OttoPose.Walking ? OttoPose.Standing : Current.Pose;
+        LayoutState.OttoSay(Current.Text, pose, Current.Mirrored);
     }
 
     // Otto svarer på gættet og forklarer det rigtige svar, uanset hvad man valgte

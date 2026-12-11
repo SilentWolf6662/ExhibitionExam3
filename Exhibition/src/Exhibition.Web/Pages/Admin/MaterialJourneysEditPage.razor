@@ -84,7 +84,7 @@
                             <label class="narrow">
                                 Ottos stilling
                                 <select class="form-select" @bind="line.Pose">
-                                    @foreach (var pose in PageContentForms.Poses)
+                                    @foreach (var pose in PageContentForms.Poses.Where(p => p.Value != "Walking"))
                                     {
                                         <option value="@pose.Value">@pose.Text</option>
                                     }
